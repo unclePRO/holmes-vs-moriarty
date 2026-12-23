@@ -1,10 +1,13 @@
-"""Run the single-tool demo and assemble a contract-valid diagnosis."""
+"""Run a bounded investigation and assemble a contract-valid diagnosis."""
 import json
 from pathlib import Path
 from time import monotonic
 
 from jsonschema import validate
 
+from agent.core.llm_client import ModelError
+
+MAX_TOOL_CALLS = 6
 CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
 
 
@@ -16,19 +19,39 @@ def validate_contract(name: str, value) -> None:
 def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
     started = monotonic()
     validate_contract("alert", alert)
-    name, args = client.request_tool(alert)
-    result = tools.call(name, args)
-    validate_contract("tool_envelope", result)
+    results = []
+    finding = {}
+    stop_reason = None
+    client.start(alert)
+    while True:
+        try:
+            requests, finding = client.step(alert, results)
+        except ModelError as error:
+            stop_reason = str(error)
+            break
+        if not requests:
+            break
+        if len(results) + len(requests) > MAX_TOOL_CALLS:
+            stop_reason = f"Reached the {MAX_TOOL_CALLS}-call investigation limit."
+            break
+        for name, args in requests:
+            result = tools.call(name, args)
+            validate_contract("tool_envelope", result)
+            results.append(result)
 
-    finding = client.interpret(alert, result) if result["ok"] and not result["truncated"] else {}
     cause = finding.get("cause")
     component = finding.get("component")
-    quotes = [finding.get("quote"), finding.get("second_quote")]
+    evidence = finding.get("evidence")
+    usable_outputs = {
+        result["call_id"]: result["output"]
+        for result in results if result["ok"] and not result["truncated"]
+    }
     supported = (
-        all(isinstance(value, str) and value.strip() for value in [cause, component, *quotes])
-        and quotes[0] != quotes[1]
-        and all(quote in result["output"] for quote in quotes)
-        and component in result["output"]
+        not stop_reason
+        and _nonempty_text(cause)
+        and _nonempty_text(component)
+        and _valid_evidence(evidence, usable_outputs)
+        and any(component in usable_outputs[item["call_id"]] for item in evidence)
     )
     claims = []
     if supported:
@@ -37,15 +60,8 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
             "type": "cause",
             "statement": cause,
             "evidence": [
-                {
-                    "call_id": result["call_id"],
-                    "quote": quote,
-                    "why_it_supports": explanation,
-                }
-                for quote, explanation in zip(quotes, [
-                    "Shows the input columns required by validation.",
-                    "Shows the input columns seen by validation.",
-                ])
+                {key: item[key] for key in ("call_id", "quote", "why_it_supports")}
+                for item in evidence
             ],
         })
 
@@ -61,7 +77,7 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
             "sla": "unknown",
             "downstream": [],
             "status": "provisional",
-            "evidence_call_ids": [result["call_id"]] if supported else [],
+            "evidence_call_ids": sorted({item["call_id"] for item in evidence}) if supported else [],
             "unknowns": ["Downstream impact", "SLA target"],
         },
         "first_affected_component": component if supported else "unknown",
@@ -70,19 +86,53 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
         "causal_chain": [],
         "hypotheses": [],
         "claims": claims,
-        "missing_evidence": [] if supported else ["Exact tool evidence of why validation failed."],
+        "missing_evidence": [] if supported else [stop_reason or "Exact tool evidence of why validation failed."],
         "confidence": {
             "level": "medium" if supported else "low",
             "score": 0.5 if supported else 0.0,
-            "breakdown": {"method": "Goal 1 quote check", "mode": client.label},
+            "breakdown": {"method": "quote check", "mode": client.label, "usage_reported": client.usage_reported},
         },
         "verifier": {"claims_checked": int(bool(cause)), "dropped": int(bool(cause) and not supported)},
         "budget": {
             "seconds": round(monotonic() - started, 3),
             "tokens": client.tokens,
-            "tool_calls": 1,
+            "tool_calls": len(results),
         },
     }
     validate_contract("diagnosis", diagnosis)
-    trace = {"mode": client.label, "alert_id": alert["alert_id"], "tool_calls": [result]}
+    trace = {
+        "mode": client.label,
+        "alert_id": alert["alert_id"],
+        "tool_calls": results,
+        "budget": diagnosis["budget"],
+        "usage_reported": client.usage_reported,
+    }
+    if stop_reason:
+        trace["stop_reason"] = stop_reason
     return diagnosis, trace
+
+
+
+def _nonempty_text(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _valid_evidence(evidence, outputs: dict) -> bool:
+    if not isinstance(evidence, list) or len(evidence) < 2:
+        return False
+    quotes = set()
+    for item in evidence:
+        if not isinstance(item, dict):
+            return False
+        call_id = item.get("call_id")
+        quote = item.get("quote")
+        if (
+            type(call_id) is not int
+            or call_id not in outputs
+            or not _nonempty_text(quote)
+            or quote not in outputs[call_id]
+            or not _nonempty_text(item.get("why_it_supports"))
+        ):
+            return False
+        quotes.add(quote)
+    return len(quotes) >= 2
