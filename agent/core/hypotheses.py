@@ -2,6 +2,8 @@
 import json
 import re
 
+from agent.core.practice_evidence import practice_observations, usable_result
+
 TESTS = {
     "missing_required_columns": "Compare the required schema with the observed input columns.",
     "upstream_extract_failure": "Check whether the first failed step was extract or validation.",
@@ -77,24 +79,27 @@ def _observations(result: dict):
 
 def assess_hypotheses(results: list[dict]) -> list[dict]:
     by_hypothesis = {name: {} for name in TESTS}
-    for result in results:
-        if not result["ok"] or result["truncated"]:
-            continue
-        for name, fact, classification, explanation in _observations(result):
-            support, contradiction = WEIGHTS[classification]
-            direction = "support" if support else "contradiction" if contradiction else "ambiguous"
-            # Repeated tool calls and corroborating tools still describe one underlying fact.
-            fact_key = (fact, direction)
-            observations = by_hypothesis[name]
-            entry = observations.setdefault(fact_key, {
-                "classification": classification,
-                "observation": explanation,
-                "call_ids": [],
-            })
-            if support + contradiction > sum(WEIGHTS[entry["classification"]]):
-                entry.update(classification=classification, observation=explanation, call_ids=[])
-            if classification == entry["classification"] and result["call_id"] not in entry["call_ids"]:
-                entry["call_ids"].append(result["call_id"])
+    observations = [
+        (name, fact, classification, explanation, [result["call_id"]])
+        for result in results if usable_result(result)
+        for name, fact, classification, explanation in _observations(result)
+    ]
+    observations.extend(practice_observations(results))
+    for name, fact, classification, explanation, call_ids in observations:
+        support, contradiction = WEIGHTS[classification]
+        direction = "support" if support else "contradiction" if contradiction else "ambiguous"
+        # Repeated tool calls and corroborating tools still describe one underlying fact.
+        fact_key = (fact, direction)
+        facts = by_hypothesis[name]
+        entry = facts.setdefault(fact_key, {
+            "classification": classification,
+            "observation": explanation,
+            "call_ids": [],
+        })
+        if support + contradiction > sum(WEIGHTS[entry["classification"]]):
+            entry.update(classification=classification, observation=explanation, call_ids=[])
+        if classification == entry["classification"]:
+            entry["call_ids"] = sorted(set(entry["call_ids"]).union(call_ids))
 
     hypotheses = []
     for name, test in TESTS.items():

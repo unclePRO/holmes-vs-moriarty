@@ -7,6 +7,7 @@ from jsonschema import validate
 
 from agent.core.hypotheses import DOMAINS, assess_hypotheses, select_hypothesis
 from agent.core.llm_client import ModelError
+from agent.core.practice_evidence import usable_result
 
 MAX_TOOL_CALLS = 6
 CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
@@ -17,9 +18,11 @@ def validate_contract(name: str, value) -> None:
     validate(value, schema)
 
 
-def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
+def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -> tuple[dict, dict]:
     started = monotonic()
     validate_contract("alert", alert)
+    if alert_read is not None:
+        validate_contract("tool_envelope", alert_read)
     results = []
     hypotheses = assess_hypotheses(results)
     hypothesis_updates = []
@@ -55,7 +58,7 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
     evidence = finding.get("evidence")
     usable_outputs = {
         result["call_id"]: result["output"]
-        for result in results if result["ok"] and not result["truncated"]
+        for result in results if usable_result(result)
     }
     grounded_claim = (
         _nonempty_text(cause)
@@ -115,7 +118,7 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
         "budget": {
             "seconds": round(monotonic() - started, 3),
             "tokens": client.tokens,
-            "tool_calls": len(results),
+            "tool_calls": len(results) + int(alert_read is not None),
         },
     }
     validate_contract("diagnosis", diagnosis)
@@ -127,6 +130,8 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
         "budget": diagnosis["budget"],
         "usage_reported": client.usage_reported,
     }
+    if alert_read is not None:
+        trace["alert_read"] = alert_read
     if stop_reason:
         trace["stop_reason"] = stop_reason
     return diagnosis, trace
