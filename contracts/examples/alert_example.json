@@ -1,0 +1,6 @@
+{
+  "alert_id": "a1",
+  "time": "2026-12-23T10:20:00",
+  "source": "dashboard",
+  "signal": "sales_summary total is 0 for today"
+}

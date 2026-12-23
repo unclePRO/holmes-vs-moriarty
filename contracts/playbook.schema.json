@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Playbook",
+  "type": "object",
+  "required": ["class", "description", "typical_hypotheses", "first_evidence_to_gather"],
+  "properties": {
+    "class": {"type": "string"},
+    "description": {"type": "string"},
+    "typical_hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "checks"],
+        "properties": {
+          "name": {"type": "string"},
+          "checks": {"type": "array", "items": {"type": "string"}},
+          "rules_out_if": {"type": "string"}
+        }
+      }
+    },
+    "first_evidence_to_gather": {"type": "array", "items": {"type": "string"}}
+  }
+}

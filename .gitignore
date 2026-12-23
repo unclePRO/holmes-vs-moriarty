@@ -1,0 +1,33 @@
+# secrets
+.env
+*.key
+*.pem
+
+# generated
+runtime/
+traces/*
+!traces/.gitkeep
+!traces/samples/
+benchmark/scorecards/*
+!benchmark/scorecards/.gitkeep
+!benchmark/scorecards/final/
+
+# PRIVATE test cases (Role B only; never commit)
+faults/hidden_dev/*
+!faults/hidden_dev/.gitkeep
+faults/final_holdout/*
+!faults/final_holdout/.gitkeep
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# misc
+.DS_Store
+.idea/
+.vscode/
+*.zip

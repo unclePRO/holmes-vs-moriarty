@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Diagnosis",
+  "type": "object",
+  "required": [
+    "incident_id", "alert_group", "is_real_incident", "status", "failure_domain",
+    "severity", "severity_justification", "first_affected_component", "symptom",
+    "root_cause", "causal_chain", "hypotheses", "claims", "missing_evidence",
+    "confidence", "verifier", "budget"
+  ],
+  "properties": {
+    "incident_id": {"type": "string"},
+    "alert_group": {"type": "array", "items": {"type": "string"}},
+    "is_real_incident": {"type": "boolean"},
+    "status": {"enum": ["diagnosed", "inconclusive", "false_alarm"]},
+    "failure_domain": {"enum": [
+      "data_pipeline", "schema_contract", "sql_transform", "gcp_service",
+      "auth_connectivity", "infra_config", "api_dependency", "data_quality",
+      "app_code", "other", "none"
+    ]},
+    "severity": {"enum": ["none", "low", "medium", "high", "critical"]},
+    "severity_justification": {
+      "type": "object",
+      "required": ["business_impact", "sla", "downstream", "status", "evidence_call_ids", "unknowns"],
+      "properties": {
+        "business_impact": {"type": "string"},
+        "sla": {"type": "string", "description": "'unknown' when no target exists; never invent"},
+        "downstream": {"type": "array", "items": {"type": "string"}},
+        "status": {"enum": ["confirmed", "provisional"]},
+        "evidence_call_ids": {"type": "array", "items": {"type": "integer"}},
+        "unknowns": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "first_affected_component": {"type": "string"},
+    "symptom": {"type": "string"},
+    "root_cause": {"type": "string"},
+    "causal_chain": {"type": "array", "items": {"type": "string"}},
+    "impact": {
+      "type": "object",
+      "properties": {
+        "affected": {"type": "array", "items": {"type": "string"}},
+        "unaffected": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["time", "event"],
+        "properties": {
+          "time": {"type": "string"},
+          "event": {"type": "string"},
+          "call_id": {"type": "integer"}
+        }
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status", "test", "call_ids", "support_weight", "contradiction_weight", "score", "scored_evidence"],
+        "properties": {
+          "name": {"type": "string"},
+          "status": {"enum": ["survived", "ruled_out", "unresolved"]},
+          "test": {"type": "string"},
+          "call_ids": {"type": "array", "items": {"type": "integer"}},
+          "support_weight": {"type": "number"},
+          "contradiction_weight": {"type": "number"},
+          "score": {"type": "number", "minimum": 0, "maximum": 1},
+          "scored_evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["call_ids", "observation", "classification"],
+              "properties": {
+                "call_ids": {"type": "array", "items": {"type": "integer"}},
+                "observation": {"type": "string"},
+                "classification": {"enum": [
+                  "direct_support", "indirect_support",
+                  "direct_contradiction", "indirect_contradiction",
+                  "ambiguous"
+                ]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "statement", "evidence"],
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"enum": ["cause", "symptom", "impact", "other"]},
+          "statement": {"type": "string"},
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["call_id", "quote", "why_it_supports"],
+              "properties": {
+                "call_id": {"type": "integer"},
+                "quote": {"type": "string"},
+                "location": {"type": "string"},
+                "why_it_supports": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "missing_evidence": {"type": "array", "items": {"type": "string"}},
+    "confidence": {
+      "type": "object",
+      "required": ["level", "score", "breakdown"],
+      "properties": {
+        "level": {"enum": ["high", "medium", "low"]},
+        "score": {"type": "number", "minimum": 0, "maximum": 1},
+        "breakdown": {"type": "object"}
+      }
+    },
+    "verifier": {
+      "type": "object",
+      "required": ["claims_checked", "dropped"],
+      "properties": {
+        "claims_checked": {"type": "integer"},
+        "dropped": {"type": "integer"}
+      }
+    },
+    "loops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {"from": {"type": "string"}, "to": {"type": "string"}, "reason": {"type": "string"}}
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {"type": {"type": "string"}, "where": {"type": "string"}}
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["seconds", "tokens", "tool_calls"],
+      "properties": {
+        "seconds": {"type": "number"},
+        "tokens": {"type": "integer"},
+        "tool_calls": {"type": "integer"}
+      }
+    }
+  }
+}

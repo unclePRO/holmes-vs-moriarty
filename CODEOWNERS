@@ -1,0 +1,34 @@
+# Replace the placeholders with real GitHub usernames after adding collaborators.
+# A = Bundles, Playbooks, Report | B = Chaos, Evaluation, Holdout
+# C = Agent Brain               | D = Guardrails, Tools, Verification, Submission
+
+/bundle_gen/            @ROLE_A_USERNAME
+/playbooks/             @ROLE_A_USERNAME
+/report/                @ROLE_A_USERNAME
+/scripts/               @ROLE_A_USERNAME
+/.gitignore             @ROLE_A_USERNAME
+/.env.example           @ROLE_A_USERNAME
+/requirements.txt       @ROLE_A_USERNAME
+/tests/a_bundle/        @ROLE_A_USERNAME
+
+/faults/                @ROLE_B_USERNAME
+/benchmark/             @ROLE_B_USERNAME
+/tests/b_faults/        @ROLE_B_USERNAME
+
+/agent/main.py          @ROLE_C_USERNAME
+/agent/core/            @ROLE_C_USERNAME
+/docs/ADD_A_FAILURE_CLASS.md  @ROLE_C_USERNAME
+/tests/c_agent/         @ROLE_C_USERNAME
+
+/agent/tools/           @ROLE_D_USERNAME
+/agent/safety/          @ROLE_D_USERNAME
+/agent/verifier/        @ROLE_D_USERNAME
+/README.md              @ROLE_D_USERNAME
+/docs/USAGE_DECLARATION.md  @ROLE_D_USERNAME
+/docs/ATTRIBUTION.md    @ROLE_D_USERNAME
+/docs/DESIGN_DOCUMENT.md    @ROLE_D_USERNAME
+/slides/                @ROLE_D_USERNAME
+/tests/d_safety/        @ROLE_D_USERNAME
+
+# Shared: all four must agree on changes
+/contracts/             @ROLE_A_USERNAME @ROLE_B_USERNAME @ROLE_C_USERNAME @ROLE_D_USERNAME

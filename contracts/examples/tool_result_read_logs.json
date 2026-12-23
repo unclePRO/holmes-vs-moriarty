@@ -1,0 +1,9 @@
+{
+  "call_id": 1,
+  "tool": "read_logs",
+  "args": {"file": "logs/pipeline.log", "n": 5},
+  "ok": true,
+  "output": "2026-12-23T10:15:00 INFO extract read 1200 rows from sales.csv\n2026-12-23T10:15:01 INFO validate header check started\n2026-12-23T10:15:02 ERROR load Column 'amount' not found in source\n2026-12-23T10:15:02 WARN load wrote 0 rows to sales_raw\n2026-12-23T10:15:03 INFO summarize sales_summary total=0 for 2026-12-23",
+  "truncated": false,
+  "flags": []
+}

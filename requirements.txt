@@ -1,0 +1,6 @@
+# Root file only includes per-role requirements. Each role edits ONLY their own file.
+-r bundle_gen/requirements.txt
+-r faults/requirements.txt
+-r agent/core/requirements.txt
+-r agent/tools/requirements.txt
+pytest
