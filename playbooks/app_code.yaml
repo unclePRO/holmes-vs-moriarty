@@ -1,0 +1,25 @@
+class: app_code
+description: A bug or change in the application or pipeline code (not in SQL) causes errors or wrong behaviour
+typical_hypotheses:
+  - name: regression_from_recent_commit
+    checks:
+      - "git_log: commits and deploys shortly before the first failing run"
+      - "git_show the suspect commit and look at the code path named in the error"
+      - "read_runs: the last successful run against the first failed run, and the time between them"
+    rules_out_if: "no commit or deploy happened between the last good run and the first bad run"
+  - name: unhandled_edge_case_in_input
+    checks:
+      - "read_logs: the exception type and message, and the step it came from"
+      - "read_file_head: look for the value that triggers it (empty field, very long text, unusual characters, a new category)"
+    rules_out_if: "the failing step handles the same kind of input correctly in earlier runs"
+  - name: dependency_or_runtime_change
+    checks:
+      - "read_logs: grep 'ImportError', 'ModuleNotFound', 'AttributeError', 'has no attribute', 'deprecated'"
+      - "git_log: changes to dependency or version files"
+    rules_out_if: "no import or attribute error appears and dependency files did not change"
+  - name: logic_error_without_exception
+    checks:
+      - "run_sql: recompute the expected result from the raw data and compare it with what the job produced"
+      - "git_show: read the code that computes the wrong value"
+    rules_out_if: "recomputed results match what the job produced"
+first_evidence_to_gather: [read_logs, git_log, git_show, read_file_head, read_runs]

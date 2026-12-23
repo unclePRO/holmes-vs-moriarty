@@ -1,0 +1,25 @@
+class: schema_contract
+description: The structure of the source or of a table changed unexpectedly (columns, types, order, delimiter, encoding)
+typical_hypotheses:
+  - name: column_renamed_or_removed
+    checks:
+      - "compare the source header (read_file_head) with the expected columns in schema.json (check_schema)"
+      - "read_logs: grep 'column', 'not found', 'KeyError', 'does not exist'"
+      - "git_log: did a recent commit change the expected column list?"
+    rules_out_if: "the source header matches the schema exactly and no column error appears in the logs"
+  - name: type_or_format_change
+    checks:
+      - "compare column types in schema.json with sample rows (text in a numeric column, a different date format, comma as decimal separator)"
+      - "read_logs: grep 'invalid input syntax', 'cannot cast', 'could not convert', 'out of range'"
+    rules_out_if: "sample values parse as the declared types and no conversion error appears"
+  - name: column_order_or_extra_column
+    checks:
+      - "read_file_head: column order and column count against the expected header"
+      - "run_sql: look for values in the wrong column (an email in the amount column, a date in the id column)"
+    rules_out_if: "header order and count match and sampled values sit in the right columns"
+  - name: delimiter_or_encoding_change
+    checks:
+      - "read_file_head: delimiter, quoting, byte-order mark, odd characters in the first lines"
+      - "read_logs: grep 'parse', 'codec', 'decode', 'unexpected end', 'field count'"
+    rules_out_if: "the first lines parse cleanly with the configured delimiter and encoding"
+first_evidence_to_gather: [read_logs, check_schema, read_file_head, git_log, list_files]

@@ -1,0 +1,28 @@
+class: data_pipeline
+description: The job or its input did not run as expected (source file missing, late, empty or repeated; run skipped or stopped halfway)
+typical_hypotheses:
+  - name: source_file_missing_or_late
+    checks:
+      - "list_files on the incoming data folder: is today's file there, and is its modified time after the expected arrival time?"
+      - "read_logs: extract or sync lines (object not found, 'updated N min after expected arrival', size)"
+      - "compare with earlier files in the archive folder: usual arrival time and size"
+    rules_out_if: "the file exists, was modified before the job started, has a normal size, and the log shows it was read"
+  - name: source_file_empty_or_truncated
+    checks:
+      - "list_files: size of the current file against archived files (0 bytes, or far smaller)"
+      - "read_runs and read_logs: rows read in this run against recent runs"
+      - "read_file_head: header only, or a last row cut off mid-line"
+    rules_out_if: "file size and row count are within the range of the previous runs"
+  - name: job_did_not_run_or_stopped_midway
+    checks:
+      - "read_runs: last runs, their status, start time against the schedule, and finished_at"
+      - "read_logs: a start line with no matching 'complete' line, or the last step that logged anything"
+      - "read_metrics: a missing row for the expected run date"
+    rules_out_if: "the latest run started on schedule and finished with status success"
+  - name: stale_or_repeated_input
+    checks:
+      - "compare the current file with the newest archived file (same size, same first rows)"
+      - "read_runs: summary day or processed date against the run date (should be the previous day)"
+      - "run_sql: duplicate order or primary keys, or a day loaded twice"
+    rules_out_if: "the processed day is the expected one and no key appears twice"
+first_evidence_to_gather: [read_runs, list_files, read_logs, read_metrics, lineage]

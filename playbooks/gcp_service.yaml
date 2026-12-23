@@ -1,0 +1,26 @@
+class: gcp_service
+description: A managed cloud service the pipeline relies on (storage bucket, database instance, queue, scheduler) is unavailable, limited or changed
+typical_hypotheses:
+  - name: service_outage_or_maintenance
+    checks:
+      - "read_logs: grep 'unavailable', '503', 'connection refused', 'connection reset', 'instance', 'restart' and note the time window"
+      - "change history (if the bundle has one): an infra or maintenance event just before the first error"
+      - "search_past_incidents: earlier incidents with the same service and symptom"
+    rules_out_if: "the same service answered normally at the failure time, or no service errors exist in the logs"
+  - name: quota_or_resource_limit
+    checks:
+      - "read_logs: grep 'quota', 'RESOURCE_EXHAUSTED', 'too many connections', 'disk full', 'limit exceeded'"
+      - "read_metrics: durations or volumes rising before the failure"
+    rules_out_if: "no limit message appears and durations stayed in their usual range"
+  - name: resource_deleted_or_renamed
+    checks:
+      - "read_logs: grep 'not found', '404', 'does not exist' for a bucket, instance, topic or table"
+      - "read_config: does the configured resource name still match what the logs reach for?"
+      - "change history: a delete or rename event for that resource"
+    rules_out_if: "the resource name in config matches the logs and the resource was reached successfully"
+  - name: slow_or_timing_out_service
+    checks:
+      - "read_metrics and read_runs: step durations against the usual baseline"
+      - "read_logs: grep 'timeout', 'timed out', 'slow', 'deadline'"
+    rules_out_if: "durations are normal and no timeout appears"
+first_evidence_to_gather: [read_logs, read_runs, read_metrics, search_past_incidents, lineage]

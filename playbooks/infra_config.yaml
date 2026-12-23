@@ -1,0 +1,25 @@
+class: infra_config
+description: A configuration, deployment, schedule or environment setting changed or is wrong
+typical_hypotheses:
+  - name: config_value_changed
+    checks:
+      - "read_config: compare the deployed configuration with the repository configuration (git_show) for path, host, batch size, timeout, limits"
+      - "git_log: a recent commit that touched the configuration; compare its time with the first bad run"
+      - "change history (if the bundle has one): a deploy or config event just before the first symptom"
+    rules_out_if: "deployed and repository configuration agree, and no change happened before the first symptom"
+  - name: env_var_or_secret_reference_missing
+    checks:
+      - "read_logs: grep 'KeyError', 'not set', 'missing', 'undefined', 'environment'"
+      - "read_config: every variable the configuration refers to exists in the connection settings (names only, values masked)"
+    rules_out_if: "every referenced variable is defined and no missing-variable error appears"
+  - name: schedule_or_trigger_wrong
+    checks:
+      - "read_runs: actual start times against the configured schedule and time zone"
+      - "read_config: schedule expression and time zone changed?"
+    rules_out_if: "runs start at the configured time every day"
+  - name: resource_limits_too_low
+    checks:
+      - "read_logs: grep 'Killed', 'out of memory', 'timeout', 'limit'"
+      - "read_metrics: duration or memory rising towards a configured limit"
+    rules_out_if: "no limit or kill message appears and metrics stay far below the limits"
+first_evidence_to_gather: [read_config, git_log, git_show, read_runs, read_logs]

@@ -1,0 +1,32 @@
+class: generic
+description: Fallback when no class playbook fits. Timeline first, then recent changes, error clusters, upstream and downstream checks. May end as inconclusive.
+typical_hypotheses:
+  - name: false_alarm_or_normal_noise
+    checks:
+      - "read_runs and read_logs: the latest runs succeeded, with no ERROR lines near the alert time"
+      - "compare the alerting signal with its usual range; warnings that also appear in healthy runs are noise"
+      - "check data freshness and row counts against recent days"
+    rules_out_if: "a failed run, an ERROR line, or a data or SLA deviation exists near the alert time"
+  - name: recent_change_caused_it
+    checks:
+      - "git_log and change history (if the bundle has one): code, config, secret, permission or infrastructure changes before the first symptom"
+      - "compare each change time with the first bad signal; a change after the symptom cannot be the cause"
+    rules_out_if: "nothing changed before the first symptom"
+  - name: upstream_input_problem
+    checks:
+      - "lineage: what feeds the first affected component"
+      - "list_files and read_file_head: the input file or feed (present, size, header, arrival time)"
+      - "read_logs: errors from the earliest step in the chain"
+    rules_out_if: "the input arrived on time, is well formed, and the first step read it"
+  - name: shared_infrastructure_or_dependency_problem
+    checks:
+      - "read_logs: do several steps or components fail in the same time window?"
+      - "lineage: do the failing components share a database, service or API?"
+      - "search_past_incidents: a similar earlier signal (a hint only, re-check the current evidence)"
+    rules_out_if: "only one component is affected and the shared services answered normally"
+  - name: downstream_consumer_problem
+    checks:
+      - "lineage: what reads the affected output, and which of those are really affected"
+      - "compare the last refresh of the consumer with the latest data it should show"
+    rules_out_if: "the consumer shows the latest data and refreshed on time"
+first_evidence_to_gather: [read_runs, read_logs, git_log, lineage, read_metrics, list_files]

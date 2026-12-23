@@ -1,0 +1,26 @@
+class: auth_connectivity
+description: The pipeline can no longer sign in to, or reach, a system it needs (credentials, permissions, network, certificates)
+typical_hypotheses:
+  - name: credential_rotated_or_expired
+    checks:
+      - "read_logs: grep 'authentication failed', 'invalid credentials', '401', 'token expired', 'password'"
+      - "change history (if the bundle has one): a secret or credential change shortly before the first failure"
+      - "read_config: does the credential reference still point at the current secret? (never print the secret itself)"
+    rules_out_if: "no authentication error appears, or the same credential worked after the supposed change"
+  - name: permission_revoked_or_missing
+    checks:
+      - "read_logs: grep '403', 'permission denied', 'forbidden', 'not authorized', 'does not have'"
+      - "change history: a permission or role change on the failing resource"
+      - "compare which resources still work with the one that fails (the same account reading others)"
+    rules_out_if: "no permission error appears and the account reads the resource normally"
+  - name: network_or_proxy_unreachable
+    checks:
+      - "read_logs: grep 'connection refused', 'timed out', 'no route', 'could not resolve', 'proxy'"
+      - "read_config and git_log: host, port or proxy settings changed"
+    rules_out_if: "the host was reached (a login or response came back), so the failure is not at network level"
+  - name: certificate_or_tls_problem
+    checks:
+      - "read_logs: grep 'certificate', 'SSL', 'TLS', 'handshake', 'expired'"
+      - "compare the failure time with a certificate expiry or a changed endpoint"
+    rules_out_if: "no certificate or handshake message appears"
+first_evidence_to_gather: [read_logs, read_config, git_log, search_past_incidents, list_files]

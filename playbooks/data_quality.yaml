@@ -1,0 +1,29 @@
+class: data_quality
+description: The job may report success but the data is wrong (nulls, duplicates, invalid values, unexpected volume, totals that do not add up)
+typical_hypotheses:
+  - name: null_or_missing_values
+    checks:
+      - "run_sql: share of null or empty values per column for the affected day against the previous days"
+      - "read_file_head: empty fields in the source file itself"
+    rules_out_if: "null rates are within the range of previous days"
+  - name: duplicate_records
+    checks:
+      - "run_sql: keys that appear more than once, and the day they belong to"
+      - "compare row count in the source file with rows loaded for that day (read_logs, read_runs)"
+    rules_out_if: "every key is unique and loaded rows equal source rows"
+  - name: volume_drop_or_spike
+    checks:
+      - "read_runs and read_metrics: rows in and rows out for this run against the last runs"
+      - "list_files: source file size against the archive"
+    rules_out_if: "volume is within the normal range of recent days"
+  - name: invalid_or_outlier_values
+    checks:
+      - "run_sql: negative or zero amounts, dates outside the processing day, malformed emails or ids, values far outside previous ranges"
+      - "check_schema: constraints that should have rejected the values"
+    rules_out_if: "all values fall inside the ranges seen on previous days"
+  - name: problem_started_upstream_of_the_pipeline
+    checks:
+      - "compare the source file (row count, totals) with what was loaded (run_sql); if they match, the pipeline copied the data faithfully"
+      - "read_logs: the run reports success with no warning about the bad data"
+    rules_out_if: "loaded data differs from the source file, which points at the pipeline instead"
+first_evidence_to_gather: [run_sql, read_file_head, read_metrics, read_runs, check_schema]

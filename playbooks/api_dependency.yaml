@@ -1,0 +1,26 @@
+class: api_dependency
+description: An external API or service the pipeline calls is failing, limiting, slow or has changed its behaviour
+typical_hypotheses:
+  - name: rate_limit_exceeded
+    checks:
+      - "read_logs: grep '429', 'rate limit', 'rate limited', 'retry', 'too many requests'"
+      - "compare request volume (rows or calls in recent runs) with the configured or documented rate limit"
+      - "change history (if the bundle has one): a plan, quota or limit change for the API"
+    rules_out_if: "no 429 or rate-limit message appears and volume is within the limit"
+  - name: api_outage_or_server_errors
+    checks:
+      - "read_logs: grep '500', '502', '503', '504', 'unavailable', 'connection reset'"
+      - "check whether other steps that do not use this API ran normally in the same window"
+    rules_out_if: "API calls returned success status codes during the failure window"
+  - name: latency_degradation
+    checks:
+      - "read_logs: grep 'took', 'latency', 'timeout', 'slow'"
+      - "read_metrics: API step duration against its usual baseline over recent runs"
+      - "read_config: timeout and retry settings against the observed durations"
+    rules_out_if: "API durations are within their usual range and no timeout appears"
+  - name: api_contract_changed
+    checks:
+      - "read_logs: grep '400', '422', 'unexpected', 'JSON', 'missing field', 'deprecated'"
+      - "read_config and git_log: base URL, version or request format changed?"
+    rules_out_if: "responses parse as before and the request format and URL did not change"
+first_evidence_to_gather: [read_logs, read_metrics, read_config, read_runs, git_log]

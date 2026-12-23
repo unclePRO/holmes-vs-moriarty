@@ -1,0 +1,25 @@
+class: sql_transform
+description: A SQL query or transformation step gives wrong, missing or failing results
+typical_hypotheses:
+  - name: recent_commit_changed_the_query
+    checks:
+      - "git_log: recent commits that touch SQL or transform files"
+      - "git_show the suspect commit: changed filter, join, grouping or aggregate"
+      - "compare the commit or deploy time with the first wrong or failed run (read_runs)"
+    rules_out_if: "no commit touched the query before the first bad run, or the diff does not change the logic"
+  - name: wrong_aggregate_or_filter
+    checks:
+      - "run_sql: recompute the totals and counts from the raw table and compare them with the summary table"
+      - "check which days or groups differ (a missing WHERE, a changed date cut-off, a wrong column summed)"
+    rules_out_if: "recomputed totals and counts equal the summary table for every day"
+  - name: join_duplicates_or_drops_rows
+    checks:
+      - "run_sql: row counts before and after each step (raw against summary inputs)"
+      - "run_sql: keys that appear more than once, or keys present upstream but missing downstream"
+    rules_out_if: "row counts and keys are consistent between steps"
+  - name: query_error_or_missing_object
+    checks:
+      - "read_logs: grep 'syntax error', 'does not exist', 'ambiguous', 'division by zero'"
+      - "check_schema: do the tables and columns the query uses still exist?"
+    rules_out_if: "no SQL error in the logs and every referenced table and column exists"
+first_evidence_to_gather: [git_log, git_show, run_sql, check_schema, read_logs]
