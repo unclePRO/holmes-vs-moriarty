@@ -1,0 +1,14 @@
+[
+  {
+    "alert_id": "a-unrel-001",
+    "time": "2026-12-23T06:11:00",
+    "source": "dashboard",
+    "signal": "sales_summary total is 0 for 2026-12-22"
+  },
+  {
+    "alert_id": "a-unrel-002",
+    "time": "2026-12-23T06:13:00",
+    "source": "worker_monitor",
+    "signal": "bi_export_worker_02 /var/tmp disk usage reached 82% warning threshold"
+  }
+]

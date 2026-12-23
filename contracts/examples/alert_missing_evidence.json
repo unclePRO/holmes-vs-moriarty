@@ -1,0 +1,6 @@
+{
+  "alert_id": "a-inc-001",
+  "time": "2026-12-23T06:18:00",
+  "source": "dashboard",
+  "signal": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable"
+}
