@@ -129,8 +129,9 @@ def missing_column_finding(results: list[dict]) -> dict:
     if not check or missing not in check.missing:
         return {}
     # The missing column is taken from the validator and checked against both tools.
+    schema_rows = check.schema["output"].splitlines(keepends=True)
     expected = next(
-        (row.strip() for row in check.schema["output"].splitlines()
+        ("".join(schema_rows[index:index + 2]).strip() for index, row in enumerate(schema_rows)
          if f'"name": {json.dumps(missing)}' in row),
         None,
     )

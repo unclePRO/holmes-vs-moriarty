@@ -7,6 +7,7 @@ from jsonschema import validate
 
 from agent.core.hypotheses import DOMAINS, assess_hypotheses, select_hypothesis
 from agent.core.llm_client import ModelError
+from agent.core.playbooks import practice_playbook
 from agent.core.practice_evidence import usable_result
 
 MAX_TOOL_CALLS = 6
@@ -26,6 +27,7 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
     results = []
     hypotheses = assess_hypotheses(results)
     hypothesis_updates = []
+    playbooks = [practice_playbook(alert, results)["class"]] if alert_read is not None else []
     finding = {}
     stop_reason = None
     client.start(alert)
@@ -46,6 +48,10 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
             results.append(result)
             hypotheses = assess_hypotheses(results)
             hypothesis_updates.append({"call_id": result["call_id"], "hypotheses": hypotheses})
+            if playbooks:
+                selected = practice_playbook(alert, results)["class"]
+                if selected != playbooks[-1]:
+                    playbooks.append(selected)
 
     lead, missing_evidence = select_hypothesis(hypotheses)
     direct_support_calls = {
@@ -85,6 +91,18 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
             ],
         })
 
+    verification = {"claims_checked": int(bool(cause)), "dropped": int(bool(cause) and not supported)}
+    if alert_read is not None and claims:
+        verification = tools.verify_claims(claims, results)
+        supported = verification["dropped"] == 0 and all(
+            item["verified_evidence"] == len(claim["evidence"])
+            for item, claim in zip(verification["results"], claims)
+        )
+        if not supported:
+            verification["dropped"] = len(claims)
+            claims.clear()
+            missing_evidence = "The evidence verifier rejected one or more citations."
+
     diagnosis = {
         "incident_id": alert["alert_id"],
         "alert_group": [alert["alert_id"]],
@@ -114,7 +132,7 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
             "score": 0.5 if supported else 0.0,
             "breakdown": {"method": "verified leading hypothesis", "mode": client.label, "usage_reported": client.usage_reported},
         },
-        "verifier": {"claims_checked": int(bool(cause)), "dropped": int(bool(cause) and not supported)},
+        "verifier": verification,
         "budget": {
             "seconds": round(monotonic() - started, 3),
             "tokens": client.tokens,
@@ -132,6 +150,7 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
     }
     if alert_read is not None:
         trace["alert_read"] = alert_read
+        trace["playbooks"] = playbooks
     if stop_reason:
         trace["stop_reason"] = stop_reason
     return diagnosis, trace

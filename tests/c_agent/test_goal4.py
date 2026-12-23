@@ -32,14 +32,23 @@ def test_role_d_investigates_an_ab_practice_bundle(tmp_path, monkeypatch, capsys
     trace_dir = tmp_path / "traces"
     monkeypatch.setenv("TRACE_DIR", str(trace_dir))
     output = tmp_path / "diagnosis.json"
+    report = tmp_path / "report.html"
 
-    assert main(["--offline", "--bundle", str(bundle), "--output", str(output)]) == 0
+    assert main(["--offline", "--bundle", str(bundle), "--output", str(output), "--report", str(report)]) == 0
     assert "tools=role_d" in capsys.readouterr().err
     diagnosis = json.loads(output.read_text())
     assert diagnosis["status"] == "diagnosed"
     assert diagnosis["failure_domain"] == "schema_contract"
+    assert diagnosis["verifier"]["results"][0]["status"] == "verified"
+    assert diagnosis["verifier"]["dropped"] == 0
+    html = report.read_text()
+    assert "Dependency view" in html
+    assert "missing_required_columns" in html
+    assert "source_csv" in html
     trace = json.loads((trace_dir / f"{diagnosis['incident_id']}.json").read_text())
     assert trace["alert_read"]["args"]["path"] == "incident.json"
+    assert trace["playbooks"] == ["generic", "schema_contract"]
+    assert trace["report_lineage"]["tool"] == "lineage"
     assert diagnosis["budget"]["tool_calls"] == len(trace["tool_calls"]) + 1
     results = {item["call_id"]: item for item in trace["tool_calls"]}
     for citation in diagnosis["claims"][0]["evidence"]:
@@ -58,7 +67,7 @@ def test_gemini_missing_column_finding_uses_exact_tool_citations(monkeypatch):
     from google.genai import types
 
     client = GeminiClient("dummy-test-key", "synthetic-test-model", practice=True)
-    client.start({"alert_id": "demo"})
+    client.start({"alert_id": "demo", "signal": "Schema mismatch"})
     answer = json.dumps({
         "hypothesis": "missing_required_columns",
         "evidence": [{"call_id": 2, "quote": "The amount column was listed."}],

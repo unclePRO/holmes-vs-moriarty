@@ -71,7 +71,7 @@ def test_unrecognized_bundle_is_rejected_before_client_setup(tmp_path, monkeypat
     alert["signal"] = "Different alert"
     (tmp_path / "incident.json").write_text(json.dumps([alert]))
     monkeypatch.setenv("LLM_PROVIDER", "unsupported")
-    assert main(["--bundle", str(tmp_path)]) == 1
+    assert main(["--bundle", str(tmp_path), "--mock-tools"]) == 1
 
 
 def test_no_credentials_selects_offline_mock(tmp_path: Path, monkeypatch):

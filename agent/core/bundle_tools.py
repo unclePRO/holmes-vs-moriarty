@@ -1,7 +1,7 @@
 """Connect the investigation loop to Member D's read-only registry."""
 import json
 
-from agent.core.practice_evidence import PRACTICE_TOOLS
+from agent.core.practice_evidence import PRACTICE_TOOLS, usable_result
 
 
 class RoleDTools:
@@ -27,3 +27,18 @@ class RoleDTools:
             # Obtain the standard failure envelope without dispatching an unapproved read.
             return self.registry.call("unavailable_practice_tool", requested_tool=name)
         return self.registry.call(name, **args)
+
+    def verify_claims(self, claims: list[dict], results: list[dict]) -> dict:
+        from agent.verifier import verify_claims
+
+        return verify_claims(claims, tool_results=[result for result in results if usable_result(result)])
+
+    def lineage(self) -> tuple[dict | None, dict]:
+        envelope = self.registry.call("lineage")
+        if not usable_result(envelope):
+            return None, envelope
+        try:
+            data = json.loads(envelope["output"])
+        except ValueError:
+            return None, envelope
+        return (data if isinstance(data, dict) else None), envelope
