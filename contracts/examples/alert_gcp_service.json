@@ -1,0 +1,6 @@
+{
+  "alert_id": "a-gcp-001",
+  "time": "2026-12-23T06:13:00",
+  "source": "scheduler",
+  "signal": "daily_sales_ingest run run-20261223 aborted during GCS sync for 2026-12-22"
+}

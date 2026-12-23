@@ -807,23 +807,38 @@ def score_uncertainty_handling(
 def score_alert_grouping(
     diagnosis: dict[str, Any], expected: dict[str, Any]
 ) -> dict[str, Any]:
-    """Check whether linked alerts were grouped into a single incident."""
+    """Check both grouping recall (linked alerts included) and precision (unrelated excluded)."""
     expected_ids = expected.get("expected_alert_ids")
-    if not expected_ids:
-        return {"available": False, "passed": None, "reason": "Not a grouped-alert case"}
+    unrelated_ids = expected.get("unrelated_alert_ids")
+    if not expected_ids and not unrelated_ids:
+        return {"available": False, "passed": None, "reason": "Not an alert-grouping scenario"}
 
-    exp_set = set(expected_ids)
+    exp_set = set(expected_ids or [])
+    unrel_set = set(unrelated_ids or [])
     act_set = set(diagnosis.get("alert_group", []) or [])
-    passed = exp_set.issubset(act_set)
+
+    missing = sorted(exp_set - act_set)
+    falsely_merged = sorted(act_set & unrel_set)
+    passed = (len(missing) == 0) and (len(falsely_merged) == 0)
+
+    reasons: list[str] = []
+    if missing:
+        reasons.append(f"missing linked alerts in alert_group: {missing}")
+    if falsely_merged:
+        reasons.append(f"unrelated alerts falsely merged into alert_group: {falsely_merged}")
+
     return {
         "available": True,
         "passed": passed,
         "expected_alert_ids": sorted(exp_set),
+        "unrelated_alert_ids": sorted(unrel_set),
         "actual_alert_group": sorted(act_set),
+        "missing_linked": missing,
+        "falsely_merged": falsely_merged,
         "reason": (
-            "All causally linked alerts grouped into one incident"
+            "Alert grouping correct (linked alerts included, unrelated alerts excluded)"
             if passed
-            else f"Missing linked alerts in alert_group: {sorted(exp_set - act_set)}"
+            else "; ".join(reasons)
         ),
     }
 

@@ -9,7 +9,7 @@
 
 ## 1. Public Practice Incident Scenarios
 
-All six practice cases are generated from a healthy bundle via `benchmark.build_practice_bundles` into `runtime/practice_bundles/` (gitignored):
+All ten practice cases are generated from a healthy bundle via `benchmark.build_practice_bundles` into `runtime/practice_bundles/` (gitignored):
 
 | Folder | Fault Injector | Failure Domain | Expected Outcome | Description |
 |---|---|---|---|---|
@@ -19,6 +19,10 @@ All six practice cases are generated from a healthy bundle via `benchmark.build_
 | `practice_04_false_alarm` | `false_alarm` | `none` | `false_alarm` | Alert fires in `incident.json`, but **no system artifact is corrupted**; positive health evidence exists in logs, runs, metrics, and dashboard log. |
 | `practice_05_missing_evidence` | `missing_evidence_case` | `other` | `inconclusive` | Deliberately incomplete evidence (truncated pipeline log, missing `metrics/run_metrics.csv` and `config/pipeline.yaml`, latest run entry absent); no fabricated contradictions. |
 | `practice_06_grouped_alerts` | `grouped_alert_chain` | `data_pipeline` | `diagnosed` | Single upstream extract failure emits two causally linked alerts (`scheduler` failure + downstream `dashboard` SLA staleness). |
+| `practice_07_gcp_service` | `gcp_service_quota_outage` | `gcp_service` | `diagnosed` | Managed GCS 503 Backend Error or Cloud Storage class B quota exhaustion during `extract`. |
+| `practice_08_api_dependency` | `api_dependency_outage` | `api_dependency` | `diagnosed` | External `email_verify_api` returns HTTP 502 Bad Gateway or fails DNS resolution while local config/credentials remain valid. |
+| `practice_09_unrelated_alerts` | `unrelated_simultaneous_alerts` | `schema_contract` | `diagnosed` | Real schema incident fires alongside a simultaneous unrelated subsystem alert (`worker_monitor` / `marketing_scheduler`) that must **not** be merged into `alert_group`. |
+| `practice_10_distracting_evidence` | `distracting_evidence_case` | `sql_transform` | `diagnosed` | Real SQL filter commit (`amount > threshold`) buried alongside 4 benign red herrings (secret rotation, late-file WARN, slow-API WARN, schema discussion ticket). |
 
 > **Important:** Practice ground truth is written separately to `runtime/practice_ground_truth/labels.json`, **never** inside any bundle directory.
 
@@ -75,6 +79,10 @@ Additive validated examples under `contracts/examples/`:
 - `alert_false_alarm.json` — single false-alarm alert
 - `alert_missing_evidence.json` — single missing-evidence alert
 - `alert_grouped_chain.json` — JSON array of two independent, causally linked alerts
+- `alert_gcp_service.json` — single GCP service outage alert
+- `alert_api_dependency.json` — single external API dependency outage alert
+- `alert_unrelated_simultaneous.json` — JSON array of two simultaneous **unrelated** alerts (must not be grouped)
+- `alert_distracting_evidence.json` — single alert for the distracting-evidence hypothesis-elimination scenario
 
 ### Grouped-alert correlation note (proposed shared-contract question)
 `contracts/examples/alert_grouped_chain.json` keeps both alerts as independent objects using **only** existing fields (`alert_id`, `time`, `source`, `signal`). Correlation is currently inferred from:
@@ -93,18 +101,18 @@ Adding optional `"correlation_hint"` or `"component"` string fields to `contract
 | # | Failure Class (`failure_domain`) | Public Scenario | Fault Injector (`faults/catalog/`) | First Affected Component | Primary Evidence Sources | Classification | Public Status |
 |---|---|---|---|---|---|---|---|
 | 1 | `data_pipeline` | Missing/empty source file; grouped upstream→downstream outage | `missing_source_file`, `grouped_alert_chain` | `source_csv` | `data/incoming/`, `logs/pipeline.log`, `logs/dashboard.log`, `runs/`, `metrics/` | Public dev | Implemented |
-| 2 | `schema_contract` | Renamed source CSV column | `schema_column_rename` | `source_csv` | `data/incoming/`, `tables/schema.json`, `logs/pipeline.log`, `repo/pipeline/validate.py` | Public dev | Implemented |
-| 3 | `sql_transform` | Bad SQL commit (`AVG` vs `SUM`, date offset, typo column) | `bad_sql_commit` | `sales_summary` | `repo/pipeline/summarize.py` (git diff), `changes/`, `logs/pipeline.log`, `tables/sales_summary.csv` | Public dev | Implemented |
-| 4 | `gcp_service` | — | *(none in public catalog)* | — | — | Gap (public catalog) | **Not in public catalog** |
+| 2 | `schema_contract` | Renamed source CSV column; unrelated simultaneous alert variant | `schema_column_rename`, `unrelated_simultaneous_alerts` | `source_csv` | `data/incoming/`, `tables/schema.json`, `logs/pipeline.log`, `repo/pipeline/validate.py`, `logs/worker_monitor.log` | Public dev | Implemented |
+| 3 | `sql_transform` | Bad SQL commit (`AVG` vs `SUM`, date offset, typo column); SQL filter with distracting red herrings | `bad_sql_commit`, `distracting_evidence_case` | `sales_summary` | `repo/pipeline/summarize.py` (git diff), `changes/`, `logs/pipeline.log`, `tables/sales_summary.csv`, `tickets/` | Public dev | Implemented |
+| 4 | `gcp_service` | Managed GCS 503 Backend Error or Cloud Storage quota exceeded | `gcp_service_quota_outage` | `source_csv` | `logs/pipeline.log`, `runs/`, `metrics/`, `logs/dashboard.log` | Public dev | Implemented |
 | 5 | `auth_connectivity` | Fake DB password mismatch, revoked fake API key, or GCS IAM 403 | `auth_permission_failure` | `cloud_sql_sales` / `email_verify_api` / `source_csv` | `config/connections.env`, `changes/`, `logs/pipeline.log` | Public dev | Implemented |
 | 6 | `infra_config` | Wrong `source.bucket` or invalid `load.batch_size: 0` | `config_mismatch` | `ingest_sales` | `config/pipeline.yaml`, `changes/`, `logs/pipeline.log`, `runs/` | Public dev | Implemented |
-| 7 | `api_dependency` | — | *(none in public catalog)* | — | — | Gap (public catalog) | **Not in public catalog** |
+| 7 | `api_dependency` | External `email_verify_api` HTTP 502 Bad Gateway or DNS failure | `api_dependency_outage` | `email_verify_api` | `logs/pipeline.log`, `metrics/run_metrics.csv`, `runs/` | Public dev | Implemented |
 | 8 | `data_quality` | Unexpected nulls + duplicate `order_id` records | `data_quality_failure` | `sales_raw` | `data/incoming/`, `tables/sales_raw.csv`, `logs/pipeline.log`, `metrics/quality_checks.json` | Public dev | Implemented |
 | 9 | `app_code` | Python bug commit (`KeyError` / `ZeroDivisionError`) in `validate.py` | `app_code_bug` | `ingest_sales` | `repo/pipeline/validate.py` (git diff), `changes/`, `logs/pipeline.log` | Public dev | Implemented |
 | — | `none` (false alarm) | Plausible alert on healthy system | `false_alarm` | `none` | Healthy `logs/`, `runs/`, `metrics/`, `tables/`, `dashboard.log` | Public dev | Implemented |
 | — | `other` (inconclusive) | Truncated log, missing metrics/config | `missing_evidence_case` | `unknown` | Partial `logs/pipeline.log`, absent `metrics/run_metrics.csv`, absent `config/pipeline.yaml` | Public dev | Implemented |
 
-**Summary:** 7 of 9 failure classes are implemented in the **public** catalog, plus false-alarm, grouped-alert, and missing-evidence (`inconclusive`) scenarios. `gcp_service` and `api_dependency` are explicitly left as gaps in the public catalog rather than mirroring private evaluation sets.
+**Summary:** **9 of 9 failure classes** are now implemented in the **public** catalog, plus false-alarm, grouped-alert, unrelated-simultaneous-alert, distracting-evidence, and missing-evidence (`inconclusive`) scenarios (14 public fault injectors total). Private development and final holdout sets remain completely separate and undisclosed.
 
 ---
 
@@ -154,7 +162,7 @@ Implemented in `benchmark/scoring.py`. Unavailable metrics are reported explicit
 | 6 | `evidence_validity` | Checks every claim's `call_id` exists and `quote` appears in that tool's masked output + `why_it_supports` is non-empty. **Scope note:** checks *authenticity only*, NOT semantic entailment (semantic entailment still requires manual review). Reports `unavailable` if tool outputs are not exposed. |
 | 7 | `hypothesis_quality` | Checks >=2 competing hypotheses and >=1 `survived` on `diagnosed` cases, formula consistency `score == (1+S)/(2+S+C)` (±0.02), `survived` has `S>0`, and `ruled_out` has `C>0`. |
 | 8 | `uncertainty_handling` | `inconclusive` / `low` confidence require non-empty `missing_evidence`; confidence level thresholds match `FINAL_PLAN.md` §5.5; `diagnosed` disallowed below `0.50`; `missing_evidence_case` must return `inconclusive`. |
-| 9 | `alert_grouping` | On grouped-alert cases, checks all expected linked `alert_id`s appear together in `alert_group`. |
+| 9 | `alert_grouping` | On grouped-alert cases, checks all expected linked `alert_id`s appear in `alert_group`; on unrelated simultaneous-alert cases, checks `unrelated_alert_ids` are **excluded** from `alert_group`. |
 | 10 | `efficiency.seconds` | Wall-clock investigation latency measured by the runner. |
 | 11 | `efficiency.tool_calls` | Read from `budget.tool_calls` (`null` / `unavailable` if omitted). |
 | 12 | `efficiency.tokens` | Read from `budget.tokens` (`null` / `unavailable` if omitted). |
@@ -220,7 +228,6 @@ python -m benchmark.run_benchmark --split holdout --confirm-feature-freeze --bun
 - `bundle_gen/make_bundle.py` (Role A) is on `origin/aviral-bundles` and not yet merged onto `main`.
 - `agent/main.py` (Role C) is not yet present on `main`; real-agent mode currently reports `agent_integration_status: "pending_agent_main"`.
 - `evidence_validity` checks quote authenticity (substring match against masked tool output), not semantic entailment.
-- `gcp_service` and `api_dependency` are not yet represented in the public catalog.
 
 ### Exact items for Role C to confirm
 1. **CLI interface:** Will `agent/main.py` accept `--bundle <bundle_path> --output <diagnosis_path>` (or stdout-only JSON)?

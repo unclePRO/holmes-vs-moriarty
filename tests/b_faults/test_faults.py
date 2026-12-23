@@ -119,8 +119,25 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             "config_mismatch",
             "missing_evidence_case",
             "app_code_bug",
+            "gcp_service_quota_outage",
+            "api_dependency_outage",
+            "unrelated_simultaneous_alerts",
+            "distracting_evidence_case",
         }
         self.assertTrue(expected_names.issubset(set(catalog)))
+        nine_classes = {
+            "data_pipeline",
+            "schema_contract",
+            "sql_transform",
+            "gcp_service",
+            "auth_connectivity",
+            "infra_config",
+            "api_dependency",
+            "data_quality",
+            "app_code",
+        }
+        covered_domains = {cls.DOMAIN for cls in catalog.values()}
+        self.assertTrue(nine_classes.issubset(covered_domains))
         for name, cls in catalog.items():
             self.assertTrue(issubclass(cls, Fault), f"{name} must subclass Fault")
             self.assertIn(cls.DOMAIN, FAILURE_DOMAINS)
@@ -247,6 +264,42 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, f"Private file NOT gitignored: {rel}")
 
+    def test_unrelated_simultaneous_alerts_structure(self) -> None:
+        cls = discover_catalog_faults()["unrelated_simultaneous_alerts"]
+        with tempfile.TemporaryDirectory() as work:
+            copy_dir = copy_healthy_bundle(self.healthy_dir, Path(work) / "unrel")
+            fault = cls()
+            fault.inject(copy_dir, seed=5)
+            alerts = fault.alerts(copy_dir)
+            exp = fault.expected()
+
+            self.assertEqual(len(alerts), 2)
+            self.assertTrue(exp.get("unrelated_alerts_scenario"))
+            self.assertEqual(len(exp.get("expected_alert_ids", [])), 1)
+            self.assertEqual(len(exp.get("unrelated_alert_ids", [])), 1)
+            self.assertTrue(
+                set(exp["expected_alert_ids"]).isdisjoint(set(exp["unrelated_alert_ids"]))
+            )
+            self.assertTrue((copy_dir / "logs" / "worker_monitor.log").is_file())
+
+    def test_distracting_evidence_case_includes_red_herrings_and_sql_bug(self) -> None:
+        cls = discover_catalog_faults()["distracting_evidence_case"]
+        with tempfile.TemporaryDirectory() as work:
+            copy_dir = copy_healthy_bundle(self.healthy_dir, Path(work) / "dist")
+            fault = cls()
+            fault.inject(copy_dir, seed=4)
+            exp = fault.expected()
+
+            log_text = (copy_dir / "logs" / "pipeline.log").read_text(encoding="utf-8")
+            self.assertIn("WARN extract", log_text)
+            self.assertIn("WARN enrich", log_text)
+            self.assertIn("header check ok", log_text)
+            self.assertIn("wrote ", log_text)
+            self.assertTrue((copy_dir / "tickets" / "TICKET-102.txt").is_file())
+            sql_code = (copy_dir / "repo" / "pipeline" / "summarize.py").read_text(encoding="utf-8")
+            self.assertIn("amount >", sql_code)
+            self.assertGreaterEqual(len(exp.get("distractor_hypotheses", [])), 3)
+
     def test_alert_examples_validate_against_frozen_schema(self) -> None:
         import json
 
@@ -257,6 +310,9 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             "alert_config_mismatch.json",
             "alert_false_alarm.json",
             "alert_missing_evidence.json",
+            "alert_gcp_service.json",
+            "alert_api_dependency.json",
+            "alert_distracting_evidence.json",
         ]
         allowed_keys = {"alert_id", "time", "source", "signal"}
         for fname in single_files:
@@ -269,6 +325,12 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
         self.assertEqual(len(grouped), 2)
         self.assertLess(grouped[0]["time"], grouped[1]["time"])
         for alert in grouped:
+            self.assertTrue(set(alert).issubset(allowed_keys))
+
+        unrelated = json.loads((examples_dir / "alert_unrelated_simultaneous.json").read_text(encoding="utf-8"))
+        validate_alerts(unrelated)
+        self.assertEqual(len(unrelated), 2)
+        for alert in unrelated:
             self.assertTrue(set(alert).issubset(allowed_keys))
 
     def test_handoff_doc_does_not_leak_private_fault_names_or_files(self) -> None:

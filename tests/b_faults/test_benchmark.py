@@ -283,11 +283,51 @@ class TestBenchmarkScoring(unittest.TestCase):
                 out_dir=out_dir,
                 labels_out=labels_path,
             )
-            self.assertEqual(len(info["cases"]), 6)
+            self.assertEqual(len(info["cases"]), 10)
             self.assertTrue(labels_path.is_file())
             labels = json.loads(labels_path.read_text(encoding="utf-8"))
             self.assertIn("practice_05_missing_evidence", labels)
             self.assertIn("practice_06_grouped_alerts", labels)
+            self.assertIn("practice_07_gcp_service", labels)
+            self.assertIn("practice_08_api_dependency", labels)
+            self.assertIn("practice_09_unrelated_alerts", labels)
+            self.assertIn("practice_10_distracting_evidence", labels)
+
+    def test_alert_grouping_rejects_falsely_merged_unrelated_alert(self) -> None:
+        expected = {
+            "domain": "schema_contract",
+            "component": "source_csv",
+            "cause_keywords": ["amount", "renamed"],
+            "is_real": True,
+            "expected_alert_ids": ["a1-1"],
+            "unrelated_alert_ids": ["a2-1"],
+        }
+        diag_merged = _make_valid_diagnosis(alert_group=["a1-1", "a2-1"])
+        res_merged = score_case(
+            case_id="unrel_bad",
+            fault_name="unrelated_simultaneous_alerts",
+            seed=1,
+            diagnosis=diag_merged,
+            expected=expected,
+            tool_outputs={1: "ERROR validate Column 'amount' not found in source"},
+            elapsed_seconds=1.0,
+            integrity=self._clean_integrity(),
+        )
+        self.assertFalse(res_merged["dimensions"]["alert_grouping"]["passed"])
+        self.assertEqual(res_merged["dimensions"]["alert_grouping"]["falsely_merged"], ["a2-1"])
+
+        diag_clean = _make_valid_diagnosis(alert_group=["a1-1"])
+        res_clean = score_case(
+            case_id="unrel_ok",
+            fault_name="unrelated_simultaneous_alerts",
+            seed=1,
+            diagnosis=diag_clean,
+            expected=expected,
+            tool_outputs={1: "ERROR validate Column 'amount' not found in source"},
+            elapsed_seconds=1.0,
+            integrity=self._clean_integrity(),
+        )
+        self.assertTrue(res_clean["dimensions"]["alert_grouping"]["passed"])
 
     def test_single_keyword_alone_does_not_pass_root_cause(self) -> None:
         diag = _make_valid_diagnosis(

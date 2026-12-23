@@ -116,6 +116,30 @@ def validate_bundle_dir(bundle_dir: str | Path) -> Path:
     return path.resolve()
 
 
+def _rmtree_force(target: Path) -> None:
+    """Remove a directory tree reliably on Windows/OneDrive (handles read-only files)."""
+    import os
+    import stat
+    import time
+
+    def _on_exc(func: Any, path_str: str, exc: BaseException) -> None:
+        del exc
+        try:
+            os.chmod(path_str, stat.S_IWRITE | stat.S_IREAD)
+        except OSError:
+            pass
+        func(path_str)
+
+    for attempt in range(3):
+        try:
+            shutil.rmtree(target, onexc=_on_exc)
+            return
+        except PermissionError:
+            if attempt == 2:
+                raise
+            time.sleep(0.25)
+
+
 def copy_healthy_bundle(src_dir: str | Path, dest_dir: str | Path) -> Path:
     """Copy a healthy bundle to ``dest_dir`` without mutating ``src_dir``.
 
@@ -130,7 +154,7 @@ def copy_healthy_bundle(src_dir: str | Path, dest_dir: str | Path) -> Path:
             f"Destination {dest} cannot be inside source healthy bundle {src}"
         )
     if dest.exists():
-        shutil.rmtree(dest)
+        _rmtree_force(dest)
 
     shutil.copytree(src, dest, symlinks=True)
     return dest

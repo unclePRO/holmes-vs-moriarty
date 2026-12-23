@@ -42,6 +42,10 @@ PRACTICE_SPECS: tuple[tuple[str, str, int], ...] = (
     ("practice_04_false_alarm", "false_alarm", 1),
     ("practice_05_missing_evidence", "missing_evidence_case", 1),
     ("practice_06_grouped_alerts", "grouped_alert_chain", 1),
+    ("practice_07_gcp_service", "gcp_service_quota_outage", 1),
+    ("practice_08_api_dependency", "api_dependency_outage", 1),
+    ("practice_09_unrelated_alerts", "unrelated_simultaneous_alerts", 1),
+    ("practice_10_distracting_evidence", "distracting_evidence_case", 1),
 )
 
 
