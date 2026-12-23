@@ -1,0 +1,6 @@
+{
+  "alert_id": "a-fa-001",
+  "time": "2026-12-23T06:16:00",
+  "source": "dashboard_monitor",
+  "signal": "revenue_dashboard staleness warning triggered for 2026-12-22 during brief cache warm-up"
+}

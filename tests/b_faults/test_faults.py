@@ -1,0 +1,297 @@
+"""Role B unit tests for fault interface, catalog faults, grouped alerts, and privacy."""
+from __future__ import annotations
+
+import ast
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from benchmark.scoring import compare_manifests, compute_bundle_manifest
+from faults.base import (
+    FAILURE_DOMAINS,
+    REPO_ROOT,
+    BundleValidationError,
+    Fault,
+    FaultContractError,
+    FaultInjectionError,
+    check_no_label_leak,
+    copy_healthy_bundle,
+    discover_catalog_faults,
+    discover_private_faults,
+    validate_alerts,
+    validate_bundle_dir,
+    validate_expected,
+)
+from tests.b_faults._fixture import build_healthy_test_bundle
+
+
+def _non_git_manifest(bundle: Path) -> dict[str, str]:
+    """Return SHA-256 manifest excluding ephemeral git object/index timestamps."""
+    full = compute_bundle_manifest(bundle)
+    return {k: v for k, v in full.items() if not k.startswith(".git/") and not k.startswith("repo/.git/")}
+
+
+class TestFaultInterface(unittest.TestCase):
+    def test_invalid_domain_rejected_on_subclass(self) -> None:
+        with self.assertRaises(FaultContractError):
+
+            class BadDomainFault(Fault):
+                NAME = "bad_domain_test"
+                DOMAIN = "not_a_real_domain"
+
+                def inject(self, bundle_dir, seed):
+                    pass
+
+                def alerts(self, bundle_dir):
+                    return []
+
+                def expected(self):
+                    return {}
+
+    def test_missing_name_rejected_on_subclass(self) -> None:
+        with self.assertRaises(FaultContractError):
+
+            class NoNameFault(Fault):
+                NAME = ""
+                DOMAIN = "data_pipeline"
+
+                def inject(self, bundle_dir, seed):
+                    pass
+
+                def alerts(self, bundle_dir):
+                    return []
+
+                def expected(self):
+                    return {}
+
+    def test_validate_bundle_dir_rejects_missing_and_incomplete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = Path(tmp) / "does_not_exist"
+            with self.assertRaises(BundleValidationError):
+                validate_bundle_dir(missing)
+
+            empty = Path(tmp) / "empty"
+            empty.mkdir()
+            with self.assertRaises(BundleValidationError) as ctx:
+                validate_bundle_dir(empty)
+            self.assertIn("incident.json", str(ctx.exception))
+
+    def test_copy_refuses_destination_inside_source(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            healthy = build_healthy_test_bundle(Path(tmp) / "healthy")
+            with self.assertRaises(BundleValidationError):
+                copy_healthy_bundle(healthy, healthy / "nested_copy")
+
+    def test_calling_alerts_or_expected_before_inject_raises(self) -> None:
+        registry = discover_catalog_faults()
+        fault = registry["schema_column_rename"]()
+        with self.assertRaises(FaultInjectionError):
+            fault.expected()
+
+
+class TestCatalogAndHiddenDevFaults(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.healthy_dir = build_healthy_test_bundle(Path(cls._tmp.name) / "healthy")
+        cls.healthy_manifest = compute_bundle_manifest(cls.healthy_dir)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tmp.cleanup()
+
+    def _get_dev_faults(self) -> dict[str, type[Fault]]:
+        faults = discover_catalog_faults()
+        faults.update(discover_private_faults("hidden_dev"))
+        return faults
+
+    def test_catalog_contains_all_public_faults_plus_grouped(self) -> None:
+        catalog = discover_catalog_faults()
+        expected_names = {
+            "schema_column_rename",
+            "missing_source_file",
+            "auth_permission_failure",
+            "data_quality_failure",
+            "bad_sql_commit",
+            "false_alarm",
+            "grouped_alert_chain",
+            "config_mismatch",
+            "missing_evidence_case",
+            "app_code_bug",
+        }
+        self.assertTrue(expected_names.issubset(set(catalog)))
+        for name, cls in catalog.items():
+            self.assertTrue(issubclass(cls, Fault), f"{name} must subclass Fault")
+            self.assertIn(cls.DOMAIN, FAILURE_DOMAINS)
+
+    def test_all_dev_faults_inject_deterministically_without_leaks_or_mutation(self) -> None:
+        faults = self._get_dev_faults()
+        with tempfile.TemporaryDirectory() as work:
+            work_path = Path(work)
+            for name, cls in sorted(faults.items()):
+                with self.subTest(fault=name):
+                    copy_a = copy_healthy_bundle(self.healthy_dir, work_path / f"{name}_a")
+                    copy_b = copy_healthy_bundle(self.healthy_dir, work_path / f"{name}_b")
+                    copy_c = copy_healthy_bundle(self.healthy_dir, work_path / f"{name}_c")
+
+                    fa, fb, fc = cls(), cls(), cls()
+                    fa.inject(copy_a, seed=42)
+                    fb.inject(copy_b, seed=42)
+                    fc.inject(copy_c, seed=99)
+
+                    # Determinism for identical seed.
+                    diff_same = compare_manifests(_non_git_manifest(copy_a), _non_git_manifest(copy_b))
+                    self.assertTrue(diff_same["intact"], f"{name} non-deterministic for seed=42: {diff_same}")
+                    self.assertEqual(fa.alerts(copy_a), fb.alerts(copy_b))
+                    self.assertEqual(fa.expected(), fb.expected())
+
+                    # Different seeds preserve semantics.
+                    exp_a = fa.expected()
+                    exp_c = fc.expected()
+                    validate_expected(exp_a)
+                    validate_expected(exp_c)
+                    self.assertEqual(exp_a["domain"], exp_c["domain"])
+                    self.assertEqual(exp_a["is_real"], exp_c["is_real"])
+
+                    # Enriched ground-truth fields are present and valid.
+                    for key in (
+                        "first_affected_component",
+                        "affected_components",
+                        "severity",
+                        "expected_status",
+                        "root_cause_location",
+                    ):
+                        self.assertIn(key, exp_a, f"{name} missing enriched key {key}")
+
+                    # Alerts follow schema.
+                    alerts_a = fa.alerts(copy_a)
+                    alerts_c = fc.alerts(copy_c)
+                    validate_alerts(alerts_a)
+                    validate_alerts(alerts_c)
+
+                    # No ground-truth leaks into agent-visible bundle.
+                    leaks = check_no_label_leak(copy_a, exp_a)
+                    self.assertEqual(leaks, [], f"Label leak in {name}: {leaks}")
+
+                    # Original healthy bundle untouched.
+                    after = compute_bundle_manifest(self.healthy_dir)
+                    self.assertTrue(compare_manifests(self.healthy_manifest, after)["intact"])
+
+    def test_false_alarm_does_not_corrupt_bundle(self) -> None:
+        cls = discover_catalog_faults()["false_alarm"]
+        with tempfile.TemporaryDirectory() as work:
+            copy_dir = copy_healthy_bundle(self.healthy_dir, Path(work) / "fa")
+            before = compute_bundle_manifest(copy_dir)
+            fault = cls()
+            fault.inject(copy_dir, seed=7)
+            after = compute_bundle_manifest(copy_dir)
+            diff = compare_manifests(before, after)
+
+            self.assertEqual(diff["added"], [])
+            self.assertEqual(diff["removed"], [])
+            self.assertEqual(diff["modified"], ["incident.json"])
+
+            exp = fault.expected()
+            self.assertIs(exp["is_real"], False)
+            self.assertEqual(exp["domain"], "none")
+            self.assertTrue(exp.get("requires_positive_health_evidence"))
+
+            log_text = (copy_dir / "logs" / "pipeline.log").read_text(encoding="utf-8")
+            self.assertNotIn(" ERROR ", log_text)
+            self.assertIn("status=success", log_text)
+
+    def test_grouped_alert_chain_has_two_related_alerts(self) -> None:
+        cls = discover_catalog_faults()["grouped_alert_chain"]
+        with tempfile.TemporaryDirectory() as work:
+            copy_dir = copy_healthy_bundle(self.healthy_dir, Path(work) / "grp")
+            fault = cls()
+            fault.inject(copy_dir, seed=3)
+            alerts = fault.alerts(copy_dir)
+            exp = fault.expected()
+
+            self.assertEqual(len(alerts), 2)
+            self.assertNotEqual(alerts[0]["alert_id"], alerts[1]["alert_id"])
+            self.assertLess(alerts[0]["time"], alerts[1]["time"])
+            self.assertTrue(exp.get("grouped_incident"))
+            self.assertEqual(
+                exp.get("expected_alert_ids"),
+                [alerts[0]["alert_id"], alerts[1]["alert_id"]],
+            )
+
+    def test_private_directories_isolated_and_gitignored(self) -> None:
+        catalog = discover_catalog_faults()
+        for name in catalog:
+            self.assertFalse(name.startswith("hidden_"), f"hidden fault leaked into catalog: {name}")
+            self.assertFalse(name.startswith("holdout_"), f"holdout fault leaked into catalog: {name}")
+
+        hidden_dir = REPO_ROOT / "faults" / "hidden_dev"
+        holdout_dir = REPO_ROOT / "faults" / "final_holdout"
+
+        hidden_files = [p for p in hidden_dir.glob("*.py") if not p.name.startswith("_")]
+        holdout_files = [p for p in holdout_dir.glob("*.py") if not p.name.startswith("_")]
+        self.assertGreaterEqual(len(hidden_files), 1, "Need >=1 private hidden_dev case")
+        self.assertGreaterEqual(len(holdout_files), 2, "Need >=2 untouched final_holdout cases")
+
+        # Parse holdout files statically without executing them (preserves untouched status).
+        for py_file in holdout_files:
+            ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+
+        for private_file in hidden_files + holdout_files:
+            rel = private_file.relative_to(REPO_ROOT).as_posix()
+            proc = subprocess.run(
+                ["git", "check-ignore", "-q", rel],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, f"Private file NOT gitignored: {rel}")
+
+    def test_alert_examples_validate_against_frozen_schema(self) -> None:
+        import json
+
+        examples_dir = REPO_ROOT / "contracts" / "examples"
+        single_files = [
+            "alert_schema_mismatch.json",
+            "alert_pipeline_failure.json",
+            "alert_config_mismatch.json",
+            "alert_false_alarm.json",
+            "alert_missing_evidence.json",
+        ]
+        allowed_keys = {"alert_id", "time", "source", "signal"}
+        for fname in single_files:
+            data = json.loads((examples_dir / fname).read_text(encoding="utf-8"))
+            validate_alerts([data])
+            self.assertTrue(set(data).issubset(allowed_keys), f"Unexpected extra fields in {fname}")
+
+        grouped = json.loads((examples_dir / "alert_grouped_chain.json").read_text(encoding="utf-8"))
+        validate_alerts(grouped)
+        self.assertEqual(len(grouped), 2)
+        self.assertLess(grouped[0]["time"], grouped[1]["time"])
+        for alert in grouped:
+            self.assertTrue(set(alert).issubset(allowed_keys))
+
+    def test_handoff_doc_does_not_leak_private_fault_names_or_files(self) -> None:
+        handoff_path = REPO_ROOT / "docs" / "ROLE_B_INTEGRATION_HANDOFF.md"
+        self.assertTrue(handoff_path.is_file(), "docs/ROLE_B_INTEGRATION_HANDOFF.md missing")
+        text = handoff_path.read_text(encoding="utf-8")
+
+        for private_dir in (REPO_ROOT / "faults" / "hidden_dev", REPO_ROOT / "faults" / "final_holdout"):
+            for py_file in private_dir.glob("*.py"):
+                if py_file.name.startswith("_"):
+                    continue
+                self.assertNotIn(py_file.name, text, f"Private filename leaked into handoff: {py_file.name}")
+                tree = ast.parse(py_file.read_text(encoding="utf-8"))
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Assign):
+                        for tgt in node.targets:
+                            if isinstance(tgt, ast.Name) and tgt.id == "NAME" and isinstance(node.value, ast.Constant):
+                                self.assertNotIn(
+                                    str(node.value.value),
+                                    text,
+                                    f"Private fault NAME leaked into handoff: {node.value.value}",
+                                )
+
+
+if __name__ == "__main__":
+    unittest.main()

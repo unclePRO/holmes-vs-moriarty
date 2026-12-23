@@ -1,0 +1,6 @@
+{
+  "alert_id": "a-pipe-001",
+  "time": "2026-12-23T06:12:00",
+  "source": "scheduler",
+  "signal": "daily_sales_ingest failed: no rows ingested for 2026-12-22"
+}
