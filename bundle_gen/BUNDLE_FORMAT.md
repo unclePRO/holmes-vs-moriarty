@@ -96,10 +96,23 @@ JSON list, oldest first:
 
 ## lineage.json
 ```json
-{"components": [{"id": "sales_summary", "type": "table", "sla": {"freshness_minutes": 60}}],
+{"components": [{"id": "sales_summary", "type": "table", "criticality": "high",
+                 "sla": {"freshness_minutes": 60},
+                 "description": "Daily totals and order counts read by the dashboard",
+                 "expected_behavior": "One row per day, updated by the 06:00 run",
+                 "business_impact": "Wrong or missing rows show up as wrong revenue figures"}],
  "edges": [{"from": "sales_raw", "to": "sales_summary"}]}
 ```
-Components: `source_csv`, `email_verify_api`, `ingest_sales`, `cloud_sql_sales`, `sales_raw`, `sales_summary`, `revenue_dashboard`. Edges go upstream to downstream, so following them forward gives the blast radius. An edge may have `"type": "service"` (a dependency such as the database or an API). `sla`, `criticality`, `location`, `platform`, `external` are optional: the agent must report `unknown` when missing.
+Components: `source_csv`, `email_verify_api`, `ingest_sales`, `cloud_sql_sales`, `sales_raw`, `sales_summary`, `revenue_dashboard`. Edges go upstream to downstream, so following them forward gives the blast radius. An edge may have `"type": "service"` (a dependency such as the database or an API).
+
+Business context, per component (all optional; the agent must report `unknown` when missing):
+- `criticality`: `low`, `medium` or `high`
+- `sla`: for example `{"freshness_minutes": 60}`
+- `description`: what the component is
+- `expected_behavior`: normal operation (schedule, volumes, durations, freshness). Compare observed values against this to see what is abnormal.
+- `business_impact`: what the business sees if it breaks. There is no revenue or user-count data anywhere in the bundle, so severity must not invent any.
+
+Other optional fields: `location`, `platform`, `external`.
 
 ## past_incidents/*.json
 ```json

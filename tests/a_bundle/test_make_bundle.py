@@ -330,3 +330,24 @@ def test_refuses_to_wipe_non_bundle_folder(tmp_path):
     with pytest.raises(SystemExit):
         build(tmp_path, seed=1)
     assert (tmp_path / "keep.txt").exists()
+
+
+# ------------------------------------------------------------ business context in lineage
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_lineage_business_context_is_complete_and_matches_the_data(tmp_path, seed):
+    out = tmp_path / "b"
+    build(out, seed=seed)
+    lin = json.loads((out / "lineage.json").read_text())
+    for c in lin["components"]:
+        assert c["criticality"] in {"low", "medium", "high"}, c["id"]
+        for key in ["description", "expected_behavior", "business_impact"]:
+            assert c.get(key, "").strip(), (c["id"], key)
+    # the documented "expected behaviour" must hold for the generated healthy data
+    metrics = read_csv(out / "metrics/run_metrics.csv")
+    assert all(5 <= float(m["duration_seconds"]) <= 15 for m in metrics)       # ingest_sales
+    assert all(5 <= float(m["freshness_minutes"]) <= 7 for m in metrics)        # revenue_dashboard
+    assert all(45 <= int(m["rows_in"]) <= 80 for m in metrics)                  # source_csv, sales_raw
+    sizes = [p.stat().st_size for p in (out / "data").rglob("sales*.csv")]
+    assert all(3000 <= size <= 6000 for size in sizes)
+    assert all(float(m["enrich_seconds"]) < 4.5 for m in metrics)               # email_verify_api (slow runs warn at 3.0)
