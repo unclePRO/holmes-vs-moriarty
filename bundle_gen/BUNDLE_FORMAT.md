@@ -120,3 +120,11 @@ Other optional fields: `location`, `platform`, `external`.
  "root_cause": "...", "resolution": "...", "synthetic": true}
 ```
 Hints only. The agent must re-check the evidence of the current incident.
+
+## Compatibility with `contracts/bundle_layout.md`
+This format follows the shared contract on `main`: every file and folder the contract lists is present, logs use the same line format, and fake secrets are present for tools to mask. Anything built from the contract alone still works. Everything below is an optional addition that a reader may ignore:
+- `changes/change_history.json` (a folder the contract does not list)
+- lineage fields `description`, `expected_behavior`, `business_impact`, `location`, `platform`, `external`
+- lineage edge field `"type": "service"`
+
+Rule for the team: nobody changes anything in `contracts/` unless everyone affected approves. Until the team merges this file into `main`, it is read from the branch `aviral-bundles`.

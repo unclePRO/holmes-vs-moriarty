@@ -351,3 +351,21 @@ def test_lineage_business_context_is_complete_and_matches_the_data(tmp_path, see
     sizes = [p.stat().st_size for p in (out / "data").rglob("sales*.csv")]
     assert all(3000 <= size <= 6000 for size in sizes)
     assert all(float(m["enrich_seconds"]) < 4.5 for m in metrics)               # email_verify_api (slow runs warn at 3.0)
+
+
+# ------------------------------------------------------------ shared contract compatibility
+
+def test_bundle_has_everything_the_shared_layout_contract_lists(tmp_path):
+    out = tmp_path / "b"
+    build(out)
+    for name in ["incident.json", "lineage.json"]:
+        assert (out / name).is_file(), name
+    for folder in ["data/incoming", "data/archive", "logs", "metrics", "runs", "config",
+                   "repo", "tables", "past_incidents", "tickets"]:
+        assert (out / folder).is_dir() and any((out / folder).iterdir()), folder
+    assert list((out / "logs").glob("*.log")) and list((out / "metrics").glob("*.csv"))
+    assert (out / "tables/schema.json").is_file() and (out / "repo/.git").exists()
+    assert json.loads((out / "incident.json").read_text()) == []
+    lin = json.loads((out / "lineage.json").read_text())
+    ids = {c["id"] for c in lin["components"]}
+    assert all(e["from"] in ids and e["to"] in ids for e in lin["edges"])
