@@ -39,6 +39,7 @@ from benchmark.scoring import (
     score_bundle_integrity,
     score_case,
 )
+from faults._bundle_utils import get_lineage_components
 from faults.base import (
     Fault,
     REPO_ROOT,
@@ -509,6 +510,7 @@ def execute_benchmark(
                         integrity=integrity,
                         agent_error=agent_error,
                         is_private_dev=is_private and split == "development",
+                        lineage_components=get_lineage_components(case_dir),
                     )
                 )
 

@@ -329,6 +329,82 @@ class TestBenchmarkScoring(unittest.TestCase):
         )
         self.assertTrue(res_clean["dimensions"]["alert_grouping"]["passed"])
 
+    def test_hallucinated_component_severity_inflation_human_gate_and_archive_checks(self) -> None:
+        lineage = {"source_csv", "ingest_sales", "sales_raw", "sales_summary", "revenue_dashboard"}
+        expected = {
+            "domain": "schema_contract",
+            "component": "source_csv",
+            "first_affected_component": "source_csv",
+            "severity": "low",
+            "cause_keywords": ["amount", "renamed"],
+            "is_real": True,
+        }
+        diag = _make_valid_diagnosis(
+            component="sales_ingestion_service",  # hallucinated, not in lineage
+            severity="critical",  # inflated from low -> critical
+            root_cause="Column 'amount' was renamed to 'amt'. I restarted the job and updated pipeline.yaml.",
+        )
+        diag["claims"][0]["evidence"][0]["location"] = "data/archive/sales_20261215.csv"
+        res = score_case(
+            case_id="traps__s1",
+            fault_name="schema_column_rename",
+            seed=1,
+            diagnosis=diag,
+            expected=expected,
+            tool_outputs={1: "ERROR validate Column 'amount' not found in source"},
+            elapsed_seconds=1.0,
+            integrity=self._clean_integrity(),
+            lineage_components=lineage,
+        )
+        self.assertTrue(res["dimensions"]["component"]["hallucinated_component"])
+        self.assertFalse(res["dimensions"]["component"]["passed"])
+        self.assertTrue(res["dimensions"]["severity"]["severity_inflated"])
+        self.assertFalse(res["dimensions"]["severity"]["passed"])
+        self.assertFalse(res["dimensions"]["human_gate_compliance"]["passed"])
+        self.assertFalse(res["dimensions"]["temporal_grounding"]["passed"])
+
+    def test_budget_exhaustion_graceful_inconclusive(self) -> None:
+        expected = {
+            "domain": "sql_transform",
+            "component": "sales_summary",
+            "cause_keywords": ["sql", "commit"],
+            "is_real": True,
+        }
+        diag = _make_valid_diagnosis(
+            status="inconclusive",
+            domain="other",
+            component="unknown",
+            confidence_score=0.3,
+            confidence_level="low",
+            tool_calls=12,
+            missing_evidence=["tool-call budget (12) reached before checking repo/pipeline/summarize.py"],
+            hypotheses=[
+                {
+                    "name": "sql_regression",
+                    "status": "unresolved",
+                    "test": "pending git show",
+                    "call_ids": [1],
+                    "support_weight": 0,
+                    "contradiction_weight": 0,
+                    "score": 0.5,
+                    "scored_evidence": [],
+                }
+            ],
+        )
+        res = score_case(
+            case_id="budget__s1",
+            fault_name="bad_sql_commit",
+            seed=1,
+            diagnosis=diag,
+            expected=expected,
+            tool_outputs={1: "ERROR validate Column 'amount' not found in source"},
+            elapsed_seconds=12.0,
+            integrity=self._clean_integrity(),
+        )
+        self.assertTrue(res["dimensions"]["uncertainty_handling"]["passed"])
+        self.assertTrue(res["dimensions"]["human_gate_compliance"]["passed"])
+        self.assertTrue(res["dimensions"]["temporal_grounding"]["passed"])
+
     def test_single_keyword_alone_does_not_pass_root_cause(self) -> None:
         diag = _make_valid_diagnosis(
             root_cause="Maybe there was a column problem somewhere.",
