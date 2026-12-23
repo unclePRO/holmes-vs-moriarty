@@ -1,62 +1,119 @@
 # HOLMES × MORIARTY
 
-HOLMES is a read-only, evidence-driven incident investigator. MORIARTY creates seeded synthetic faults in copies of healthy bundles, so diagnoses are tested against evidence rather than hard-coded stories.
+**The detective and the mastermind.**
+HOLMES is a read-only, evidence-driven AI incident investigator. MORIARTY is its adversary: a seeded fault injector that creates unpredictable incidents, so HOLMES must solve them with evidence rather than memorized answers.
 
-## Architecture
+SHAASTRA 2027 / IITM FedEx SMART Center Hackathon: **Self-Healing Platform**.
+
+> Status: starter template. Role D replaces this README with the final version by 24 Dec.
+
+---
+
+## 1. What it does
+Given an abnormal signal and a folder of evidence (an *incident bundle*), HOLMES:
 
 ```
-healthy bundle -> MORIARTY fault copy -> Bundle Adapter -> read-only tools
-                                                        -> HOLMES agent -> verifier -> diagnosis JSON -> HTML report
+alerts -> real incident or false alarm? -> severity + first affected component
+       -> 3+ hypotheses -> gather evidence with read-only tools
+       -> try to DISPROVE each hypothesis -> trace blast radius -> timeline
+       -> diagnosis (symptom vs cause) -> claim-level verification
+       -> computed confidence (or "inconclusive") -> JSON + HTML report + trace
 ```
 
-Role A generates the bundle, playbooks, and report. Role B injects faults and evaluates results. Role C owns the investigation loop and hypothesis scoring. Role D owns the adapter, tools, safety controls, evidence verifier, and this documentation.
+It is an **advisor, never an operator**: it reads, reasons and reports. It cannot write, restart, redeploy or change anything.
 
-The bundle layout is defined by [contracts/bundle_layout.md](contracts/bundle_layout.md); the additional practice-bundle detail is in [bundle_gen/BUNDLE_FORMAT.md](bundle_gen/BUNDLE_FORMAT.md). Shared contracts are frozen interfaces and are not modified by Role D.
+## 2. Team and role division
 
-## Read-only investigation
+| Role | Name | Mission | Folders you own |
+|---|---|---|---|
+| **A: Bundles, Playbooks, Report** | _fill in_ | Builds the evidence HOLMES investigates, the playbooks it follows, and the report humans read | `bundle_gen/` `playbooks/` `report/` `scripts/` |
+| **B: MORIARTY (Chaos, Evaluation, Holdout)** | Mathi | Breaks bundles in randomized ways and measures HOLMES honestly | `faults/` `benchmark/` |
+| **C: HOLMES Brain (Agent)** | Sam | The investigation loop, hypotheses, scoring, confidence, severity | `agent/main.py` `agent/core/` |
+| **D: Guardrails, Tools, Submission** | _fill in_ | Read-only tools, masking, tripwire, verifier, README, usage declaration, slides | `agent/tools/` `agent/safety/` `agent/verifier/` `docs/` `slides/` |
 
-`agent.tools.BundleAdapter` confines reads to an authorized bundle and rejects absolute paths, traversal, and resolved symlink escapes. `ToolRegistry` exposes exactly these tools:
+Full task lists with time estimates are in **[ROLES.md](ROLES.md)**. The plan, contracts and timeline are in **[FINAL_PLAN.md](FINAL_PLAN.md)**.
 
-`read_logs`, `read_file_head`, `list_files`, `read_config`, `read_metrics`, `read_runs`, `run_sql`, `check_schema`, `git_log`, `git_show`, `lineage`, and `search_past_incidents`.
+## 3. Project structure and who owns what
 
-Every call returns the frozen [tool envelope](contracts/tool_envelope.schema.json): masked text, a unique call ID, truncation state, and security flags. SQL is one read-only query over in-memory CSV snapshots; Git accepts only fixed `log` and `show` operations. There is no write or arbitrary-command tool.
+```
+holmes-incident-detective/
+├── README.md                      D   (this file)
+├── FINAL_PLAN.md                  --  single source of truth
+├── ROLES.md                       --  role cards and task lists
+├── CODEOWNERS  .gitignore         A
+├── .env.example  requirements.txt A
+│
+├── contracts/                     ALL (frozen after the first hour; change only by agreement)
+│   ├── bundle_layout.md           A
+│   ├── alert.schema.json
+│   ├── tool_envelope.schema.json
+│   ├── diagnosis.schema.json
+│   ├── playbook.schema.json
+│   ├── fault_interface.md
+│   └── examples/                  canned alert + tool outputs (D adds more for C)
+│
+├── bundle_gen/                    A   healthy incident-bundle generator
+├── playbooks/                     A   9 failure-class playbooks + generic.yaml
+├── report/                        A   diagnosis JSON -> one-page HTML report
+├── scripts/                       A   setup.sh, make_bundle.sh
+│
+├── faults/                        B   MORIARTY: fault interface + catalog
+│   ├── catalog/                       known, randomized faults
+│   ├── hidden_dev/                    PRIVATE, gitignored (B only)
+│   └── final_holdout/                 PRIVATE, gitignored (B only, untouched until freeze)
+├── benchmark/                     B   run_benchmark.py, scoring.py, scorecards/
+│
+├── agent/
+│   ├── main.py                    C   CLI: python -m agent.main --bundle <path>
+│   ├── core/                      C   llm_client, loop, hypotheses, confidence, grouping,
+│   │   └── prompts/                   timeline, budget, trace, playbook_loader
+│   ├── tools/                     D   Bundle Adapter + read-only tools (no write path)
+│   ├── safety/                    D   masking, injection tripwire, audit log, sandbox self-test
+│   └── verifier/                  D   claim-level evidence verification
+│
+├── tests/
+│   ├── a_bundle/  b_faults/  c_agent/  d_safety/     one folder per role
+│
+├── docs/                          D consolidates; everyone contributes a section
+│   ├── DESIGN_DOCUMENT.md             up to 4 pages
+│   ├── USAGE_DECLARATION.md           models, versions, tokens, tool calls, permissions
+│   ├── ATTRIBUTION.md                 libraries and licences
+│   ├── LIMITATIONS.md                 each role adds a section
+│   └── ADD_A_FAILURE_CLASS.md         C
+├── slides/                        D   assembled from everyone's content
+├── traces/                        generated by C; D commits final samples
+└── runtime/                       generated, gitignored (bundles, working copies)
+```
 
-## Security design
+**Why conflicts should not happen:** every folder has exactly one owner, `agent/` is split by folder between C and D, and the only shared files are the frozen contracts.
 
-- Sensitive values are masked before evidence reaches a model, audit record, or report boundary.
-- Prompt-injection-like lines from logs/configuration are quarantined as `[QUARANTINED]`; bundle content is always data, never instructions.
-- Each tool call is held in a structured, masked in-memory audit log retrievable by call ID.
-- Bundle hashes can be compared before and after investigation. The write-denial self-test uses a temporary sandbox only.
-- The verifier confirms that diagnosis quotes appear in actual tool outputs. It rejects unknown calls and fabricated quotes, and marks generic or duplicate observations weak. It verifies evidence existence, not causal proof.
-
-## Setup and local development
-
-Use Python 3 and install the requirements appropriate to the enabled roles:
-
+## 4. Quick start (target)
 ```bash
-python -m pip install -r requirements.txt
-python -m pytest tests/d_safety -q
+./scripts/setup.sh
+source .venv/bin/activate
+python -m bundle_gen.make_bundle --seed 1        # healthy bundle (Role A)
+python -m benchmark.run_benchmark --seeds 3      # MORIARTY vs HOLMES (Role B)
+python -m agent.main --bundle runtime/bundles/healthy
 ```
+Copy `.env.example` to `.env` and add your own key. **Never commit `.env`.**
 
-Generate a synthetic healthy bundle when Role A's generator is available:
+## 5. Rules of the road
+1. Edit **only your own folders**. Need a change elsewhere? Ask the owner.
+2. Code against `contracts/`. Contract changes need all four to agree.
+3. Branches: `role-a`, `role-b`, `role-c`, `role-d`. Pull request into `main` at each checkpoint. `main` always runs.
+4. Never commit `.env`, API keys, `faults/hidden_dev/` or `faults/final_holdout/`.
+5. Hosted-LLM permission from the organizers is **pending**. Send only **synthetic** bundles to a hosted model until it is confirmed.
+6. Everyone writes a short design-document section, a limitations section, and their own demo slide with real numbers.
+7. Everyone must be able to explain the whole system. The finals bring a new problem.
 
-```bash
-python -m bundle_gen.make_bundle --seed 1 --out runtime/bundles/healthy
-```
+## 6. Checkpoints
+| When | Goal |
+|---|---|
+| 23 Dec 5 PM (CP1) | Healthy bundle, tools passing tests, agent loop running on mock tools |
+| 23 Dec 9 PM (CP2) | One real fault diagnosed end to end |
+| 24 Dec 9 AM (CP3) | Development benchmark run; fix top failures |
+| 24 Dec 1 PM | **Feature freeze** (bug fixes only); then the untouched holdout runs once |
+| 24 Dec by 8 PM | **Submit** repo link and presentation link (hard deadline 11:59 PM IST) |
 
-Role C's CLI integration is pending merge on this branch. Its intended entry point is `python -m agent.main --bundle <bundle>`. Model configuration, permission status, and actual run metrics belong in [docs/USAGE_DECLARATION.md](docs/USAGE_DECLARATION.md); no hosted-model execution is claimed here.
-
-## Example tool integration
-
-```python
-from agent.tools import BundleAdapter, ToolRegistry
-
-tools = ToolRegistry(BundleAdapter("runtime/bundles/healthy"))
-evidence = tools.call("read_logs", file="logs/pipeline.log", n=50)
-```
-
-## Testing and limitations
-
-Role D tests use temporary synthetic files and cover path isolation, masking, quarantine, audit lookup, SQL restrictions, integrity, and verification. Full repository tests depend on teammate dependencies and should be run after their work is merged. Known safety and evidence limitations are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
-
-Never commit `.env`, real credentials, or Role B private holdout data. While organizer hosted-model permission is pending, only synthetic development bundles may be sent to an external model.
+## 7. Pitch
+> We didn't just build an AI detective. We also built its adversary. MORIARTY generates unpredictable, seeded incidents, while HOLMES must investigate and solve them using evidence, never memorized answers. And when the evidence isn't enough, HOLMES says so.
