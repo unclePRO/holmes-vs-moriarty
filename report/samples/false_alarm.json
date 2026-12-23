@@ -1,0 +1,45 @@
+{
+  "incident_id": "inc-002",
+  "alert_group": ["a3"],
+  "is_real_incident": false,
+  "status": "false_alarm",
+  "failure_domain": "none",
+  "severity": "none",
+  "severity_justification": {
+    "business_impact": "No disruption observed: the latest run succeeded and the dashboard refreshed on time.",
+    "sla": "sales_summary freshness target is 60 minutes; the latest refresh came 6 minutes after the run ended.",
+    "downstream": [],
+    "status": "confirmed",
+    "evidence_call_ids": [1, 2, 3],
+    "unknowns": []
+  },
+  "first_affected_component": "none",
+  "symptom": "Alert: pipeline duration above normal.",
+  "root_cause": "No fault found. The run took 8.6 seconds, slightly slower than usual, and finished with status success.",
+  "causal_chain": [],
+  "impact": {"affected": [], "unaffected": ["ingest_sales", "sales_summary", "revenue_dashboard"]},
+  "timeline": [
+    {"time": "2026-12-23T06:00:04", "event": "Run started", "call_id": 1},
+    {"time": "2026-12-23T06:00:12", "event": "Run completed with status success", "call_id": 1}
+  ],
+  "hypotheses": [
+    {"name": "false_alarm_or_normal_noise", "status": "survived", "test": "check the latest run, log errors and freshness", "call_ids": [1, 2, 3], "support_weight": 5, "contradiction_weight": 0, "score": 0.86,
+     "scored_evidence": [
+       {"call_ids": [1], "observation": "Latest run status is success with no ERROR lines", "classification": "direct_support"},
+       {"call_ids": [2], "observation": "Row counts are in the range of the last seven runs", "classification": "direct_support"},
+       {"call_ids": [3], "observation": "Dashboard refreshed 6 minutes after the run", "classification": "indirect_support"}]},
+    {"name": "recent_change_caused_it", "status": "ruled_out", "test": "look for changes before the alert", "call_ids": [4], "support_weight": 0, "contradiction_weight": 2, "score": 0.25,
+     "scored_evidence": [{"call_ids": [4], "observation": "No deploy or config change in the last two days", "classification": "direct_contradiction"}]},
+    {"name": "shared_infrastructure_or_dependency_problem", "status": "ruled_out", "test": "check other steps for errors", "call_ids": [1], "support_weight": 0, "contradiction_weight": 1, "score": 0.33,
+     "scored_evidence": [{"call_ids": [1], "observation": "Only a normal retry warning; every step finished", "classification": "indirect_contradiction"}]}
+  ],
+  "claims": [
+    {"id": "c1", "type": "other", "statement": "The latest run finished successfully",
+     "evidence": [{"call_id": 1, "quote": "INFO run complete status=success duration=8.6s", "location": "logs/pipeline.log", "why_it_supports": "Positive evidence that the run completed"}]}
+  ],
+  "missing_evidence": [],
+  "confidence": {"level": "high", "score": 0.80, "breakdown": {"independent_sources": 0.30, "ruled_out_with_evidence": 0.12, "timeline_consistent": 0.25, "direct_evidence": 0.20, "contradiction_penalty": 0.0, "dropped_claim_penalty": 0.0}},
+  "verifier": {"claims_checked": 1, "dropped": 0},
+  "flags": [],
+  "budget": {"seconds": 18, "tokens": 3100, "tool_calls": 4}
+}

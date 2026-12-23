@@ -1,0 +1,58 @@
+{
+  "incident_id": "inc-001",
+  "alert_group": ["a1", "a2"],
+  "is_real_incident": true,
+  "status": "diagnosed",
+  "failure_domain": "schema_contract",
+  "severity": "high",
+  "severity_justification": {
+    "business_impact": "The nightly run failed, so sales_summary has no row for 2026-12-22 and revenue_dashboard still shows the previous day.",
+    "sla": "sales_summary freshness target is 60 minutes; no refresh was recorded after the failed run (observed in the run history).",
+    "downstream": ["sales_summary", "revenue_dashboard"],
+    "status": "provisional",
+    "evidence_call_ids": [1, 2, 5],
+    "unknowns": ["Number of business users who read the dashboard", "Revenue figures delayed by the failure"]
+  },
+  "first_affected_component": "ingest_sales",
+  "symptom": "Run run-20261223 failed at the validate step and sales_summary was not updated for 2026-12-22.",
+  "root_cause": "The source CSV header changed: column 'amount' is now named 'amt', so the validate step stopped the run.",
+  "causal_chain": [
+    "Partner file for 2026-12-22 arrived with column 'amt' instead of 'amount'",
+    "The validate step raised an error and the run stopped",
+    "Nothing was loaded into sales_raw or sales_summary",
+    "revenue_dashboard kept showing the previous day"
+  ],
+  "impact": {"affected": ["sales_raw", "sales_summary", "revenue_dashboard"], "unaffected": ["email_verify_api", "cloud_sql_sales"]},
+  "timeline": [
+    {"time": "2026-12-23T05:31:00", "event": "Source object updated in the bucket", "call_id": 3},
+    {"time": "2026-12-23T06:00:04", "event": "Run run-20261223 started", "call_id": 1},
+    {"time": "2026-12-23T06:00:07", "event": "validate: Column 'amount' not found in source", "call_id": 1},
+    {"time": "2026-12-23T06:00:07", "event": "Run marked failed", "call_id": 2}
+  ],
+  "hypotheses": [
+    {"name": "column_renamed_or_removed", "status": "survived", "test": "compare source header with expected columns", "call_ids": [1, 4], "support_weight": 4, "contradiction_weight": 0, "score": 0.83,
+     "scored_evidence": [
+       {"call_ids": [1], "observation": "Error line names the missing column 'amount'", "classification": "direct_support"},
+       {"call_ids": [4], "observation": "Source header contains 'amt' and no 'amount'", "classification": "direct_support"}]},
+    {"name": "source_file_missing_or_late", "status": "ruled_out", "test": "list incoming data and check the sync log line", "call_ids": [3], "support_weight": 0, "contradiction_weight": 2, "score": 0.25,
+     "scored_evidence": [{"call_ids": [3], "observation": "File present, normal size, read by the extract step", "classification": "direct_contradiction"}]},
+    {"name": "credential_rotated_or_expired", "status": "ruled_out", "test": "search logs for authentication errors", "call_ids": [6], "support_weight": 0, "contradiction_weight": 2, "score": 0.25,
+     "scored_evidence": [{"call_ids": [6], "observation": "No authentication error; the failure happens before the load step connects", "classification": "direct_contradiction"}]},
+    {"name": "type_or_format_change", "status": "unresolved", "test": "compare sample values with declared types", "call_ids": [4], "support_weight": 0, "contradiction_weight": 1, "score": 0.33,
+     "scored_evidence": [{"call_ids": [4], "observation": "Sampled values look numeric; error is about a missing column", "classification": "indirect_contradiction"}]}
+  ],
+  "claims": [
+    {"id": "c1", "type": "cause", "statement": "The validate step stopped on a missing column named 'amount'",
+     "evidence": [{"call_id": 1, "quote": "ERROR validate Column 'amount' not found in source", "location": "logs/pipeline.log", "why_it_supports": "Direct error from the validate step naming the missing column"}]},
+    {"id": "c2", "type": "cause", "statement": "The source header now uses 'amt'",
+     "evidence": [{"call_id": 4, "quote": "order_id,amt,customer_email,created_at", "location": "data/incoming/sales.csv:1", "why_it_supports": "The header differs from the expected column list"}]},
+    {"id": "c3", "type": "impact", "statement": "The run did not complete",
+     "evidence": [{"call_id": 2, "quote": "\"status\": \"failed\"", "location": "runs/pipeline_runs.json", "why_it_supports": "The run history records the failure"}]}
+  ],
+  "missing_evidence": [],
+  "confidence": {"level": "high", "score": 0.92, "breakdown": {"independent_sources": 0.30, "ruled_out_with_evidence": 0.17, "timeline_consistent": 0.25, "direct_evidence": 0.20, "contradiction_penalty": 0.0, "dropped_claim_penalty": 0.0}},
+  "verifier": {"claims_checked": 3, "dropped": 0},
+  "loops": [{"from": "diagnose", "to": "investigate", "reason": "needed the source header to confirm the rename"}],
+  "flags": [],
+  "budget": {"seconds": 41, "tokens": 6200, "tool_calls": 8}
+}

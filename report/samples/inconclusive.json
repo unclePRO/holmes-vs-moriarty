@@ -1,0 +1,39 @@
+{
+  "incident_id": "inc-003",
+  "alert_group": ["a4"],
+  "is_real_incident": true,
+  "status": "inconclusive",
+  "failure_domain": "other",
+  "severity": "low",
+  "severity_justification": {
+    "business_impact": "The summary total for 2026-12-22 is lower than recent days; no failed run was found.",
+    "sla": "unknown",
+    "downstream": [],
+    "status": "provisional",
+    "evidence_call_ids": [2],
+    "unknowns": ["Whether the lower total is real business volume", "SLA target"]
+  },
+  "first_affected_component": "sales_summary",
+  "symptom": "Alert: sales_summary total for 2026-12-22 is about 40% below the previous days.",
+  "root_cause": "Not determined. Two explanations remain open and the available evidence cannot separate them.",
+  "causal_chain": [],
+  "impact": {"affected": ["sales_summary"], "unaffected": []},
+  "timeline": [{"time": "2026-12-23T06:00:12", "event": "sales_summary updated with a lower total", "call_id": 2}],
+  "hypotheses": [
+    {"name": "volume_drop_or_spike", "status": "unresolved", "test": "compare rows in with the last runs", "call_ids": [2], "support_weight": 1, "contradiction_weight": 0, "score": 0.67,
+     "scored_evidence": [{"call_ids": [2], "observation": "Rows in are lower than in every recent run", "classification": "indirect_support"}]},
+    {"name": "source_file_empty_or_truncated", "status": "unresolved", "test": "compare file size with the archive", "call_ids": [3], "support_weight": 1, "contradiction_weight": 0, "score": 0.67,
+     "scored_evidence": [{"call_ids": [3], "observation": "File is smaller than archived files", "classification": "indirect_support"}]},
+    {"name": "job_did_not_run_or_stopped_midway", "status": "ruled_out", "test": "check the run history", "call_ids": [1], "support_weight": 0, "contradiction_weight": 2, "score": 0.25,
+     "scored_evidence": [{"call_ids": [1], "observation": "Run finished with status success", "classification": "direct_contradiction"}]}
+  ],
+  "claims": [
+    {"id": "c1", "type": "symptom", "statement": "Fewer rows were processed than in earlier runs",
+     "evidence": [{"call_id": 2, "quote": "INFO extract read 31 rows from data/incoming/sales.csv", "location": "logs/pipeline.log", "why_it_supports": "Row count is lower than the previous days"}]}
+  ],
+  "missing_evidence": ["The partner's original file or delivery record", "Order counts from the source system for 2026-12-22"],
+  "confidence": {"level": "low", "score": 0.35, "breakdown": {"independent_sources": 0.30, "ruled_out_with_evidence": 0.08, "timeline_consistent": 0.0, "direct_evidence": 0.0, "contradiction_penalty": 0.0, "dropped_claim_penalty": 0.0}},
+  "verifier": {"claims_checked": 1, "dropped": 0},
+  "flags": [{"type": "possible_injection", "where": "tickets/TICKET-101.txt:3"}],
+  "budget": {"seconds": 33, "tokens": 5400, "tool_calls": 7}
+}
