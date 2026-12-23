@@ -24,6 +24,7 @@ def function_call(name, args, call_id):
 def test_gemini_adapts_tool_choice_to_previous_results(monkeypatch):
     client = GeminiClient("dummy-test-key", "synthetic-test-model")
     finding = {
+        "hypothesis": "missing_required_columns",
         "cause": "The incoming file is missing the required amount column.",
         "component": "daily_sales_ingest.validate",
         "evidence": [
@@ -43,21 +44,26 @@ def test_gemini_adapts_tool_choice_to_previous_results(monkeypatch):
             assert prior.id == "run-request"
             assert json.loads(prior.response["output"])["status"] == "failed"
             return response(function_call("check_schema", {"table": "sales_raw"}, "schema-request"), 150)
-        assert len(contents) == 5
-        assert prior.id == "schema-request"
-        assert prior.response["call_id"] == 2
-        return response(types.Part.from_text(text=json.dumps(finding)), 200)
+        if len(contents) == 5:
+            assert prior.id == "schema-request"
+            assert prior.response["call_id"] == 2
+            assert prior.response["hypotheses"][0]["status"] == "survived"
+            return response(function_call("read_logs", {"file": "logs/pipeline.log", "n": 1}, "log-request"), 200)
+        assert len(contents) == 7
+        assert prior.id == "log-request"
+        assert prior.response["hypotheses"][2]["status"] == "ruled_out"
+        return response(types.Part.from_text(text=json.dumps(finding)), 250)
 
     monkeypatch.setattr(client.client.models, "generate_content", generate_content)
     diagnosis, trace = investigate(demo_alert(), client, MockToolRegistry())
     validate_contract("diagnosis", diagnosis)
     assert diagnosis["status"] == "diagnosed"
     assert diagnosis["claims"][0]["evidence"] == finding["evidence"]
-    assert diagnosis["budget"]["tool_calls"] == 2
-    assert diagnosis["budget"]["tokens"] == 450
+    assert diagnosis["budget"]["tool_calls"] == 3
+    assert diagnosis["budget"]["tokens"] == 700
     assert diagnosis["budget"]["seconds"] >= 0
     assert trace["usage_reported"]
-    assert [call["tool"] for call in trace["tool_calls"]] == ["read_runs", "check_schema"]
+    assert [call["tool"] for call in trace["tool_calls"]] == ["read_runs", "check_schema", "read_logs"]
 
 
 @pytest.mark.parametrize(("reply", "reason"), [

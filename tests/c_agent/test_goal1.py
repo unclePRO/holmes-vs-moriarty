@@ -13,22 +13,24 @@ def demo_alert():
 
 def test_mock_investigation_cites_tool_evidence():
     diagnosis, trace = investigate(demo_alert(), OfflineMockClient(), MockToolRegistry())
-    result, = trace["tool_calls"]
-    validate_contract("tool_envelope", result)
+    results = {result["call_id"]: result for result in trace["tool_calls"]}
+    for result in results.values():
+        validate_contract("tool_envelope", result)
     validate_contract("diagnosis", diagnosis)
     assert diagnosis["status"] == "diagnosed"
     assert diagnosis["failure_domain"] == "schema_contract"
     assert "amount" in diagnosis["root_cause"]
     assert trace["mode"] == "offline_mock"
     for evidence in diagnosis["claims"][0]["evidence"]:
-        assert evidence["call_id"] == result["call_id"]
-        assert evidence["quote"] in result["output"]
+        assert evidence["quote"] in results[evidence["call_id"]]["output"]
 
 
 def test_mock_interprets_changed_evidence():
     class ChangedEvidence(MockToolRegistry):
         def call(self, name, args):
             result = super().call(name, args)
+            if name != "check_schema":
+                return result
             data = json.loads(result["output"])
             data["expected_columns"] = ["order_id", "region"]
             data["observed_columns"] = ["order_id"]

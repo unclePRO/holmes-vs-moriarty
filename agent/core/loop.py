@@ -5,6 +5,7 @@ from time import monotonic
 
 from jsonschema import validate
 
+from agent.core.hypotheses import DOMAINS, assess_hypotheses, select_hypothesis
 from agent.core.llm_client import ModelError
 
 MAX_TOOL_CALLS = 6
@@ -20,12 +21,14 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
     started = monotonic()
     validate_contract("alert", alert)
     results = []
+    hypotheses = assess_hypotheses(results)
+    hypothesis_updates = []
     finding = {}
     stop_reason = None
     client.start(alert)
     while True:
         try:
-            requests, finding = client.step(alert, results)
+            requests, finding = client.step(alert, results, hypotheses)
         except ModelError as error:
             stop_reason = str(error)
             break
@@ -38,7 +41,15 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
             result = tools.call(name, args)
             validate_contract("tool_envelope", result)
             results.append(result)
+            hypotheses = assess_hypotheses(results)
+            hypothesis_updates.append({"call_id": result["call_id"], "hypotheses": hypotheses})
 
+    lead, missing_evidence = select_hypothesis(hypotheses)
+    direct_support_calls = {
+        call_id
+        for entry in lead["scored_evidence"] if entry["classification"] == "direct_support"
+        for call_id in entry["call_ids"]
+    } if lead else set()
     cause = finding.get("cause")
     component = finding.get("component")
     evidence = finding.get("evidence")
@@ -46,12 +57,18 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
         result["call_id"]: result["output"]
         for result in results if result["ok"] and not result["truncated"]
     }
-    supported = (
-        not stop_reason
-        and _nonempty_text(cause)
+    grounded_claim = (
+        _nonempty_text(cause)
         and _nonempty_text(component)
         and _valid_evidence(evidence, usable_outputs)
         and any(component in usable_outputs[item["call_id"]] for item in evidence)
+    )
+    supported = (
+        not stop_reason
+        and lead is not None
+        and finding.get("hypothesis") == lead["name"]
+        and grounded_claim
+        and any(item["call_id"] in direct_support_calls for item in evidence)
     )
     claims = []
     if supported:
@@ -70,7 +87,7 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
         "alert_group": [alert["alert_id"]],
         "is_real_incident": supported,
         "status": "diagnosed" if supported else "inconclusive",
-        "failure_domain": "schema_contract" if supported else "other",
+        "failure_domain": DOMAINS[lead["name"]] if supported else "other",
         "severity": "low",
         "severity_justification": {
             "business_impact": "Unknown",
@@ -84,13 +101,15 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
         "symptom": alert["signal"],
         "root_cause": cause if supported else "Undetermined",
         "causal_chain": [],
-        "hypotheses": [],
+        "hypotheses": hypotheses,
         "claims": claims,
-        "missing_evidence": [] if supported else [stop_reason or "Exact tool evidence of why validation failed."],
+        "missing_evidence": [] if supported else [
+            stop_reason or missing_evidence or "A cause claim with verified quotes for the leading hypothesis."
+        ],
         "confidence": {
             "level": "medium" if supported else "low",
             "score": 0.5 if supported else 0.0,
-            "breakdown": {"method": "quote check", "mode": client.label, "usage_reported": client.usage_reported},
+            "breakdown": {"method": "verified leading hypothesis", "mode": client.label, "usage_reported": client.usage_reported},
         },
         "verifier": {"claims_checked": int(bool(cause)), "dropped": int(bool(cause) and not supported)},
         "budget": {
@@ -104,6 +123,7 @@ def investigate(alert: dict, client, tools) -> tuple[dict, dict]:
         "mode": client.label,
         "alert_id": alert["alert_id"],
         "tool_calls": results,
+        "hypothesis_updates": hypothesis_updates,
         "budget": diagnosis["budget"],
         "usage_reported": client.usage_reported,
     }

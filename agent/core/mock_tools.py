@@ -42,7 +42,7 @@ class MockToolRegistry:
         if name == "read_logs":
             return (
                 "2026-12-23T06:04:00+05:30 ERROR daily_sales_ingest.validate "
-                "Input schema validation failed before loading sales_raw."
+                "Input schema validation failed before loading sales_raw. reason=schema_mismatch"
             )
         return json.dumps({
             "component": "daily_sales_ingest.validate",
