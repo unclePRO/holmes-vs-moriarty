@@ -79,14 +79,18 @@ def anchor_day(reads, alert):
 
 def latest_run(reads, alert):
     records = payload(reads.get("runs"))
-    if not isinstance(records, list):
+    if not isinstance(records, list) or reads.layout.ambiguous_scope:
         return {}
     stamp, day = time_of(alert["time"]), anchor_day(reads, alert)
-    for record in reversed(records):
-        started = time_of(record.get("started_at")) if isinstance(record, dict) else None
-        if started and stamp and started.date() == day and started <= stamp:
-            return record
-    return {}
+    eligible = [
+        (started, record) for record in records if isinstance(record, dict)
+        and (started := time_of(record.get("started_at"))) and stamp and started.date() == day and started <= stamp
+    ]
+    matched = [(t, item) for t, item in eligible if item.get("pipeline") in reads.layout.step_names]
+    names = {str(item.get("pipeline")) for _, item in eligible}
+    if not matched and len(names) > 1:
+        return {}  # No run attribution when several pipelines are equally plausible.
+    return max(matched or eligible, key=lambda pair: pair[0], default=(None, {}))[1]
 
 
 def recent_log(reads, slot, alert):

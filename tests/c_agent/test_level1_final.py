@@ -61,6 +61,7 @@ def test_provider_failure_is_distinct_from_diagnosis_disagreement(healthy, tmp_p
 
     class FailedProvider(PracticeOfflineClient):
         label = "gemini"
+        force_practice_review = True
 
         def review_practice(self, alert, domain, candidates, health):
             raise ProviderError("Gemini request failed (HTTP 429).")

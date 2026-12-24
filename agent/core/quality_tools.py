@@ -1,4 +1,6 @@
 """The bounded reads HOLMES may request, built from the names found in the bundle."""
+import re
+
 from agent.core.layout import Layout
 
 
@@ -25,6 +27,20 @@ def approved_reads(layout: Layout, totals: str | None = None) -> dict:
             reads[slot] = ("read_metrics", {"name": name, "window": 100})
     for index, path in enumerate(layout.tickets[:3]):
         reads[f"ticket-{index}"] = ("read_file_head", {"path": path, "n": 30})
+    for index, file in enumerate(layout.files):
+        if "/" not in file or ".." in file.split("/") or not re.fullmatch(r"[\w./-]+", file):
+            continue
+        if re.fullmatch(r"config/[^/]+\.(?:ya?ml|json)", file) and file != layout.config:
+            reads[f"settings-{index}"] = ("read_config", {"path": file})
+        elif re.fullmatch(r"metrics/[^/]+\.(?:csv|json)", file) and file.rsplit(".", 1)[0] not in {
+                "metrics/run_metrics", "metrics/quality_checks"}:
+            reads[f"measure-{index}"] = ("read_metrics", {"name": file.split("/", 1)[1], "window": 100})
+        elif re.fullmatch(r"data/incoming/[^/]+\.(?:csv|tsv|jsonl)", file):
+            reads[f"sample-{index}"] = ("read_file_head", {"path": file, "n": 16})
+        elif re.fullmatch(r"changes/[^/]+\.json", file) and file != "changes/change_history.json":
+            reads[f"state-{index}"] = ("read_file_head", {"path": file, "n": 100})
+        elif re.fullmatch(r"logs/[^/]+\.log", file) and file not in {layout.pipeline_log, layout.dashboard_log}:
+            reads[f"log-{index}"] = ("read_logs", {"file": file, "n": 20})
     if totals:
         reads["totals"] = ("run_sql", {"query": totals})
     return reads

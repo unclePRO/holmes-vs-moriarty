@@ -1,7 +1,7 @@
 """Correlate only alerts connected by observed propagation and timing."""
 import re
 
-from agent.core.diagnostic_evidence import event_time, recent_log, time_of
+from agent.core.diagnostic_evidence import entry, event_time, lines, recent_log, time_of
 
 _DOWNSTREAM_SIGNAL = re.compile(r"\b(?:stale|missing|failed|zero|refresh|total|partition|count)\w*\b", re.I)
 
@@ -13,23 +13,40 @@ def primary_alert(alerts, layout=None):
 
 
 def group_alerts(primary, others, cause, affected, reads):
-    if cause is None or reads.layout.dashboard not in affected:
+    if cause is None or not affected:
         return [primary["alert_id"]], []
     group = [primary["alert_id"]]
     links = []
     for alert in others:
         stamp = time_of(alert["time"])
-        if (
-            not stamp or not cause.time or stamp < cause.time
-            or alert.get("source") != "dashboard"
-            or not reads.layout.mentions(alert["signal"])
-            or not _DOWNSTREAM_SIGNAL.search(alert["signal"])
-        ):
+        if not stamp or not cause.time or stamp < cause.time:
             continue
-        rows = recent_log(reads, "dashboard", alert)
-        row = rows[-1] if rows else None
-        recorded = event_time(row)
-        if recorded and cause.time <= recorded <= stamp and (stamp - recorded).total_seconds() <= 15 * 60:
+        components = [component for component in affected if component != "unknown" and (
+            alert.get("component") == component or _mentions(alert["signal"], component)
+        )]
+        call_id = next((call for component in components
+                        if (call := _observed_link(component, alert, stamp, cause.time, reads)) is not None), None)
+        if call_id is not None:
             group.append(alert["alert_id"])
-            links.append({"alert_id": alert["alert_id"], "call_id": reads["dashboard"]["call_id"]})
+            links.append({"alert_id": alert["alert_id"], "call_id": call_id})
     return group, links
+
+
+def _mentions(text, component):
+    return re.search(rf"(?<![\w-]){re.escape(component)}(?![\w-])", text, re.I)
+
+
+def _observed_link(component, alert, stamp, caused, reads):
+    for slot, result in reads.items():
+        if result["tool"] != "read_logs":
+            continue
+        if slot == "dashboard" and component == reads.layout.dashboard and _DOWNSTREAM_SIGNAL.search(alert["signal"]):
+            rows = recent_log(reads, slot, alert)[-1:]
+        else:
+            path = result["args"].get("file", result["args"].get("path", ""))
+            rows = [row for row in lines(result) if (event := entry(row)) and event[0] in {"WARN", "ERROR"}
+                    and (_mentions(row, component) or _mentions(path, component))]
+        if any(caused <= when <= stamp and (stamp - when).total_seconds() <= 15 * 60
+               for row in rows if (when := event_time(row))):
+            return result["call_id"]
+    return None

@@ -21,6 +21,7 @@ class Budget:
         self.calls = used
         self.started = monotonic()
         self.stopped = None
+        self.model_calls = 0
 
     def allow_call(self) -> bool:
         if self.calls >= self.max_calls:
@@ -40,3 +41,15 @@ class Budget:
         else:
             return True
         return False
+
+    def model_capacity(self, tokens: int, text: str) -> tuple[int, int] | None:
+        """Reserve output within a conservative UTF-8 request allowance and the deadline."""
+        if not self.allow_model(tokens):
+            return None
+        remaining = self.max_tokens - tokens - len(text.encode("utf-8")) - 256
+        seconds = self.max_seconds - (monotonic() - self.started)
+        if remaining < 64 or seconds <= 0 or self.model_calls >= 1:
+            self.stopped = "Insufficient remaining budget for another hosted evidence request."
+            return None
+        self.model_calls += 1
+        return min(256, remaining), max(1, min(20_000, int(seconds * 1000)))
