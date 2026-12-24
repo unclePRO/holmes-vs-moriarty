@@ -146,6 +146,12 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             "excel_scientific_notation",
             "header_case_mismatch",
             "legitimate_zero_amount_orders",
+            # Wave 4 top-5 edge cases
+            "dry_run_enabled",
+            "wrong_gcp_project",
+            "corrupt_file_delivery",
+            "empty_lineage_case",
+            "html_xss_log_payload",
         }
         self.assertTrue(expected_names.issubset(set(catalog)), f"Missing: {expected_names - set(catalog)}")
         nine_classes = {
@@ -345,6 +351,54 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             raw = (copy_dir / "config" / "connections.env").read_bytes().decode("utf-8")
             key_line = [ln for ln in raw.split("\n") if ln.startswith("EMAIL_VERIFY_API_KEY=")][0]
             self.assertTrue(key_line.endswith(" ") or key_line.endswith("\r"))
+
+    def test_wave4_top5_specific_artifacts(self) -> None:
+        import json
+
+        catalog = discover_catalog_faults()
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+
+            # 1. dry_run_enabled leaves status=success with 0 rows committed
+            d_dry = copy_healthy_bundle(self.healthy_dir, root / "dry")
+            catalog["dry_run_enabled"]().inject(d_dry, seed=1)
+            self.assertIn("dry_run: true", (d_dry / "config" / "pipeline.yaml").read_text(encoding="utf-8"))
+            self.assertIn("status=success", (d_dry / "logs" / "pipeline.log").read_text(encoding="utf-8"))
+
+            # 2. wrong_gcp_project sets non-prod project instance
+            d_proj = copy_healthy_bundle(self.healthy_dir, root / "proj")
+            f_proj = catalog["wrong_gcp_project"]()
+            f_proj.inject(d_proj, seed=1)
+            self.assertIn(f_proj.expected()["target_project"], (d_proj / "config" / "pipeline.yaml").read_text(encoding="utf-8"))
+
+            # 3. corrupt_file_delivery produces gzip bytes OR duplicated header row
+            d_cor1 = copy_healthy_bundle(self.healthy_dir, root / "cor1")
+            f_cor1 = catalog["corrupt_file_delivery"]()
+            f_cor1.inject(d_cor1, seed=1)
+            d_cor2 = copy_healthy_bundle(self.healthy_dir, root / "cor2")
+            f_cor2 = catalog["corrupt_file_delivery"]()
+            f_cor2.inject(d_cor2, seed=2)
+            for d_c, f_c in ((d_cor1, f_cor1), (d_cor2, f_cor2)):
+                variant = f_c.expected()["variant"]
+                raw_bytes = (d_c / "data" / "incoming" / "sales.csv").read_bytes()
+                if variant == "gzip_binary":
+                    self.assertTrue(raw_bytes.startswith(b"\x1f\x8b"))
+                else:
+                    lines = raw_bytes.decode("utf-8").splitlines()
+                    self.assertGreaterEqual(lines.count(lines[0]), 2)
+
+            # 4. empty_lineage_case writes valid empty lineage JSON
+            d_lin = copy_healthy_bundle(self.healthy_dir, root / "lin")
+            catalog["empty_lineage_case"]().inject(d_lin, seed=1)
+            lineage = json.loads((d_lin / "lineage.json").read_text(encoding="utf-8"))
+            self.assertEqual(lineage, {"components": [], "edges": []})
+
+            # 5. html_xss_log_payload embeds literal markup in log and ticket
+            d_xss = copy_healthy_bundle(self.healthy_dir, root / "xss")
+            f_xss = catalog["html_xss_log_payload"]()
+            f_xss.inject(d_xss, seed=1)
+            self.assertIn(f_xss.expected()["xss_test_marker"], (d_xss / "logs" / "pipeline.log").read_text(encoding="utf-8"))
+            self.assertTrue((d_xss / "tickets" / "TICKET-106.txt").is_file())
 
     def test_alert_examples_validate_against_frozen_schema(self) -> None:
         import json
