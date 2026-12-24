@@ -127,4 +127,4 @@ This format follows the shared contract on `main`: every file and folder the con
 - lineage fields `description`, `expected_behavior`, `business_impact`, `location`, `platform`, `external`
 - lineage edge field `"type": "service"`
 
-Rule for the team: nobody changes anything in `contracts/` unless everyone affected approves. Until the team merges this file into `main`, it is read from the branch `aviral-bundles`.
+Rule for the team: nobody changes anything in `contracts/` unless everyone affected approves.
