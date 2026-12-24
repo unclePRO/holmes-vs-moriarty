@@ -144,9 +144,12 @@ class _Suggests(PracticeOfflineClient):
     label = "gemini"
     answer = "api_dependency"
 
-    def propose_practice(self, alert, rows, classes):
-        assert rows and all(" ERROR " in row for row in rows) and len(classes) == 9
-        return self.answer
+    def advise_practice(self, packet, attempts):
+        assert packet["excerpts"] and len(packet["domains"]) == 9
+        return [{"domain": self.answer, "component": "unknown", "mechanism": "Dependency failure",
+                 "supports": [packet["excerpts"][0]["id"]], "contradicts": [],
+                 "explanation": "An error is visible.", "uncertainty": "The reason it failed is unknown.",
+                 "missing": [{"category": "logs", "condition": "Dependency response."}]}]
 
 
 @pytest.mark.parametrize(("answer", "status", "domain"), [

@@ -267,7 +267,7 @@ def _schema_samples(reads, run, observations):
             ):
                 observations.candidates.append(Cause(
                     "schema_contract", table, f"The delivered sample violates the schema for {table}.{name}.",
-                    refs, time_of(run.get("started_at")),
+                    refs, time_of(run.get("started_at")), mechanism=f"schema:{path}:{name}",
                 ))
             break
 

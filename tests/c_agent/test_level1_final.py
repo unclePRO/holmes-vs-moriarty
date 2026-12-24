@@ -49,7 +49,7 @@ def test_publication_evidence_has_to_match_the_run_partition():
     assert not missing_publication("2026-12-23T06:06:00 WARN dashboard no stale partitions", run)
 
 
-def test_provider_failure_is_distinct_from_diagnosis_disagreement(healthy, tmp_path):
+def test_hosted_failure_and_invalid_advice_preserve_grounded_diagnosis(healthy, tmp_path):
     from agent.core.bundle_tools import RoleDTools
     from agent.core.llm_client import PracticeOfflineClient, ProviderError
     from agent.core.loop import investigate
@@ -63,17 +63,17 @@ def test_provider_failure_is_distinct_from_diagnosis_disagreement(healthy, tmp_p
         label = "gemini"
         force_practice_review = True
 
-        def review_practice(self, alert, domain, candidates, health):
+        def advise_practice(self, packet, attempts):
             raise ProviderError("Gemini request failed (HTTP 429).")
 
     class Disagreement(FailedProvider):
-        def review_practice(self, alert, domain, candidates, health):
-            return "other"
+        def advise_practice(self, packet, attempts):
+            return [{"domain": "other"}]
 
     diagnosis, trace = investigate(alerts[0], FailedProvider(), tools, alert_read=alert_read)
-    assert diagnosis["status"] == "inconclusive" and trace["failure_kind"] == "api_error"
+    assert diagnosis["status"] == "diagnosed" and trace["failure_kind"] == "api_error"
     diagnosis, trace = investigate(alerts[0], Disagreement(), tools, alert_read=alert_read)
-    assert diagnosis["status"] == "inconclusive" and trace["failure_kind"] == "diagnosis_disagreement"
+    assert diagnosis["status"] == "diagnosed" and trace["failure_kind"] == "invalid_model_response"
 
 
 def test_hosted_benchmark_stops_on_api_error_without_scoring_unattempted_cases(tmp_path, monkeypatch):

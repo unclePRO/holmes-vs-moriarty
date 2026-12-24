@@ -1,4 +1,5 @@
 """Correlate only alerts connected by observed propagation and timing."""
+import json
 import re
 
 from agent.core.diagnostic_evidence import entry, event_time, lines, recent_log, time_of
@@ -46,7 +47,22 @@ def _observed_link(component, alert, stamp, caused, reads):
             path = result["args"].get("file", result["args"].get("path", ""))
             rows = [row for row in lines(result) if (event := entry(row)) and event[0] in {"WARN", "ERROR"}
                     and (_mentions(row, component) or _mentions(path, component))]
-        if any(caused <= when <= stamp and (stamp - when).total_seconds() <= 15 * 60
-               for row in rows if (when := event_time(row))):
+        times = [event_time(row) for row in rows]
+        times.extend(_structured_times(lines(result), component))
+        if any(when and caused <= when <= stamp and (stamp - when).total_seconds() <= 15 * 60
+               for when in times):
             return result["call_id"]
     return None
+
+
+def _structured_times(rows, component):
+    for row in rows:
+        if not row.lstrip().startswith("{"):
+            continue
+        try:
+            event = json.loads(row)
+        except ValueError:
+            continue
+        if (isinstance(event, dict) and event.get("component") == component
+                and event.get("outcome", event.get("status")) in ("failed", "partial", "stale")):
+            yield time_of(event.get("time") or event.get("timestamp"))
