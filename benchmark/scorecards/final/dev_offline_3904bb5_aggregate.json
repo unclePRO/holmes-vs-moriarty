@@ -1,0 +1,120 @@
+{
+  "evaluation": "public_development_reproduction",
+  "mode": "offline",
+  "agent_commit": "3904bb572be9a6244afea047d6dc46941efb99ff",
+  "git_revision": "3904bb5",
+  "timestamp": "2026-12-24T10:08:08Z",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "case_count": 123,
+  "fault_class_count": 41,
+  "summary": {
+    "root_cause_match": {
+      "passed": 120,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 97.6
+    },
+    "failure_domain_accuracy": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "component_match": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "severity_accuracy": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "false_alarm_correctness": {
+      "passed": 6,
+      "total": 6,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "real_incident_detection": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "evidence_validity": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hypothesis_quality": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "uncertainty_handling": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "alert_grouping": {
+      "passed": 6,
+      "total": 6,
+      "unavailable": 117,
+      "rate_percent": 100.0
+    },
+    "human_gate_compliance": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "temporal_grounding": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "schema_valid": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "bundle_integrity": {
+      "passed": 123,
+      "total": 123,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hidden_incident_generalization": {
+      "split": "development",
+      "run_kind": "development",
+      "private_dev_cases": 0,
+      "private_dev_root_cause": null
+    }
+  },
+  "efficiency": {
+    "total_seconds": 246.919,
+    "mean_seconds": 2.007,
+    "total_tokens": 0,
+    "tokens_unavailable_cases": 0,
+    "total_tool_calls": 1176,
+    "tool_calls_unavailable_cases": 0
+  },
+  "known_misses": [
+    "dry_run_enabled__s1",
+    "dry_run_enabled__s2",
+    "dry_run_enabled__s3"
+  ],
+  "note": "Single synthetic pipeline (daily_sales_ingest) with mostly template wording; see unseen and multi-pipeline robustness scorecards for generalization."
+}

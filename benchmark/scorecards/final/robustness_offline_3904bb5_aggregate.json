@@ -1,0 +1,123 @@
+{
+  "evaluation": "multi_pipeline_paraphrase_robustness",
+  "mode": "offline",
+  "agent_commit": "3904bb572be9a6244afea047d6dc46941efb99ff",
+  "git_revision": "3904bb5",
+  "timestamp": "2026-12-24T12:23:47Z",
+  "pipelines": [
+    "orders_etl",
+    "billing_sync",
+    "events_warehouse"
+  ],
+  "scenarios": [
+    "schema_rename_paraphrase",
+    "missing_upstream_paraphrase",
+    "api_outage_paraphrase",
+    "healthy_false_alarm_paraphrase"
+  ],
+  "seeds": [
+    1
+  ],
+  "case_count": 12,
+  "summary": {
+    "root_cause_match": {
+      "passed": 6,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 50.0
+    },
+    "failure_domain_accuracy": {
+      "passed": 6,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 50.0
+    },
+    "component_match": {
+      "passed": 0,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 0.0
+    },
+    "severity_accuracy": {
+      "passed": 0,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 0.0
+    },
+    "false_alarm_correctness": {
+      "passed": 0,
+      "total": 3,
+      "unavailable": 0,
+      "rate_percent": 0.0
+    },
+    "real_incident_detection": {
+      "passed": 9,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 75.0
+    },
+    "evidence_validity": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hypothesis_quality": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "uncertainty_handling": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "alert_grouping": {
+      "passed": 0,
+      "total": 0,
+      "unavailable": 12,
+      "rate_percent": null
+    },
+    "human_gate_compliance": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "temporal_grounding": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "schema_valid": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "bundle_integrity": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hidden_incident_generalization": {
+      "split": "robustness_multi_pipeline",
+      "run_kind": "multi_pipeline_paraphrase_robustness",
+      "private_dev_cases": 0,
+      "private_dev_root_cause": null
+    }
+  },
+  "efficiency": {
+    "total_seconds": 21.54,
+    "mean_seconds": 1.795,
+    "total_tokens": 0,
+    "tokens_unavailable_cases": 0,
+    "total_tool_calls": 108,
+    "tool_calls_unavailable_cases": 0
+  },
+  "note": "Alternate synthetic pipelines (non-sales) with paraphrased alerts to stress generalization beyond the single-pipeline catalog."
+}

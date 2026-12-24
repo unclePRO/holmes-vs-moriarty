@@ -1,0 +1,118 @@
+{
+  "evaluation": "first_run_untouched_unseen",
+  "mode": "offline",
+  "agent_commit": "3904bb572be9a6244afea047d6dc46941efb99ff",
+  "model_id": null,
+  "first_run_timestamp": "2026-12-24T12:19:16Z",
+  "seeds": [
+    1
+  ],
+  "scheduled_cases": 12,
+  "attempted_cases": 12,
+  "completed_cases": 12,
+  "incomplete_cases": 0,
+  "api_errors": 0,
+  "invalid_model_responses": 0,
+  "runner_errors": 0,
+  "diagnosis_failures": 7,
+  "summary": {
+    "root_cause_match": {
+      "passed": 5,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 41.7
+    },
+    "failure_domain_accuracy": {
+      "passed": 5,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 41.7
+    },
+    "component_match": {
+      "passed": 5,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 41.7
+    },
+    "severity_accuracy": {
+      "passed": 5,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 41.7
+    },
+    "false_alarm_correctness": {
+      "passed": 1,
+      "total": 1,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "real_incident_detection": {
+      "passed": 11,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 91.7
+    },
+    "evidence_validity": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hypothesis_quality": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "uncertainty_handling": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "alert_grouping": {
+      "passed": 1,
+      "total": 1,
+      "unavailable": 11,
+      "rate_percent": 100.0
+    },
+    "human_gate_compliance": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "temporal_grounding": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "schema_valid": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "bundle_integrity": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hidden_incident_generalization": {
+      "split": "holdout",
+      "run_kind": "first_run_untouched_holdout",
+      "private_dev_cases": 0,
+      "private_dev_root_cause": null
+    }
+  },
+  "efficiency": {
+    "total_seconds": 20.596,
+    "mean_seconds": 1.716,
+    "total_tokens": 0,
+    "tokens_unavailable_cases": 0,
+    "total_tool_calls": 111,
+    "tool_calls_unavailable_cases": 0
+  }
+}
