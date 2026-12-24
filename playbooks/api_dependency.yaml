@@ -37,3 +37,8 @@ error_signatures:
     steps: [enrich]
     component: api
     priority: 42
+  - meaning: an HTTP client library raised an error, whatever its text says
+    pattern: '\b(?:requests|urllib3|httpx|aiohttp|http\.client)\.[\w.]*(?:Error|Exception|Timeout)'
+    steps: [enrich]
+    component: api
+    priority: 70

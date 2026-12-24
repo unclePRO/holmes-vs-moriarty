@@ -428,7 +428,7 @@ def normal_duration(reads, run):
 def positive_health(reads, alert, run):
     """Only dismiss freshness or latency alerts with timely, corroborated positive health."""
     signal = alert["signal"]
-    zero_notice = re.search(r"(\d+)\s+zero.amount", signal, re.I)
+    zero_notice = re.search(r"(\d+)\s+zero[- ]\w+", signal, re.I)
     slow = re.search(r"\b(?:latency|slow\w*|duration|response time)\b", signal, re.I)
     if run.get("status") != "success" or not (zero_notice or slow or re.search(r'\b(?:fresh|refresh|update|partition|stale)', signal, re.I)):
         return []
@@ -476,7 +476,7 @@ def positive_health(reads, alert, run):
                 continue
             note = "\n".join(lines(ticket))
             if re.search(r"^Status: approved$", note, re.M | re.I) and re.search(
-                rf"\b{count}\b.*(?:complimentary|free.gift).*amount=0(?:\.00)?\b", note, re.I,
+                rf"\b{count}\b.*(?:complimentary|free.gift).*\b\w+=0(?:\.00)?\b", note, re.I,
             ):
                 refs.append(citation(ticket, note, "The approved business note accounts for the measured zero-amount orders."))
                 return refs

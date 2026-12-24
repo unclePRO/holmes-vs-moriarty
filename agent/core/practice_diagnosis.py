@@ -6,6 +6,7 @@ from time import monotonic
 
 from agent.core.alert_grouping import group_alerts
 from agent.core.budget import Budget
+from agent.core.clues import change_lead, clue_candidates
 from agent.core.confidence import confidence
 from agent.core.diagnostic_evidence import (
     Cause, Reads, active_pipeline, citation, classify_row, configuration_candidates, data_candidates, entry, error_candidates,
@@ -63,6 +64,8 @@ def _collect(alert, tools, validate, budget):
     if domain in {"schema_contract", "app_code"} or unexplained_errors(reads, alert):
         for slot in ("schema", "header"):  # Compare the delivered file with its contract before trusting the wording.
             collect(slot)
+        if unexplained_errors(reads, alert):
+            collect("changes")
         domain = _triage(alert, reads)
     playbook, preferred = guided_checks(domain, tools.reads)
     if playbook["class"] != playbooks[-1]:
@@ -75,7 +78,7 @@ def _collect(alert, tools, validate, budget):
         dashboard = recent_log(reads, "dashboard", alert)
         if current.get("rows_out") == 0 or dashboard and missing_publication(dashboard[-1], current):
             collect("config")
-        if re.search(r"\bzero.amount\b", alert["signal"], re.I):
+        if re.search(r"\d\s+zero[- ]\w+", alert["signal"], re.I):
             for slot in [name for name in tools.reads if name.startswith("ticket-")]:
                 collect(slot)
     if domain == "infra_config":
@@ -339,6 +342,9 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     # Several reports of the same mechanism do not become separate competing causes.
     candidates = list({(item.domain, item.component): item for item in reversed(candidates)}.values())
     unexplained = unexplained_errors(reads, alert) if not candidates else []
+    if unexplained:  # No wording matched. Try the playbook clues that do not depend on wording.
+        candidates = clue_candidates(reads, alert, unexplained)
+        unexplained = [] if candidates else unexplained
     stop = None
     failure_kind = None
     if client.label == "gemini" and unexplained and budget.allow_model(client.tokens):
@@ -468,6 +474,9 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
             missing.append("A completed run record for the alert time.")
         for row, step, _ in unexplained[:1]:
             missing.append(f"The cause behind this unrecognised {step} error: {row}")
+            lead = change_lead(reads, alert, step)
+            if lead:
+                missing.append(lead)
         if budget.stopped:
             missing.append(f"More evidence. {budget.stopped}")
         if not reads.get("metrics") or not usable_result(reads["metrics"]):

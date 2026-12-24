@@ -38,3 +38,9 @@ error_signatures:
     steps: [extract, validate]
     component: source
     priority: 40
+# Used only when no wording above matches. A file clue can prove a cause.
+# A change since the last good run is only named as a lead to check.
+clues:
+  - meaning: the source delivery is missing or empty
+    when: input_missing
+    steps: [extract, validate]
