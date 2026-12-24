@@ -31,6 +31,6 @@ WORDINGS = [
     ("corrupt_file_delivery", "validate", "gzip.BadGzipFile: Not a gzipped file", "data_quality"),
     ("corrupt_file_delivery", "load", "UniqueViolation: duplicate key value violates unique constraint", "data_quality"),
     ("corrupt_file_delivery", "validate", "ValueError: could not convert string to float: 'N/A'", "data_quality"),
-    ("app_code_bug", "validate", "IndexError: list index out of range", "app_code"),
-    ("app_code_bug", "enrich", "NameError: name 'verify_batch' is not defined", "app_code"),
+    ("app_code_bug", "validate", "IndexError: list index out of range", "other"),
+    ("app_code_bug", "enrich", "NameError: name 'verify_batch' is not defined", "other"),
 ]

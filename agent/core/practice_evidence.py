@@ -24,8 +24,9 @@ def usable_result(result: dict) -> bool:
     # These tools deliberately return bounded recent records or one input header.
     args = result["args"]
     return "[TRUNCATED]" not in result["output"] and (
-        result["tool"] == "read_file_head" and args.get("n") == 1 and str(args.get("path", "")).startswith("data/")
-        and len(result["output"].splitlines()) == 1
+        result["tool"] == "read_file_head" and args.get("n") in {1, 16}
+        and str(args.get("path", "")).startswith("data/incoming/")
+        and len(result["output"].splitlines()) == args["n"]
         or result["tool"] == "read_logs" and not args.get("grep")
         or result["tool"] == "read_runs"
     )

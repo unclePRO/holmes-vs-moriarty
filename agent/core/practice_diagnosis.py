@@ -13,9 +13,11 @@ from agent.core.diagnostic_evidence import (
     event_time, freshness_target, json_fields, latest_run, lines, missing_publication, payload, positive_health,
     publication_for_run, recent_log, run_evidence, time_of, totals, totals_match, unexplained_errors,
 )
+from agent.core.grounding import evaluate_cause, source_identity
 from agent.core.hypotheses import WEIGHTS
 from agent.core.layout import phase
 from agent.core.llm_client import ModelError, ProviderError
+from agent.core.observations import inspect_observations
 from agent.core.playbooks import guided_checks, practice_playbook
 from agent.core.practice_evidence import column_check, usable_result
 
@@ -45,10 +47,11 @@ def _triage(alert, reads):
 
 def _collect(alert, tools, validate, budget):
     reads = Reads(tools.discover())
-    reads.layout = tools.layout
+    reads.layout = tools.scope(alert)
     for result in reads.values():
         validate("tool_envelope", result)
-        budget.calls += 1
+        if tools.budget is None:
+            budget.calls += 1
     playbooks = [practice_playbook(alert, [])["class"]]
 
     def collect(slot, request=None):
@@ -98,6 +101,17 @@ def _collect(alert, tools, validate, budget):
             if any(item.domain in {"sql_transform", "app_code"} and item.strength == "direct_support"
                    for item in (*error_candidates(reads, alert), *data_candidates(reads, alert))):
                 break
+    extra = [slot for slot in tools.reads if slot.startswith(("measure-", "settings-", "state-", "sample-", "log-"))]
+    needs_discovery = any(slot.startswith(("measure-", "state-", "log-")) for slot in extra) or (
+        domain in {"other", "schema_contract"} and len([slot for slot in extra if slot.startswith("sample-")]) > 1
+    )
+    if needs_discovery:
+        collect("config")
+        for prefix in ("measure-", "state-", "settings-", "sample-", "log-"):
+            if prefix == "sample-" and not reads.get("tables"):
+                collect("tables")
+            for slot in [item for item in extra if item.startswith(prefix)][:2]:
+                collect(slot)
     if healthy_run:
         collect("metrics")
     for slot in preferred:  # Remaining checks the playbook asks for, while the budget allows.
@@ -164,7 +178,9 @@ def _downstream(component, lineage):
     pending = [component]
     while pending:
         source = pending.pop()
-        for edge in lineage.get("edges", []):
+        for edge in lineage.get("edges") or []:
+            if not isinstance(edge, dict):
+                continue
             target = edge.get("to")
             if edge.get("from") == source and isinstance(target, str) and target not in reached:
                 reached.add(target)
@@ -333,12 +349,14 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     validate("alert", alert)
     validate("tool_envelope", alert_read)
     client.start(alert)
-    budget = Budget(used=1)  # Reading the alert was the first call.
+    budget = tools.budget or Budget(used=1)  # Reading the alert was the first call.
+    client.practice_budget = budget
     reads, playbook, books = _collect(alert, tools, validate, budget)
     names = reads.layout
     results = list(reads.values())
     run = latest_run(reads, alert)
-    candidates = [*error_candidates(reads, alert), *configuration_candidates(reads, alert), *data_candidates(reads, alert)]
+    observations = inspect_observations(reads, run, alert)
+    candidates = [*observations.candidates, *error_candidates(reads, alert), *configuration_candidates(reads, alert), *data_candidates(reads, alert)]
     # Several reports of the same mechanism do not become separate competing causes.
     candidates = list({(item.domain, item.component): item for item in reversed(candidates)}.values())
     unexplained = unexplained_errors(reads, alert) if not candidates else []
@@ -347,25 +365,27 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         unexplained = [] if candidates else unexplained
     stop = None
     failure_kind = None
-    if client.label == "gemini" and unexplained and budget.allow_model(client.tokens):
-        # No playbook wording matched. Gemini may suggest a class, but only for a line that is really in the log.
-        try:
-            row, step, message = unexplained[0]
-            domain = client.propose_practice(alert, [item[0] for item in unexplained], sorted(FAILURE_CLASSES))
-            if domain in FAILURE_CLASSES:
-                candidates = [Cause(domain, names.component("auto", step), f"The {step} step reported {message}.",
-                                    [citation(reads["pipeline"], row, "The failing step recorded this error.")],
-                                    event_time(row), "indirect_support")]
-        except ModelError as error:
-            stop = str(error)
-            failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
-    suggested = client.label == "gemini" and bool(unexplained)
+    hint = None
     hypotheses = _hypotheses(candidates, reads, run, _triage(alert, reads), alert)
     viable = [item for item in hypotheses if item["status"] != "ruled_out"]
     ordered = sorted(viable, key=lambda item: item["score"], reverse=True)
-    tied = len(ordered) > 1 and ordered[0]["score"] - ordered[1]["score"] <= 0.10
-    cause = candidates[0] if len(candidates) == 1 and not tied and ordered and ordered[0]["status"] == "survived" else None
-    health = positive_health(reads, alert, run) if not candidates else []
+    tied = observations.conflicting or len(ordered) > 1 and ordered[0]["score"] - ordered[1]["score"] <= 0.10
+    proposed_cause = candidates[0] if len(candidates) == 1 and not tied and ordered and ordered[0]["status"] == "survived" else None
+    gate = evaluate_cause(proposed_cause, reads, alert)
+    cause = proposed_cause if gate.confirmed else None
+    abnormal = [item for item in observations.records
+                if item["status"] in {"violated", "contradictory", "reported_failure"} and item["evidence"]]
+    suggested = bool(unexplained or not candidates and abnormal)
+    if client.label == "gemini" and suggested and budget.allow_model(client.tokens):
+        try:
+            context = {**alert, "observations": observations.records[:4]}
+            domain = client.propose_practice(context, [item[0][:320] for item in unexplained[:3]], sorted(FAILURE_CLASSES))
+            if domain in FAILURE_CLASSES:
+                hint = domain  # A model hypothesis is not evidence, even if its quote exists.
+        except ModelError as error:
+            stop = str(error)
+            failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
+    health = positive_health(reads, alert, run) if not candidates and not abnormal and not observations.conflicting else []
     lineage = payload(reads.get("lineage")) or {}
     current_refresh = (
         run.get("status") == "success" and any(" INFO dashboard " in row and " refreshed " in row
@@ -375,18 +395,24 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     if breach:
         health = []
 
-    if client.label == "gemini" and not stop and not suggested and budget.allow_model(client.tokens):
+    if client.label == "gemini" and not stop and not suggested and (cause or health) and budget.allow_model(client.tokens) and not (
+        cause and (cause in observations.candidates or len({item["call_id"] for item in cause.evidence}) >= 3)
+        and not getattr(client, "force_practice_review", False)
+    ):
         try:
             proposed = client.review_practice(alert, playbook["class"], candidates, health)
             expected = cause.domain if cause else "none" if health else "other"
-            if proposed != expected:
+            if proposed is not None and proposed != expected:
                 stop = "Gemini and the verified evidence did not agree on a single explanation."
                 failure_kind = "diagnosis_disagreement"
         except ModelError as error:
             stop = str(error)
             failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
 
-    components = {item["id"]: item for item in lineage.get("components", []) if isinstance(item.get("id"), str)}
+    components = {
+        item["id"]: item for item in lineage.get("components") or []
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
     affected = []
     descendants = set()
     events = []
@@ -408,10 +434,14 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
 
     if not claims and (observed := _uncertain_publication(reads, alert, run)):
         claims.append(observed)
+    if abnormal and not cause:
+        claims.append(_claim("anomaly-observation", "other",
+                             "Current-run telemetry records an anomaly. Its underlying cause remains undetermined.",
+                             abnormal[0]["evidence"]))
     claims, verification = _verify(tools, claims, results)
     accepted = {claim["id"] for claim in claims}
     verified_sources = {
-        result["tool"] + ":" + json.dumps(result["args"], sort_keys=True)
+        source_identity(result)
         for result in results
         if any(ref["call_id"] == result["call_id"] for claim in claims for ref in claim["evidence"])
     }
@@ -426,7 +456,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     health_ok = "health-1" in accepted
     event = cause.time if cause_ok else events[0][0] if health_ok and events else None
     symptom = time_of(alert["time"])
-    contradiction = len(candidates) > 1 or bool(event and symptom and event > symptom)
+    contradiction = observations.conflicting or len(candidates) > 1 or bool(event and symptom and event > symptom)
     other_count = len(hypotheses) - int(cause_ok)
     score = confidence(
         independent_sources=len(verified_sources),
@@ -444,7 +474,10 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     if not diagnosed and not false_alarm:
         affected = []
         events = []
-    observed_incident = "publication-observation" in accepted or run.get("status") in {"failed", "skipped"}
+    observed_incident = (
+        "publication-observation" in accepted or run.get("status") in {"failed", "skipped"}
+        or "anomaly-observation" in accepted
+    )
     severity = "none" if false_alarm else "low"
     if diagnosed or observed_incident:
         severity = "medium"
@@ -468,8 +501,12 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         unknowns.append("Measured operational impact")
     missing = []
     if status == "inconclusive":
+        if observations.conflicting:
+            missing.append("Current observations for the same check disagree. Reconcile the conflicting readings.")
         missing.append(stop or ("Competing explanations require distinguishing evidence." if len(candidates) > 1 or tied and candidates else
                                  "Current-run evidence does not establish a cause or confirm the alert was false."))
+        if proposed_cause and not gate.confirmed:
+            missing.append(gate.reason)
         if not run:
             missing.append("A completed run record for the alert time.")
         for row, step, _ in unexplained[:1]:
@@ -520,6 +557,13 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         "alert_links": links,
         "ungrouped_alert_ids": [item["alert_id"] for item in other_alerts if item["alert_id"] not in grouped],
     }
+    trace["observations"] = observations.records
+    trace["grounding"] = {
+        "confirmed": diagnosed, "admissible": gate.confirmed, "reason": gate.reason, "outcome_call_ids": list(gate.corroboration),
+    }
+    if hint:
+        trace["model_hypothesis"] = hint
+    trace["hosted_requests"] = budget.model_calls
     trace["limits"] = {"tool_calls": budget.max_calls, "seconds": budget.max_seconds,
                        "tokens": budget.max_tokens, "stopped": budget.stopped}
     trace["security_flags"] = [flag for result in (alert_read, *results) for flag in result["flags"]]
