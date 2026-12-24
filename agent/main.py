@@ -10,6 +10,7 @@ from jsonschema.exceptions import ValidationError
 from report.render_html import render
 
 from agent.core.bundle_tools import RoleDTools
+from agent.core.diagnostic_evidence import payload
 from agent.core.llm_client import make_client
 from agent.core.loop import investigate
 from agent.core.mock_tools import DEMO_BUNDLE, MockToolRegistry
@@ -75,7 +76,10 @@ def main(argv=None) -> int:
         if args.report:
             lineage = None
             if not mock:
-                lineage, trace["report_lineage"] = tools.lineage()
+                trace["report_lineage"] = next(
+                    (result for result in trace["tool_calls"] if result["tool"] == "lineage"), None,
+                )
+                lineage = payload(trace["report_lineage"])
             _write_output(args.report, render(diagnosis, lineage))
         serialized = json.dumps(diagnosis, indent=2)
         if args.output:

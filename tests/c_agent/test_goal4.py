@@ -43,7 +43,7 @@ def test_role_d_investigates_an_ab_practice_bundle(tmp_path, monkeypatch, capsys
     assert diagnosis["verifier"]["dropped"] == 0
     html = report.read_text()
     assert "Dependency view" in html
-    assert "missing_required_columns" in html
+    assert "schema_contract" in html
     assert "source_csv" in html
     trace = json.loads((trace_dir / f"{diagnosis['incident_id']}.json").read_text())
     assert trace["alert_read"]["args"]["path"] == "incident.json"
@@ -55,9 +55,9 @@ def test_role_d_investigates_an_ab_practice_bundle(tmp_path, monkeypatch, capsys
         assert citation["quote"] in results[citation["call_id"]]["output"]
     assert len({citation["call_id"] for citation in diagnosis["claims"][0]["evidence"]}) == 3
     hypotheses = {item["name"]: item for item in diagnosis["hypotheses"]}
-    assert hypotheses["missing_required_columns"]["score"] == 0.75
-    assert hypotheses["upstream_extract_failure"]["status"] == "ruled_out"
-    assert hypotheses["validation_timeout"]["status"] == "ruled_out"
+    assert hypotheses["schema_contract"]["score"] == 0.75
+    assert diagnosis["first_affected_component"] == "source_csv"
+    assert "revenue_dashboard" in diagnosis["impact"]["affected"]
     assert compute_bundle_manifest(bundle) == before
 
 

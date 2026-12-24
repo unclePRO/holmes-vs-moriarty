@@ -7,7 +7,6 @@ from jsonschema import validate
 
 from agent.core.hypotheses import DOMAINS, assess_hypotheses, select_hypothesis
 from agent.core.llm_client import ModelError
-from agent.core.playbooks import practice_playbook
 from agent.core.practice_evidence import usable_result
 
 MAX_TOOL_CALLS = 6
@@ -20,14 +19,15 @@ def validate_contract(name: str, value) -> None:
 
 
 def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -> tuple[dict, dict]:
+    if alert_read is not None:
+        from agent.core.practice_diagnosis import investigate_practice
+
+        return investigate_practice(alert, client, tools, alert_read, validate_contract)
     started = monotonic()
     validate_contract("alert", alert)
-    if alert_read is not None:
-        validate_contract("tool_envelope", alert_read)
     results = []
     hypotheses = assess_hypotheses(results)
     hypothesis_updates = []
-    playbooks = [practice_playbook(alert, results)["class"]] if alert_read is not None else []
     finding = {}
     stop_reason = None
     client.start(alert)
@@ -48,10 +48,6 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
             results.append(result)
             hypotheses = assess_hypotheses(results)
             hypothesis_updates.append({"call_id": result["call_id"], "hypotheses": hypotheses})
-            if playbooks:
-                selected = practice_playbook(alert, results)["class"]
-                if selected != playbooks[-1]:
-                    playbooks.append(selected)
 
     lead, missing_evidence = select_hypothesis(hypotheses)
     direct_support_calls = {
@@ -92,16 +88,6 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
         })
 
     verification = {"claims_checked": int(bool(cause)), "dropped": int(bool(cause) and not supported)}
-    if alert_read is not None and claims:
-        verification = tools.verify_claims(claims, results)
-        supported = verification["dropped"] == 0 and all(
-            item["verified_evidence"] == len(claim["evidence"])
-            for item, claim in zip(verification["results"], claims)
-        )
-        if not supported:
-            verification["dropped"] = len(claims)
-            claims.clear()
-            missing_evidence = "The evidence verifier rejected one or more citations."
 
     diagnosis = {
         "incident_id": alert["alert_id"],
@@ -136,7 +122,7 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
         "budget": {
             "seconds": round(monotonic() - started, 3),
             "tokens": client.tokens,
-            "tool_calls": len(results) + int(alert_read is not None),
+            "tool_calls": len(results),
         },
     }
     validate_contract("diagnosis", diagnosis)
@@ -148,9 +134,6 @@ def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -
         "budget": diagnosis["budget"],
         "usage_reported": client.usage_reported,
     }
-    if alert_read is not None:
-        trace["alert_read"] = alert_read
-        trace["playbooks"] = playbooks
     if stop_reason:
         trace["stop_reason"] = stop_reason
     return diagnosis, trace

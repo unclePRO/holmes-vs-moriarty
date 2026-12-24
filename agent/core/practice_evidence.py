@@ -20,12 +20,16 @@ def usable_result(result: dict) -> bool:
         return False
     if not result["truncated"]:
         return True
-    # A one-line CSV head deliberately omits data rows. Reject hard output truncation.
+    # These tools deliberately return bounded recent records or one CSV header.
     return (
-        result["tool"] == "read_file_head"
-        and result["args"] == INPUT_HEADER
-        and len(result["output"].splitlines()) == 1
-        and "[TRUNCATED]" not in result["output"]
+        "[TRUNCATED]" not in result["output"] and (
+            result["tool"] == "read_file_head" and result["args"] == INPUT_HEADER
+            and len(result["output"].splitlines()) == 1
+            or result["tool"] == "read_logs" and result["args"] in (
+                {"file": "logs/pipeline.log", "n": 20}, {"file": "logs/dashboard.log", "n": 1}
+            )
+            or result["tool"] == "read_runs" and result["args"] == {"n": 3}
+        )
     )
 
 
@@ -122,11 +126,11 @@ def practice_observations(results: list[dict]):
 
 
 
-def missing_column_finding(results: list[dict]) -> dict:
+def missing_column_finding(results: list[dict], *, error: tuple | None = None) -> dict:
     """Build exact citations for the missing-column hypothesis selected by the client."""
-    logs, line, missing = validation_error(results)
+    logs, line, missing = error if error is not None else validation_error(results)
     check = column_check(results)
-    if not check or missing not in check.missing:
+    if not logs or not check or missing not in check.missing:
         return {}
     # The missing column is taken from the validator and checked against both tools.
     schema_rows = check.schema["output"].splitlines(keepends=True)
