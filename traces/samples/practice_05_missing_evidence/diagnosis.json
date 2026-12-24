@@ -1,0 +1,135 @@
+{
+  "incident_id": "a1-1",
+  "alert_group": [
+    "a1-1"
+  ],
+  "is_real_incident": true,
+  "status": "inconclusive",
+  "failure_domain": "other",
+  "severity": "medium",
+  "severity_justification": {
+    "business_impact": "The run started, but dashboard verification remained pending and no matching run record was available.",
+    "sla": "Freshness target: 60 minutes. Actual freshness and SLA status are unknown.",
+    "downstream": [],
+    "status": "provisional",
+    "evidence_call_ids": [
+      3,
+      5,
+      6
+    ],
+    "unknowns": [
+      "Measured SLA compliance",
+      "Impact on unverified downstream dependencies",
+      "Financial impact and number of affected users"
+    ]
+  },
+  "first_affected_component": "unknown",
+  "symptom": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+  "root_cause": "Undetermined",
+  "causal_chain": [],
+  "impact": {
+    "affected": [],
+    "unaffected": [],
+    "potential": []
+  },
+  "timeline": [],
+  "hypotheses": [
+    {
+      "name": "other",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    },
+    {
+      "name": "schema_contract",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    },
+    {
+      "name": "data_pipeline",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    },
+    {
+      "name": "infra_config",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    }
+  ],
+  "claims": [
+    {
+      "id": "publication-observation",
+      "type": "impact",
+      "statement": "The run started, but dashboard verification remained pending and no matching run record was available.",
+      "evidence": [
+        {
+          "call_id": 5,
+          "quote": "2026-12-23T06:00:01 INFO run start run_id=run-20261223 schedule='0 6 * * *'",
+          "why_it_supports": "The current scheduled execution started."
+        },
+        {
+          "call_id": 6,
+          "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard verification pending for day=2026-12-22",
+          "why_it_supports": "The downstream verification was still pending."
+        }
+      ]
+    }
+  ],
+  "missing_evidence": [
+    "Current-run evidence does not establish a cause or confirm the alert was false.",
+    "A completed run record for the alert time.",
+    "More evidence. Reached the 12-call limit.",
+    "Run metrics for corroborating row counts or data freshness."
+  ],
+  "confidence": {
+    "level": "low",
+    "score": 0.3,
+    "breakdown": {
+      "independent_sources": 0.3,
+      "ruled_out_share": 0.0,
+      "timeline_consistent": 0,
+      "direct_evidence": 0,
+      "contradiction": 0,
+      "dropped_claim": 0,
+      "mode": "offline_practice",
+      "usage_reported": true
+    }
+  },
+  "verifier": {
+    "claims_checked": 1,
+    "dropped": 0,
+    "results": [
+      {
+        "id": "publication-observation",
+        "status": "verified",
+        "issues": [],
+        "verified_evidence": 2,
+        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+      }
+    ]
+  },
+  "budget": {
+    "seconds": 0.034,
+    "tokens": 0,
+    "tool_calls": 12
+  }
+}
