@@ -13,7 +13,7 @@ Permission is **pending organizer confirmation**. Until written approval exists,
 The following run used only synthetic public development bundles. It did not process organizer evidence:
 
 - Provider: Gemini; model identifier is supplied from the local, ignored `LLM_MODEL` environment setting.
-- Scope: 41 public synthetic scenarios across seeds 1â€“3 (123 completed cases).
+- Scope: 41 public synthetic scenarios across seeds 1 to 3 (123 completed cases).
 - Result: zero API errors, invalid responses, runner errors, or diagnosis failures; 40,311 reported model tokens and 1,176 tool calls.
 - The Gemini candidate scored 122/123 on severity and 119/123 on the root-cause evaluator. The offline candidate scored 123/123 on severity and 120/123 on root cause.
 - Reproduction commands and methodology: [LEVEL1_FINAL_VALIDATION.md](LEVEL1_FINAL_VALIDATION.md).

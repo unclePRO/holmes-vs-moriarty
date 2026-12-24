@@ -39,13 +39,13 @@ Nine failure-class playbooks (`data_pipeline`, `schema_contract`, `sql_transform
 
 Individual hypothesis scores use `(1 + support) / (2 + support + contradiction)`, with weights 2 for direct and 1 for indirect observations. Evidence is grouped by underlying fact. Repeated statements do not increase its weight. Overall confidence uses independent sources, ruled-out alternatives, consistency of the observed timeline, and direct evidence, with penalties for contradiction and dropped claims. Competing explanations within 0.10 and insufficient support produce an inconclusive result.
 
-The public comparison uses Member B’s 36 catalog cases from `fde84c2` with seeds 1–3. Evaluate the Goal 6 baseline and Goal 7 with the same evaluator. For a case designed to lack evidence, the evaluator checks the inconclusive status, matching domain, an actionable evidence gap and absence of a cause claim. It does not require a guessed cause keyword. Other root-cause cases retain B’s existing domain, keyword and symptom-echo checks. Evidence authenticity, component, severity, false alarm, grouping, runtime, tokens and tool calls are reported separately.
+The public comparison uses Member B’s 36 catalog cases from `fde84c2` with seeds 1 to 3. Evaluate the Goal 6 baseline and Goal 7 with the same evaluator. For a case designed to lack evidence, the evaluator checks the inconclusive status, matching domain, an actionable evidence gap and absence of a cause claim. It does not require a guessed cause keyword. Other root-cause cases retain B’s existing domain, keyword and symptom-echo checks. Evidence authenticity, component, severity, false alarm, grouping, runtime, tokens and tool calls are reported separately.
 
 The benchmark runner supplies the agent only the faulted bundle and output path. The evaluator retains expected results separately. Public development runs exclude hidden development cases. Freeze the reviewed implementation under the `holmes-level1-goal7` tag before handing it to B for a first unseen run. The unseen run is separate from development and is not used for tuning.
 
 ## Public validation
 
-The final public development validation uses 41 synthetic scenarios across seeds 1â€“3 (123 cases). These supersede the earlier 108-case figures.
+The final public development validation uses 41 synthetic scenarios across seeds 1 to 3 (123 cases). These supersede the earlier 108-case figures.
 
 | Metric | Baseline | Candidate offline | Candidate Gemini |
 |---|---:|---:|---:|
