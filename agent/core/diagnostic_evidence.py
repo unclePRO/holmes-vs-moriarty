@@ -96,6 +96,8 @@ def classify_error(step, message):
         return "gcp_service", "source_csv" if step == "extract" else "cloud_sql_sales"
     if step == "enrich" and re.search(r'bad gateway|\b50[234]\b|name resolution|failed to resolve|\bDNS\b', message, re.I):
         return "api_dependency", "email_verify_api"
+    if re.search(r"invalid input syntax for type|UnicodeDecodeError|ParserError|invalid compression|compressed.+(?:csv|input)|gzip.+(?:csv|input)", message, re.I):
+        return "data_quality", "source_csv"
     if step == "extract" and re.search(r'(?:source (?:object|file).*(?:not found|empty)|no (?:input|data) rows|header.only|FileNotFoundError|No such file or directory)', message, re.I):
         return "data_pipeline", "source_csv"
     if step == "validate" and re.search(r'column .+ not found in source', message, re.I):
@@ -188,6 +190,64 @@ def totals_match(values):
         isinstance(raw, (int, float)) and isinstance(summary, (int, float))
         and abs(raw - summary) <= 0.01 and values.get("raw_count") == values.get("summary_count")
     )
+
+
+def publication_for_run(line, run):
+    day = run.get("summary_day")
+    logged_day = re.search(r"\bday=(\d{4}-\d{2}-\d{2})\b", line)
+    if logged_day and isinstance(day, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        return logged_day[1] == day
+    return True
+
+
+def missing_publication(line, run=None):
+    return bool(
+        " WARN dashboard " in line and publication_for_run(line, run or {})
+        and re.search(r"\b(?:missing\b|no (?:fresh row|partition)\b|stale\b|still showing\b)", line, re.I)
+        and not re.search(r"\b(?:not stale|no stale|no missing)\b", line, re.I)
+    )
+
+
+def configuration_candidates(reads, alert):
+    """Reconcile a nominal success with write and publication evidence."""
+    run = latest_run(reads, alert)
+    if run.get("status") != "success":
+        return
+    pipeline = active_pipeline(reads, alert)
+    dashboard = recent_log(reads, "dashboard", alert)
+    dash = dashboard[-1] if dashboard else ""
+    config_rows = lines(reads.get("config"))
+    run_ref = run_evidence(reads, run)
+    if not run_ref:
+        return
+    if type(run.get("rows_in")) is int and run["rows_in"] > 0 and run.get("rows_out") == 0:
+        dry = next((line for line in pipeline if re.search(
+            r"\bdry.run\b.*\b(?:skipping|skipped|did not)\b.*\bcommit", line, re.I,
+        )), None)
+        setting = next((line.strip() for line in config_rows if re.fullmatch(r"\s*dry_run:\s*true\s*", line, re.I)), None)
+        if dry and setting:
+            yield Cause("infra_config", "ingest_sales",
+                        f"The deployed dry_run setting was true, so the load skipped its commit and "
+                        f"wrote 0 of {run['rows_in']} rows to the destination.",
+                        [citation(reads["pipeline"], dry, "The load log records the skipped commit."),
+                         citation(reads["config"], setting, "The deployed configuration confirms dry-run mode.")],
+                        event_time(dry))
+
+    if not missing_publication(dash, run) or not run.get("rows_out"):
+        return
+    target = next((match[1] for line in config_rows
+                   if (match := re.match(r"\s*instance:\s*([\w-]+:[\w-]+:[\w-]+)\s*$", line))), None)
+    if not target or not re.search(r"(?:^|[-_])(?:dev|test|staging|sandbox)(?:[-_]|$)", target.split(":")[0], re.I):
+        return
+    connected = next((line for line in pipeline if " INFO load connected to " in line and target in line), None)
+    if connected:
+        config_line = next(line.strip() for line in config_rows if re.match(r"\s*instance:", line) and target in line)
+        yield Cause("infra_config", "cloud_sql_sales",
+                    f"The database instance connection routed the successful load to non-production project {target.split(':')[0]}; "
+                    "the dashboard reported the expected summary partition missing.",
+                    [citation(reads["config"], config_line, "The deployed database connection points to this project."),
+                     citation(reads["pipeline"], connected, "The current load used the configured instance."),
+                     run_ref], event_time(connected))
 
 
 def data_candidates(reads, alert):

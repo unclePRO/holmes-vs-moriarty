@@ -7,10 +7,10 @@ from time import monotonic
 from agent.core.alert_grouping import group_alerts
 from agent.core.confidence import confidence
 from agent.core.diagnostic_evidence import (
-    active_pipeline, citation, classify_error, data_candidates, error_candidates, event_time, json_fields,
-    latest_run, lines, payload, positive_health, recent_log, run_evidence, time_of, totals, totals_match,
+    active_pipeline, citation, classify_error, configuration_candidates, data_candidates, error_candidates, event_time, json_fields,
+    latest_run, lines, missing_publication, payload, positive_health, publication_for_run, recent_log, run_evidence, time_of, totals, totals_match,
 )
-from agent.core.llm_client import ModelError
+from agent.core.llm_client import ModelError, ProviderError
 from agent.core.playbooks import guided_checks, practice_playbook
 from agent.core.practice_evidence import column_check, usable_result
 from agent.core.quality_tools import QUALITY_READS
@@ -63,6 +63,9 @@ def _collect(alert, tools, validate):
     if current.get("status") == "success":
         for slot in ("totals", "quality"):
             collect(slot)
+        dashboard = recent_log(reads, "dashboard", alert)
+        if current.get("rows_out") == 0 or dashboard and missing_publication(dashboard[-1], current):
+            collect("config")
     if domain in {"sql_transform", "app_code"} or current.get("status") == "success":
         collect("revision")
         cutoff = time_of(current.get("started_at")) or time_of(alert["time"])
@@ -150,17 +153,45 @@ def _verify(tools, claims, results):
     return [claim for claim in claims if claim["id"] in valid], checked
 
 
+def _uncertain_publication(reads, alert, run):
+    """Identify a verified availability/observability symptom without inventing a cause."""
+    dashboard = recent_log(reads, "dashboard", alert)
+    dash = dashboard[-1] if dashboard else ""
+    observed = event_time(dash)
+    symptom = time_of(alert["time"])
+    if not observed or not symptom or observed > symptom:
+        return None
+    if missing_publication(dash, run):
+        return _claim("publication-observation", "impact",
+                      "The dashboard reported the expected output unavailable; the underlying cause is unresolved.",
+                      [citation(reads["dashboard"], dash, "The current dashboard recorded a missing or stale publication.")])
+    start = next((row for row in reversed(active_pipeline(reads, alert))
+                  if " INFO run start " in row), None)
+    if (not run and start and " WARN dashboard " in dash
+            and re.search(r"verification pending|status unavailable", dash, re.I)
+            and event_time(start) <= observed):
+        return _claim("publication-observation", "impact",
+                      "The run started, but dashboard verification remained pending and no matching run record was available.",
+                      [citation(reads["pipeline"], start, "The current scheduled execution started."),
+                       citation(reads["dashboard"], dash, "The downstream verification was still pending.")])
+    return None
+
+
 def _impact(cause, reads, alert, run, descendants):
     claims = []
     events = []
     affected = []
+    publication_blocked = False
     run_ref = run_evidence(reads, run)
     failed = run.get("status") in {"failed", "skipped"}
     dose = run.get("rows_out")
-    if failed and run_ref:
+    no_delivery = type(dose) is int and dose == 0 and type(run.get("rows_in")) is int and run["rows_in"] > 0
+    if (failed or no_delivery) and run_ref:
         statement = f"The pipeline recorded a {run['status']} run"
         if type(dose) is int:
             statement += f" with {dose} rows written"
+        if no_delivery:
+            statement += f" from {run['rows_in']} input rows"
         if isinstance(run.get("duration_seconds"), (int, float)):
             statement += f" after {run['duration_seconds']} seconds"
         finish = time_of(run.get("finished_at"))
@@ -199,14 +230,14 @@ def _impact(cause, reads, alert, run, descendants):
     dash_time = event_time(dash)
     after = dash_time and cause.time and cause.time <= dash_time
     shown = re.search(r"\btotal=([\d.]+)", dash)
-    if after and "revenue_dashboard" in descendants:
-        stale = " WARN " in dash and re.search(r"stale|still showing", dash, re.I)
+    if after and "revenue_dashboard" in descendants and publication_for_run(dash, run):
+        stale = missing_publication(dash)
         values = totals(reads)
         wrong_total = (
             cause.domain == "sql_transform" and shown and values.get("summary_total") is not None
             and abs(float(shown[1]) - values["summary_total"]) <= 0.01
         )
-        zero_after_failure = bool(failed and dose == 0 and run.get("rows_in", 0) > 0 and shown and float(shown[1]) == 0)
+        zero_after_failure = bool(no_delivery and shown and float(shown[1]) == 0)
         reduced_input = (
             cause.domain == "api_dependency" and run.get("status") == "success"
             and type(run.get("rows_in")) is int and type(dose) is int and dose < run["rows_in"]
@@ -215,17 +246,18 @@ def _impact(cause, reads, alert, run, descendants):
         )
         if stale or wrong_total or zero_after_failure or reduced_input:
             statement = (
-                "The downstream dashboard reported stale sales data." if stale else
+                "The downstream dashboard reported the current sales summary missing or stale." if stale else
                 f"The downstream dashboard displayed a sales total of {shown[1]} after the affected run."
             )
             claims.append(_claim("dashboard-impact", "impact", statement, [
                 citation(reads["dashboard"], dash, "The dashboard log records the downstream result.")
             ]))
             affected.append("revenue_dashboard")
-            if wrong_total or zero_after_failure or reduced_input:
+            publication_blocked = bool(stale or zero_after_failure or wrong_total)
+            if publication_blocked or reduced_input:
                 affected.append("sales_summary")
             events.append((dash_time, statement, reads["dashboard"]["call_id"]))
-    return claims, events, sorted(set(affected))
+    return claims, events, sorted(set(affected)), publication_blocked
 
 
 def _sla(reads, lineage, run, health, alert):
@@ -235,7 +267,10 @@ def _sla(reads, lineage, run, health, alert):
         return "unknown", [], False
     reference = [reads["lineage"]["call_id"]]
     dashboard = recent_log(reads, "dashboard", alert)
-    age = re.search(r"\bage=(\d+(?:\.\d+)?)m\b", dashboard[-1]) if dashboard else None
+    age = (
+        re.search(r"\bage=(\d+(?:\.\d+)?)m\b", dashboard[-1])
+        if dashboard and publication_for_run(dashboard[-1], run) else None
+    )
     if age:
         measured = float(age[1])
         breached = measured > limit
@@ -268,7 +303,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     reads, playbook, books = _collect(alert, tools, validate)
     results = list(reads.values())
     run = latest_run(reads, alert)
-    candidates = [*error_candidates(reads, alert), *data_candidates(reads, alert)]
+    candidates = [*error_candidates(reads, alert), *configuration_candidates(reads, alert), *data_candidates(reads, alert)]
     # Several reports of the same mechanism do not become separate competing causes.
     candidates = list({(item.domain, item.component): item for item in reversed(candidates)}.values())
     hypotheses = _hypotheses(candidates, reads, run, _triage(alert, reads))
@@ -286,6 +321,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     if breach:
         health = []
     stop = None
+    failure_kind = None
 
     if client.label == "gemini":
         try:
@@ -293,18 +329,21 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
             expected = cause.domain if cause else "none" if health else "other"
             if proposed != expected:
                 stop = "Gemini and the verified evidence did not agree on a single explanation."
+                failure_kind = "diagnosis_disagreement"
         except ModelError as error:
             stop = str(error)
+            failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
 
     components = {item["id"]: item for item in lineage.get("components", []) if isinstance(item.get("id"), str)}
     affected = []
     descendants = set()
     events = []
     claims = []
+    publication_blocked = False
     if cause and not stop:
         descendants = _downstream(cause.component, lineage)
         claims = [_claim("cause-1", "cause", cause.statement, cause.evidence)]
-        impact, events, affected = _impact(cause, reads, alert, run, descendants)
+        impact, events, affected, publication_blocked = _impact(cause, reads, alert, run, descendants)
         claims.extend(impact)
         events.insert(0, (cause.time, cause.statement, cause.evidence[0]["call_id"]))
     if health and not stop:
@@ -315,6 +354,8 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         if dashboard and event_time(dashboard["quote"]) and alert_time:
             events = [(event_time(dashboard["quote"]), claims[0]["statement"], dashboard["call_id"])]
 
+    if not claims and (observed := _uncertain_publication(reads, alert, run)):
+        claims.append(observed)
     claims, verification = _verify(tools, claims, results)
     accepted = {claim["id"] for claim in claims}
     verified_sources = {
@@ -325,6 +366,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     if "run-outcome" not in accepted:
         affected = [name for name in affected if name not in {"sales_raw", "ingest_sales"}]
     if "dashboard-impact" not in accepted:
+        publication_blocked = False
         affected = [name for name in affected if name != "revenue_dashboard"]
     if not ({"dashboard-impact", "summary-impact"} & accepted):
         affected = [name for name in affected if name != "sales_summary"]
@@ -350,12 +392,15 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     if not diagnosed and not false_alarm:
         affected = []
         events = []
+    observed_incident = "publication-observation" in accepted or run.get("status") in {"failed", "skipped"}
     severity = "none" if false_alarm else "low"
-    if diagnosed or run.get("status") == "failed":
+    if diagnosed or observed_incident:
         severity = "medium"
-    if diagnosed and (breach or (
-        "revenue_dashboard" in affected and components.get("revenue_dashboard", {}).get("criticality") == "high"
-    )):
+    critical_publication = diagnosed and publication_blocked and any(
+        components.get(name, {}).get("criticality") in {"high", "critical"}
+        for name in affected
+    )
+    if not false_alarm and (breach or critical_publication):
         severity = "high"
     observed_impact = [claim["statement"] for claim in claims if claim["type"] == "impact"]
     unknowns = []
@@ -365,6 +410,8 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         unknowns.append("Impact on unverified downstream dependencies")
     if not false_alarm:
         unknowns.append("Financial impact and number of affected users")
+        if run.get("rows_out") == 0 and run.get("rows_in"):
+            unknowns.append("Source retention and recoverability of unwritten rows")
     if not observed_impact and not false_alarm:
         unknowns.append("Measured operational impact")
     missing = []
@@ -389,7 +436,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     grouped, links = group_alerts(alert, other_alerts, cause if diagnosed else None, affected, reads)
     diagnosis = {
         "incident_id": alert["alert_id"], "alert_group": grouped,
-        "is_real_incident": bool(diagnosed or candidates and not false_alarm or run.get("status") == "failed"),
+        "is_real_incident": not false_alarm and bool(diagnosed or candidates or observed_incident or breach),
         "status": status, "failure_domain": cause.domain if diagnosed else "none" if false_alarm else "other",
         "severity": severity,
         "severity_justification": {
@@ -416,4 +463,5 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     }
     if stop:
         trace["stop_reason"] = stop
+        trace["failure_kind"] = failure_kind
     return diagnosis, trace

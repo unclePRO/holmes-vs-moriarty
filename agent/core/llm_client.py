@@ -96,6 +96,10 @@ class ModelError(RuntimeError):
     """A provider or model response failure safe to report in the trace."""
 
 
+class ProviderError(ModelError):
+    """A hosted request failed before a usable model response was returned."""
+
+
 class GeminiClient:
     label = "gemini"
 
@@ -245,22 +249,22 @@ class GeminiClient:
         except self.api_error as error:
             self.usage_reported = False
             if error.code == 429:
-                raise ModelError("Gemini rate limit reached after retries. Try again later.") from None
+                raise ProviderError("Gemini rate limit reached after retries. Try again later.") from None
             if error.code == 400 and "api key not valid" in str(error.message or "").lower():
-                raise ModelError("Gemini rejected GEMINI_API_KEY as invalid. Update the key in your environment or .env.") from None
+                raise ProviderError("Gemini rejected GEMINI_API_KEY as invalid. Update the key in your environment or .env.") from None
             if error.code in (401, 403):
-                raise ModelError("Gemini rejected the credentials or model access.") from None
-            raise ModelError(f"Gemini request failed (HTTP {error.code}).") from None
+                raise ProviderError("Gemini rejected the credentials or model access.") from None
+            raise ProviderError(f"Gemini request failed (HTTP {error.code}).") from None
         except OSError:
             self.usage_reported = False
-            raise ModelError("Could not connect to Gemini. Check your connection and try again.") from None
+            raise ProviderError("Could not connect to Gemini. Check your connection and try again.") from None
         except Exception as error:
             # Different SDK versions use different HTTP transports.
             if type(error).__module__.split(".")[0] in {
                 "httpx", "httpx2", "httpcore", "httpcore2", "requests"
             }:
                 self.usage_reported = False
-                raise ModelError("Gemini connection failed or timed out.") from None
+                raise ProviderError("Gemini connection failed or timed out.") from None
             raise
 
         usage = response.usage_metadata
