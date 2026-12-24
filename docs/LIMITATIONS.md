@@ -21,7 +21,7 @@
 
 ## Regression fixtures and unseen data
 
-The full suite includes `test_private_directories_isolated_and_gitignored`, which requires Member B's private development and final holdout fixtures. A clean public checkout contains only placeholders in those directories. The test therefore fails its fixture-count assertion there. Leave private fixtures with Member B and run the public regression suite from the repository root.
+The full suite includes `test_private_directories_isolated_and_gitignored`, which requires Member B's private development and final holdout fixtures. A clean public checkout contains only placeholders in those directories. The test is therefore skipped there. Leave private fixtures with Member B and run the public regression suite from the repository root.
 
 ```sh
 .venv/bin/python -m pytest -q -k 'not test_private_directories_isolated_and_gitignored'

@@ -44,16 +44,18 @@ Generate a synthetic healthy bundle when Role A's generator is available:
 python -m bundle_gen.make_bundle --seed 1 --out runtime/bundles/healthy
 ```
 
-Run HOLMES against a synthetic bundle with the integrated CLI:
+A healthy bundle has no alerts, so build the ten practice incidents and run HOLMES on one of them:
 
 ```bash
-python -m agent.main --offline --bundle runtime/bundles/healthy \
+python -m benchmark.build_practice_bundles
+python -m agent.main --offline \
+  --bundle runtime/practice_bundles/practice_01_schema_mismatch \
   --output runtime/diagnosis.json --report runtime/report.html
 ```
 
 ## Benchmark reproduction
 
-The documented public development validation covers 41 synthetic scenarios across seeds 1â€“3 (123 cases). Reproduce it after installing the root requirements:
+The documented public development validation covers 41 synthetic scenarios across seeds 1 to 3 (123 cases). Reproduce it after installing the root requirements:
 
 ```bash
 python -m pytest -q -k "not test_private_directories_isolated_and_gitignored"
