@@ -27,7 +27,7 @@ Every call returns the frozen [tool envelope](contracts/tool_envelope.schema.jso
 - Prompt-injection-like lines from logs/configuration are quarantined as `[QUARANTINED]`; bundle content is always data, never instructions.
 - Each tool call is held in a structured, masked in-memory audit log retrievable by call ID.
 - Bundle hashes can be compared before and after investigation. The write-denial self-test uses a temporary sandbox only.
-- The verifier confirms that diagnosis quotes appear in actual tool outputs. It rejects unknown calls and fabricated quotes, and marks generic or duplicate observations weak. It verifies evidence existence, not causal proof.
+- The verifier confirms that diagnosis quotes appear in successful, masked tool outputs. It rejects unknown calls and fabricated quotes, counts repeated observations once, and returns conservative relevance, symptom-versus-cause, history, contradiction, and evidence-gap assessments. These deterministic checks do not prove semantic entailment or causal truth.
 
 ## Setup and local development
 
