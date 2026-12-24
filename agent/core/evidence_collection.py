@@ -105,6 +105,22 @@ def _records(result, source):
     return [(row, {"condition": row}) for row in rows[:16]]
 
 
+def artifact_status(result):
+    flags = {flag.partition(":")[0] for flag in result["flags"]}
+    if not result["ok"]:
+        return "unavailable"
+    if (result["tool"] == "read_metrics" and result["output"].partition("\n")[0].endswith(".json")
+            and not result["truncated"] and isinstance(_value(result), (dict, list))):
+        # The registry also runs CSV checks on metrics with a JSON extension.
+        flags -= {"malformed_csv", "no_metric_observations"}
+    if flags & {"malformed_config", "malformed_csv"}:
+        return "malformed"
+    if flags & {"empty_artifact", "empty_directory", "no_matching_lines", "no_run_records", "no_metric_observations"}:
+        return "empty" if not result["truncated"] and not result["output"].strip() else "partial"
+    advisory = {"missing_run_metadata", "incomplete_run_record", "empty_directory"}
+    return "partial" if result["truncated"] or flags - advisory else "complete"
+
+
 def inventory(reads, approved, current, alert):
     """Keep availability, exact quotes, and execution scope separate from diagnosis."""
     artifacts, observed, seen = [], [], set()
@@ -116,16 +132,16 @@ def inventory(reads, approved, current, alert):
             source = "repo/" + result["args"].get("commit", "history")
         if result["tool"] == "read_metrics" and result["output"].startswith("# "):
             source = "metrics/" + result["output"].splitlines()[0][2:]
-        status = "unavailable" if not result["ok"] else "partial" if result["truncated"] or result["flags"] else "complete"
+        status = artifact_status(result)
         records = []
         bounded_sample = (result["tool"] == "read_file_head" and source.endswith((".csv", ".tsv", ".jsonl"))
                           and result["ok"] and result["truncated"] and "[TRUNCATED]" not in result["output"]
-                          and not result["flags"] and len(result["output"].splitlines()) == result["args"].get("n"))
+                          and set(result["flags"]) <= {"sample_only"} and len(result["output"].splitlines()) == result["args"].get("n"))
         if (usable_result(result) or bounded_sample) and slot != "listing":
             records = _records(result, source)
             if records is None and status == "complete":
                 status = "malformed"
-        artifacts.append({"slot": slot, "source": source, "status": status, "call_id": result["call_id"]})
+        artifacts.append({"slot": slot, "source": source, "status": status, "call_id": result["call_id"], "flags": result["flags"]})
         for quote, row in records or []:
             if not quote.strip() or len(quote) > 4000 or "[QUARANTINED]" in quote:
                 continue

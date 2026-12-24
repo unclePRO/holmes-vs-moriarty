@@ -13,11 +13,16 @@ from agent.core.diagnostic_evidence import (
     event_time, freshness_target, json_fields, latest_run, lines, missing_publication, payload, positive_health,
     publication_for_run, recent_log, run_evidence, time_of, totals, totals_match, unexplained_errors,
 )
+from agent.core.diagnostic_inventory import reason_from_inventory
 from agent.core.evidence_collection import inventory, supplemental_reads
+from agent.core.gemini_evidence import build_packet, validate_review
+from agent.core.verifier_feedback import scoped_verifier_conflicts
 from agent.core.grounding import evaluate_cause, source_identity
 from agent.core.hypotheses import WEIGHTS
 from agent.core.layout import phase
 from agent.core.llm_client import ModelError, ProviderError
+from agent.core.mechanisms import assess_mechanisms
+from agent.core.operational_reasoning import inspect_operations
 from agent.core.observations import inspect_observations
 from agent.core.playbooks import guided_checks, practice_playbook
 from agent.core.practice_evidence import column_check, usable_result
@@ -376,20 +381,22 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     budget = tools.budget or Budget(used=1)  # Reading the alert was the first call.
     client.practice_budget = budget
     reads, supplemental, playbook, books = _collect(alert, tools, validate, budget)
+    reads.update(supplemental)  # The approved Phase 1 reads are available to every deterministic check.
     names = reads.layout
     results = list(reads.values())
     run = latest_run(reads, alert)
     observations = inspect_observations(reads, run, alert)
+    evidence_inventory = inventory(reads, tools.reads, run, alert)
+    reason_from_inventory(reads, evidence_inventory, run, alert, observations)
+    inspect_operations(evidence_inventory, run, observations, reads)
     candidates = [*observations.candidates, *error_candidates(reads, alert), *configuration_candidates(reads, alert), *data_candidates(reads, alert)]
-    # Several reports of the same mechanism do not become separate competing causes.
-    candidates = list({(item.domain, item.component): item for item in reversed(candidates)}.values())
     unexplained = unexplained_errors(reads, alert) if not candidates else []
-    if unexplained:  # No wording matched. Try the playbook clues that do not depend on wording.
+    if unexplained:
         candidates = clue_candidates(reads, alert, unexplained)
         unexplained = [] if candidates else unexplained
-    stop = None
+    candidates, mechanisms = assess_mechanisms(candidates, evidence_inventory, reads, alert, run)
+    observations.conflicting |= any(item["status"] == "conflicting" for item in mechanisms)
     failure_kind = None
-    hint = None
     hypotheses = _hypotheses(candidates, reads, run, _triage(alert, reads), alert)
     viable = [item for item in hypotheses if item["status"] != "ruled_out"]
     ordered = sorted(viable, key=lambda item: item["score"], reverse=True)
@@ -399,16 +406,6 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     cause = proposed_cause if gate.confirmed else None
     abnormal = [item for item in observations.records
                 if item["status"] in {"violated", "contradictory", "reported_failure"} and item["evidence"]]
-    suggested = bool(unexplained or not candidates and abnormal)
-    if client.label == "gemini" and suggested and budget.allow_model(client.tokens):
-        try:
-            context = {**alert, "observations": observations.records[:4]}
-            domain = client.propose_practice(context, [item[0][:320] for item in unexplained[:3]], sorted(FAILURE_CLASSES))
-            if domain in FAILURE_CLASSES:
-                hint = domain  # A model hypothesis is not evidence, even if its quote exists.
-        except ModelError as error:
-            stop = str(error)
-            failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
     health = positive_health(reads, alert, run) if not candidates and not abnormal and not observations.conflicting else []
     lineage = payload(reads.get("lineage")) or {}
     current_refresh = (
@@ -418,20 +415,40 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     sla, sla_ids, breach = _sla(reads, lineage, run, bool(health) or current_refresh, alert)
     if breach:
         health = []
+    verifier_screen = []
+    if candidates:
+        proposals = [_claim(f"candidate-{index}", "cause", item.statement, item.evidence)
+                     for index, item in enumerate(candidates)]
+        verifier_screen = tools.verify_claims(proposals, results).get("results", [])
+    scoped_conflicts = scoped_verifier_conflicts(verifier_screen, evidence_inventory, run)
+    if scoped_conflicts:
+        cause = None
+        observations.conflicting = True
 
-    if client.label == "gemini" and not stop and not suggested and (cause or health) and budget.allow_model(client.tokens) and not (
-        cause and (cause in observations.candidates or len({item["call_id"] for item in cause.evidence}) >= 3)
-        and not getattr(client, "force_practice_review", False)
-    ):
-        try:
-            proposed = client.review_practice(alert, playbook["class"], candidates, health)
-            expected = cause.domain if cause else "none" if health else "other"
-            if proposed is not None and proposed != expected:
-                stop = "Gemini and the verified evidence did not agree on a single explanation."
-                failure_kind = "diagnosis_disagreement"
-        except ModelError as error:
-            stop = str(error)
-            failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
+    model_review = None
+    if client.label == "gemini":
+        reason = ("grounded_diagnosis" if cause else "verified_health" if health else
+                  "competing_mechanisms" if len(candidates) > 1 or observations.conflicting else "insufficient_evidence")
+        model_review = {"reason": reason, "attempts": [], "changed_diagnosis": False}
+        if (not cause and not health and (candidates or abnormal or unexplained or run)
+                or getattr(client, "force_practice_review", False)):
+            packet = build_packet(alert, reads, run, evidence_inventory, mechanisms, observations.records,
+                                  lineage, FAILURE_CLASSES)
+            packet["verifier_feedback"] = [
+                {"id": item["id"], "issues": item["issues"],
+                 "gaps": item.get("assessment", {}).get("additional_evidence_categories", [])}
+                for item in verifier_screen[:5]
+            ]
+            if packet["excerpts"]:
+                try:
+                    review = client.advise_practice(packet, model_review["attempts"])
+                    if review is not None:
+                        # Revalidate at the boundary, including test doubles.
+                        model_review["hypotheses"] = validate_review({"hypotheses": review}, packet)
+                        model_review["supplied_evidence"] = packet["excerpts"]
+                except (ModelError, ValueError) as error:
+                    failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
+                    model_review["error"] = failure_kind
 
     components = {
         item["id"]: item for item in lineage.get("components") or []
@@ -442,13 +459,13 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     events = []
     claims = []
     publication_blocked = False
-    if cause and not stop:
+    if cause:
         descendants = _downstream(cause.component, lineage)
         claims = [_claim("cause-1", "cause", cause.statement, cause.evidence)]
         impact, events, affected, publication_blocked = _impact(cause, reads, alert, run, descendants)
         claims.extend(impact)
         events.insert(0, (cause.time, cause.statement, cause.evidence[0]["call_id"]))
-    if health and not stop:
+    if health:
         claims = [_claim("health-1", "other",
                          "The current run succeeded, the summary reconciled, and the dashboard refreshed before the alert.", health)]
         alert_time = time_of(alert["time"])
@@ -525,10 +542,17 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         unknowns.append("Measured operational impact")
     missing = []
     if status == "inconclusive":
+        if scoped_conflicts:
+            missing.append("Verify the opposing outcomes recorded for the same component and execution.")
         if observations.conflicting:
             missing.append("Current observations for the same check disagree. Reconcile the conflicting readings.")
-        missing.append(stop or ("Competing explanations require distinguishing evidence." if len(candidates) > 1 or tied and candidates else
-                                 "Current-run evidence does not establish a cause or confirm the alert was false."))
+        missing.append("Competing explanations require distinguishing evidence." if len(candidates) > 1 or tied and candidates else
+                                 "Current-run evidence does not establish a cause or confirm the alert was false.")
+        if verifier_screen:
+            categories = sorted({category for item in verifier_screen
+                                 for category in item.get("assessment", {}).get("additional_evidence_categories", [])})
+            if categories:
+                missing.append("Verifier evidence to review: " + ", ".join(categories) + ".")
         if proposed_cause and not gate.confirmed:
             missing.append(gate.reason)
         if not run:
@@ -572,27 +596,47 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
                    "potential": sorted(descendants - set(affected)) if diagnosed else []},
         "timeline": confirmed_events,
         "hypotheses": hypotheses, "claims": claims, "missing_evidence": missing, "confidence": score, "verifier": verification,
-        "budget": {"seconds": round(monotonic() - started, 3), "tokens": client.tokens, "tool_calls": len(results) + len(supplemental) + 1},
+        "budget": {"seconds": round(monotonic() - started, 3), "tokens": client.tokens, "tool_calls": len(results) + 1},
     }
     validate("diagnosis", diagnosis)
     trace = {
-        "mode": client.label, "alert_id": alert["alert_id"], "alert_read": alert_read, "tool_calls": [*results, *supplemental.values()],
+        "mode": client.label, "alert_id": alert["alert_id"], "alert_read": alert_read, "tool_calls": results,
         "playbooks": books, "budget": diagnosis["budget"], "usage_reported": client.usage_reported,
         "alert_links": links,
         "ungrouped_alert_ids": [item["alert_id"] for item in other_alerts if item["alert_id"] not in grouped],
     }
-    trace["evidence_inventory"] = inventory({**reads, **supplemental}, tools.reads, run, alert)
+    trace["evidence_inventory"] = evidence_inventory
+    trace["verifier_review"] = {"candidates": verifier_screen, "scoped_contradictions": scoped_conflicts}
+    trace["reasoning"] = {
+        "outcome": {"false_alarm": "healthy", "diagnosed": "diagnosed"}.get(status, "inconclusive"),
+        "symptoms": [item for item in observations.records if item["status"] in {"violated", "reported_failure"}],
+        "mechanisms": mechanisms,
+        "contradictions": [item for item in observations.records if item["status"] == "contradictory"],
+        "missing": missing,
+        "alternatives": [
+            {**item, "missing": (["Direct, independently corroborated evidence of this mechanism."]
+                                 if item["status"] == "unresolved" and not item["support_weight"] else [])}
+            for item in hypotheses
+        ],
+        "abstention": ({
+            "competing": len(candidates) > 1 or observations.conflicting,
+            "grounding": gate.reason,
+            "available_but_unread": [item["source"] for item in evidence_inventory["artifacts"]
+                                     if item["status"] == "not_read"],
+            "unavailable": [item["source"] for item in evidence_inventory["artifacts"]
+                            if item["status"] in {"absent", "partial", "unavailable", "malformed"}],
+        } if status == "inconclusive" else None),
+    }
     trace["observations"] = observations.records
     trace["grounding"] = {
         "confirmed": diagnosed, "admissible": gate.confirmed, "reason": gate.reason, "outcome_call_ids": list(gate.corroboration),
     }
-    if hint:
-        trace["model_hypothesis"] = hint
+    if model_review is not None:
+        trace["gemini_review"] = model_review
     trace["hosted_requests"] = budget.model_calls
     trace["limits"] = {"tool_calls": budget.max_calls, "seconds": budget.max_seconds,
                        "tokens": budget.max_tokens, "stopped": budget.stopped}
-    trace["security_flags"] = [flag for result in (alert_read, *results, *supplemental.values()) for flag in result["flags"]]
-    if stop:
-        trace["stop_reason"] = stop
+    trace["security_flags"] = [flag for result in (alert_read, *results) for flag in result["flags"]]
+    if failure_kind:
         trace["failure_kind"] = failure_kind
     return diagnosis, trace
