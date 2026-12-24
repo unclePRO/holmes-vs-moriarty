@@ -1,22 +1,22 @@
-# HOLMES × MORIARTY design document
+# HOLMES × MORIARTY — Level 1 design
 
-HOLMES investigates incident bundles as evidence, never as executable instructions. MORIARTY creates seeded synthetic faults in copies of healthy bundles, allowing the team to test that HOLMES reasons from evidence rather than memorized cases.
+HOLMES investigates evidence from a synthetic data-platform incident, compares explanations and produces a diagnosis with exact citations. MORIARTY creates seeded faults in copies of a healthy bundle and scores the diagnosis in a separate evaluator.
 
-## Workflow and boundaries
+## Architecture and trust boundary
 
-Role A produces a bundle; Role B faults a copy and evaluates it; Role C forms and tests hypotheses; Role D supplies the security boundary. The Bundle Adapter is the only component that knows the physical bundle layout. It exposes twelve allowlisted reads: logs, file heads, listings, configuration, metrics, runs, a SQLite snapshot query, schema, git history/show, lineage, and past incidents. There is no write tool or arbitrary shell interface.
+```text
+A: healthy bundle + playbooks                         A: HTML report
+          ↓                                                 ↑
+B: faulted copy → D: adapter, masked tools → C: investigation → schema-valid JSON
+          ↓                     ↓                            ↓
+B: evaluator-only labels     Tool audit                 Trace and usage
+```
 
-Each response has the frozen tool envelope (`call_id`, tool, args, status, masked output, truncation and flags). The registry records a masked audit record and imposes output, row, and query limits. Paths reject traversal and resolved symlink escapes. Git invokes only fixed `log` and `show` arguments. SQL is a single read query against in-memory CSV snapshots, never a live database.
+The diagnosing agent receives the path to one synthetic bundle. It reads alerts, logs, runs, schema, metrics, lineage and other approved artifacts through Role D’s registry. C restricts tool arguments to bounded reads. A SQLite query compares the current summary with the raw table inside an in-memory snapshot. Git inspection is limited to recently observed commit IDs. The agent writes its diagnosis, trace and report outside the bundle. B compares the healthy and faulted bundle manifests before and after execution.
 
-## Safety and evidence
+D masks likely secrets and personal data, quarantines instruction-like lines, and records tool results with call IDs. HOLMES treats tool text as data. The verifier checks that quoted evidence occurs in the corresponding masked response. The renderer escapes untrusted text. These checks establish quote authenticity and safe presentation for the tested fixtures. Causal relevance still depends on the investigation.
 
-Before tool evidence leaves the boundary, Role D redacts common emails, phone numbers, connection strings, passwords and token-like values. A line-oriented tripwire quarantines text resembling attempts to override instructions or expose hidden prompts, preserving other diagnostic lines and attaching a flag. These are layered defences: all bundle text is still data, and external model permission remains pending.
-
-Bundle hashing before and after an investigation detects unexpected change. The write-denial check uses only a disposable temporary directory. Claim verification then confirms that each diagnosis quote exists in an actual masked tool result, rejects missing call IDs and fabricated quotes, and marks generic or duplicate observations weak. It reports evidence existence rather than overstating causal proof.
-
-## Evaluation and limitations
-
-Role D tests cover bundle isolation, read-only SQL, masking, tripwire quarantine, audit retrieval, integrity, and verifier failure paths using temporary synthetic data. Full benchmark counts and model metrics are recorded only after actual runs; no results are invented. See `LIMITATIONS.md` for constraints.
+The adapter confines paths to the authorized bundle and rejects traversal and symlink escapes. Role D’s registry applies output, row and query limits. The in-memory audit records masked results using the shared tool envelope. The write-denial self-test uses a disposable fixture.
 
 ## Bundles, playbooks, and reporting
 
@@ -25,3 +25,59 @@ Role A provides the evidence HOLMES reads and the report a human reads: seeded i
 Practice bundles include run history, metrics, deployed and repository configuration, Git and change history, a dependency map with criticality and SLA metadata, and synthetic past incidents. The dependency map supports blast-radius analysis: downstream components are possible impacts, while the report labels only evidence-backed components as affected. Missing SLA, criticality, or business-impact metadata is reported as unknown.
 
 Nine failure-class playbooks (`data_pipeline`, `schema_contract`, `sql_transform`, `gcp_service`, `auth_connectivity`, `infra_config`, `api_dependency`, `data_quality`, and `app_code`) define concrete checks and rule-out criteria; `generic.yaml` is the fallback. The HTML report renders the diagnosis, causal chain, hypotheses, evidence, timeline, confidence, verifier output, efficiency, limitations, and explicit false-alarm or inconclusive outcomes. It HTML-escapes all investigated text.
+
+## Investigation workflow
+
+1. Read and validate the alerts. Select the first pipeline-relevant alert. Group a second alert only when a documented downstream effect, lineage and event timing connect it to the same incident. Keep unmatched alert IDs in the trace.
+2. Read the current run and operational logs. Start from the generic playbook when the signal is ambiguous, then select the applicable domain playbook. Use its check order and approved read capabilities to guide follow-up.
+3. Test proposed mechanisms against independent artifacts when available. For example, a missing-column diagnosis requires a validator error, the expected schema and the actual input header. A transform diagnosis can compare an operative SQL diff with a recomputed aggregate. A formatting-only commit cannot establish a numeric discrepancy by itself.
+4. Compare hypotheses, verify quotes and identify the first affected lineage component. Record observed propagation and keep other reachable components as possible impact. Use recorded SLA targets and measured freshness or age where available. Report unknowns for unmeasured impact and SLA compliance.
+5. In offline mode, select from verified local candidates. In Gemini mode for practice bundles, the model reviews evidence-backed candidates and can withhold agreement. A response cannot add a cause absent from the local evidence. The hand-authored mock demo also exercises Gemini’s tool-calling loop in isolation.
+6. Validate the final JSON against the shared contract and render A’s HTML report. A false alarm requires current positive health that addresses the alert. An inconclusive result identifies the missing or conflicting evidence and contains no unverified cause claim.
+
+## Scoring and reproducibility
+
+Individual hypothesis scores use `(1 + support) / (2 + support + contradiction)`, with weights 2 for direct and 1 for indirect observations. Evidence is grouped by underlying fact. Repeated statements do not increase its weight. Overall confidence uses independent sources, ruled-out alternatives, consistency of the observed timeline, and direct evidence, with penalties for contradiction and dropped claims. Competing explanations within 0.10 and insufficient support produce an inconclusive result.
+
+The public comparison uses Member B’s 36 catalog cases from `fde84c2` with seeds 1–3. Evaluate the Goal 6 baseline and Goal 7 with the same evaluator. For a case designed to lack evidence, the evaluator checks the inconclusive status, matching domain, an actionable evidence gap and absence of a cause claim. It does not require a guessed cause keyword. Other root-cause cases retain B’s existing domain, keyword and symptom-echo checks. Evidence authenticity, component, severity, false alarm, grouping, runtime, tokens and tool calls are reported separately.
+
+The benchmark runner supplies the agent only the faulted bundle and output path. The evaluator retains expected results separately. Public development runs exclude hidden development cases. Freeze the reviewed implementation under the `holmes-level1-goal7` tag before handing it to B for a first unseen run. The unseen run is separate from development and is not used for tuning.
+
+## Public validation
+
+| Metric | Goal 6 rerun | Goal 7 |
+|---|---:|---:|
+| Root-cause evaluator, including abstentions | 39/108 | 108/108 |
+| Failure domain | 39/108 | 108/108 |
+| First affected component | 39/108 | 108/108 |
+| Severity | 36/108 | 72/108 |
+| False alarms | 3/6 | 6/6 |
+| Grouping | 0/6 | 6/6 |
+| Evidence authenticity | 102/102 available | 108/108 |
+| Schema validity | 102/108 | 108/108 |
+| Bundle integrity | 108/108 | 108/108 |
+
+The pre-freeze offline run averaged 0.098 seconds per case (1,023 tool calls, zero model tokens). The comparable baseline averaged 0.088 seconds (864 reported calls, with six diagnoses unavailable). The public suite passed 137 tests, with one test requiring private fixtures deselected. The live hand-authored Gemini demo used 1,918 reported tokens, three mock tool calls and 6.145 seconds. Real-tool Gemini review was exercised with a simulated provider response. The hosted benchmark run was not executed because organizer permission was unconfirmed. No unseen evaluation has been run.
+
+## Run the Level 1 demo
+
+Use Python 3.14 and install the shared requirements in a project virtual environment.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m benchmark.build_practice_bundles
+TRACE_DIR=runtime/level1-demo/traces .venv/bin/python -m agent.main --offline \
+  --bundle runtime/practice_bundles/practice_06_grouped_alerts \
+  --output runtime/level1-demo/diagnosis.json --report runtime/level1-demo/report.html
+
+HOLMES_MODE=offline TRACE_DIR=traces .venv/bin/python -m benchmark.run_benchmark \
+  --split development --mode agent --no-hidden-dev --seeds 3
+.venv/bin/python -m pytest -q -k 'not test_private_directories_isolated_and_gitignored'
+```
+
+For the hand-authored mock Gemini demo, configure `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` and `LLM_MODEL` in the local environment or an ignored `.env` file. Run `.venv/bin/python -m agent.main --gemini --bundle agent/core/demo_bundle --report runtime/level1-demo/mock-gemini.html`. Organizer permission for hosted processing of competition-provided data has not been confirmed. The Level 1 demo uses synthetic bundles. Obtain written approval before any hosted processing of competition-provided data.
+
+## Limits
+
+The approved reads and classifications are tuned to the synthetic sales layout. Bounded history may omit older changes. Masked timestamps and missing lineage can prevent reliable correlation, SLA assessment or component attribution. Grouping is conservative and the CLI produces one incident diagnosis per run. Exact quote checks do not establish semantic entailment. Conservative severity can differ from evaluation labels where operational impact is incompletely observed. Benchmarked development performance does not establish unseen performance.

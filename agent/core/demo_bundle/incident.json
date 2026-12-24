@@ -1,0 +1,8 @@
+[
+  {
+    "alert_id": "demo-schema-001",
+    "time": "2026-12-23T06:04:00+05:30",
+    "source": "scheduler",
+    "signal": "The daily sales ingest stopped during validation of the sales_raw input."
+  }
+]

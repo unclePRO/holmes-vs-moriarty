@@ -17,21 +17,23 @@ from agent.verifier import verify_claims
 
 @pytest.fixture()
 def bundle(tmp_path):
+    bundle_root = tmp_path / "bundle"
+    bundle_root.mkdir()
     for folder in ("logs", "config", "metrics", "runs", "tables", "repo", "past_incidents"):
-        (tmp_path / folder).mkdir()
-    (tmp_path / "logs" / "pipeline.log").write_text("INFO normal\nERROR Column amount missing\n")
-    (tmp_path / "config" / "connections.env").write_text(
+        (bundle_root / folder).mkdir()
+    (bundle_root / "logs" / "pipeline.log").write_text("INFO normal\nERROR Column amount missing\n")
+    (bundle_root / "config" / "connections.env").write_text(
         "DB_PASSWORD=secret-value\n"
         "SLACK_WEBHOOK_URL=https://hooks.slack.com/services/T000/B000/secret\n"
         "owner=person@example.com\n"
     )
-    (tmp_path / "metrics" / "run_metrics.csv").write_text("run_id,rows_out\nr1,0\n")
-    (tmp_path / "runs" / "pipeline_runs.json").write_text('[{"run_id":"r1","status":"failed"}]')
-    (tmp_path / "tables" / "sales.csv").write_text("id,amount\n1,5\n2,10\n")
-    (tmp_path / "tables" / "schema.json").write_text(json.dumps({"tables": {"sales": {"columns": [{"name": "id"}]}}}))
-    (tmp_path / "lineage.json").write_text(json.dumps({"components": [{"id": "sales"}], "edges": []}))
-    (tmp_path / "past_incidents" / "one.json").write_text(json.dumps({"root_cause": "column amount missing"}))
-    return tmp_path
+    (bundle_root / "metrics" / "run_metrics.csv").write_text("run_id,rows_out\nr1,0\n")
+    (bundle_root / "runs" / "pipeline_runs.json").write_text('[{"run_id":"r1","status":"failed"}]')
+    (bundle_root / "tables" / "sales.csv").write_text("id,amount\n1,5\n2,10\n")
+    (bundle_root / "tables" / "schema.json").write_text(json.dumps({"tables": {"sales": {"columns": [{"name": "id"}]}}}))
+    (bundle_root / "lineage.json").write_text(json.dumps({"components": [{"id": "sales"}], "edges": []}))
+    (bundle_root / "past_incidents" / "one.json").write_text(json.dumps({"root_cause": "column amount missing"}))
+    return bundle_root
 
 
 def test_adapter_rejects_traversal(bundle):
