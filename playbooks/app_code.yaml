@@ -23,3 +23,15 @@ typical_hypotheses:
       - "git_show: read the code that computes the wrong value"
     rules_out_if: "recomputed results match what the job produced"
 first_evidence_to_gather: [read_logs, git_log, git_show, read_file_head, read_runs]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: the deployed code cannot be parsed
+    pattern: '\b(?:SyntaxError|IndentationError):'
+    component: step
+    priority: 28
+  - meaning: the pipeline code raised an unhandled exception
+    pattern: '\b(?:KeyError|ZeroDivisionError|AttributeError|TypeError|ImportError|ModuleNotFoundError|IndexError|NameError|UnboundLocalError|RecursionError|AssertionError|NotImplementedError|RuntimeError)\b:'
+    steps: [validate, enrich, summarize, load]
+    component: step
+    priority: 60

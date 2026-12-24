@@ -23,3 +23,26 @@ typical_hypotheses:
       - "read_metrics: duration or memory rising towards a configured limit"
     rules_out_if: "no limit or kill message appears and metrics stay far below the limits"
 first_evidence_to_gather: [read_config, git_log, git_show, read_runs, read_logs]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: the worker ran out of a local resource
+    pattern: 'no space left|(?:volume|disk) (?:is )?full|disk quota exceeded|\bENOSPC\b|OOM ?killed|out of memory|\bMemoryError\b|cannot allocate memory|exit code 137|too many open files|\b(?:pod|container) evicted'
+    component: step
+    priority: 11
+  - meaning: a required environment value is missing
+    pattern: 'KeyError:\s*[''"][A-Z][A-Z0-9_]*(?:KEY|TOKEN|PASSWORD|SECRET|URL|HOST)[''"]'
+    component: auto
+    priority: 15
+  - meaning: a required environment value is missing
+    pattern: 'environment variable.*(?:not set|missing|required|undefined|unset)|(?:missing|unset|undefined) (?:required )?(?:environment variable|env var)'
+    component: step
+    priority: 16
+  - meaning: the deployed configuration is invalid
+    pattern: 'expected string .+got bool|missing in .+config section|batch_size\s*[:=]\s*0|\byaml\.\w+|could not parse .*config|invalid (?:config|configuration|setting)\b|unknown (?:config )?(?:option|setting)\b'
+    component: step
+    priority: 20
+  - meaning: a configured value does not match what the pipeline needs
+    pattern: 'configured.+does not match|batch[_ ]size.+(?:invalid|positive|(?:[=:]|is)\s*0)|misconfigur'
+    component: step
+    priority: 35

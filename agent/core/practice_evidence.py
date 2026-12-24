@@ -16,20 +16,18 @@ _MISSING_COLUMN = re.compile(r" ERROR validate Column '([^']+)' not found in sou
 
 
 def usable_result(result: dict) -> bool:
-    if not result["ok"] or result["flags"]:
+    """Flagged lines are already removed by Member D's tripwire, so the rest stays usable."""
+    if not result["ok"]:
         return False
     if not result["truncated"]:
         return True
-    # These tools deliberately return bounded recent records or one CSV header.
-    return (
-        "[TRUNCATED]" not in result["output"] and (
-            result["tool"] == "read_file_head" and result["args"] == INPUT_HEADER
-            and len(result["output"].splitlines()) == 1
-            or result["tool"] == "read_logs" and result["args"] in (
-                {"file": "logs/pipeline.log", "n": 20}, {"file": "logs/dashboard.log", "n": 1}
-            )
-            or result["tool"] == "read_runs" and result["args"] == {"n": 3}
-        )
+    # These tools deliberately return bounded recent records or one input header.
+    args = result["args"]
+    return "[TRUNCATED]" not in result["output"] and (
+        result["tool"] == "read_file_head" and args.get("n") == 1 and str(args.get("path", "")).startswith("data/")
+        and len(result["output"].splitlines()) == 1
+        or result["tool"] == "read_logs" and not args.get("grep")
+        or result["tool"] == "read_runs"
     )
 
 
@@ -56,12 +54,17 @@ class ColumnCheck:
 
 
 def column_check(results: list[dict]) -> ColumnCheck | None:
-    schema = _latest(results, "check_schema")
-    header = _latest(results, "read_file_head")
+    """Compare the table contract with the header of the file that was delivered."""
+    def last(tool, wanted=lambda args: True):
+        return next((item for item in reversed(results)
+                     if item["tool"] == tool and wanted(item["args"]) and usable_result(item)), None)
+
+    schema = last("check_schema")
+    header = last("read_file_head", lambda args: args.get("n") == 1)
     if not schema or not header:
         return None
     data = _decoded(schema)
-    table = data.get("sales_raw") if isinstance(data, dict) else None
+    table = next(iter(data.values()), None) if isinstance(data, dict) and len(data) == 1 else None
     columns = table.get("columns") if isinstance(table, dict) else None
     if not isinstance(columns, list) or not columns or not all(
         isinstance(column, dict) and isinstance(column.get("name"), str) for column in columns

@@ -1,24 +1,34 @@
-"""Collect and adjudicate verifiable observations from a synthetic incident bundle."""
+"""Collect and adjudicate verifiable observations from an incident bundle."""
 import csv
 import json
 import re
 from time import monotonic
 
 from agent.core.alert_grouping import group_alerts
+from agent.core.budget import Budget
 from agent.core.confidence import confidence
 from agent.core.diagnostic_evidence import (
-    active_pipeline, citation, classify_error, configuration_candidates, data_candidates, error_candidates, event_time, json_fields,
-    latest_run, lines, missing_publication, payload, positive_health, publication_for_run, recent_log, run_evidence, time_of, totals, totals_match,
+    Cause, Reads, active_pipeline, citation, classify_row, configuration_candidates, data_candidates, entry, error_candidates,
+    event_time, freshness_target, json_fields, latest_run, lines, missing_publication, payload, positive_health,
+    publication_for_run, recent_log, run_evidence, time_of, totals, totals_match, unexplained_errors,
 )
+from agent.core.hypotheses import WEIGHTS
+from agent.core.layout import phase
 from agent.core.llm_client import ModelError, ProviderError
 from agent.core.playbooks import guided_checks, practice_playbook
 from agent.core.practice_evidence import column_check, usable_result
-from agent.core.quality_tools import QUALITY_READS
+
+
+FAILURE_CLASSES = {
+    "data_pipeline", "schema_contract", "sql_transform", "gcp_service", "auth_connectivity",
+    "infra_config", "api_dependency", "data_quality", "app_code",
+}
+
 
 def _triage(alert, reads):
     for row in active_pipeline(reads, alert):
-        error = re.match(r"\S+ (?:ERROR|WARN) (\w+) (.+)", row)
-        found = classify_error(*error.groups()) if error else None
+        parsed = entry(row)
+        found = classify_row(reads, *parsed[1:]) if parsed and parsed[0] in {"ERROR", "WARN"} else None
         if found:
             return found[0]
         if " WARN load " in row and re.search(r"duplicate|null", row, re.I):
@@ -32,91 +42,111 @@ def _triage(alert, reads):
     return initial if initial != "generic" else "other"
 
 
-def _collect(alert, tools, validate):
-    reads = {}
+def _collect(alert, tools, validate, budget):
+    reads = Reads(tools.discover())
+    reads.layout = tools.layout
+    for result in reads.values():
+        validate("tool_envelope", result)
+        budget.calls += 1
     playbooks = [practice_playbook(alert, [])["class"]]
 
-    def collect(slot):
-        if slot not in reads:
-            reads[slot] = tools.call(*QUALITY_READS[slot])
+    def collect(slot, request=None):
+        request = request or tools.reads.get(slot)
+        if slot not in reads and request and budget.allow_call():
+            reads[slot] = tools.call(*request)
             validate("tool_envelope", reads[slot])
+        return reads.get(slot)
 
-    for slot in ("runs", "pipeline"):
+    for slot in ("runs", "pipeline", "dashboard"):
         collect(slot)
     domain = _triage(alert, reads)
-    playbook, preferred = guided_checks(domain)
+    if domain in {"schema_contract", "app_code"} or unexplained_errors(reads, alert):
+        for slot in ("schema", "header"):  # Compare the delivered file with its contract before trusting the wording.
+            collect(slot)
+        domain = _triage(alert, reads)
+    playbook, preferred = guided_checks(domain, tools.reads)
     if playbook["class"] != playbooks[-1]:
         playbooks.append(playbook["class"])
-    for slot in preferred:
-        collect(slot)
-    for slot in ("dashboard", "lineage", "metrics"):
-        collect(slot)
-
-    if domain in {"schema_contract", "app_code"}:
-        for slot in ("schema", "header"):
-            collect(slot)
-    if domain == "infra_config":
-        collect("config")
-    if domain == "data_quality":
-        collect("quality")
     current = latest_run(reads, alert)
-    if current.get("status") == "success":
-        for slot in ("totals", "quality"):
+    healthy_run = current.get("status") == "success"
+    if healthy_run:
+        for slot in ("tables", "totals", "quality"):
             collect(slot)
         dashboard = recent_log(reads, "dashboard", alert)
         if current.get("rows_out") == 0 or dashboard and missing_publication(dashboard[-1], current):
             collect("config")
-    if domain in {"sql_transform", "app_code"} or current.get("status") == "success":
+        if re.search(r"\bzero.amount\b", alert["signal"], re.I):
+            for slot in [name for name in tools.reads if name.startswith("ticket-")]:
+                collect(slot)
+    if domain == "infra_config":
+        collect("config")
+    mismatch = bool(totals(reads) and not totals_match(totals(reads)))
+    if domain in {"sql_transform", "app_code"} or mismatch:
         collect("revision")
         cutoff = time_of(current.get("started_at")) or time_of(alert["time"])
         revisions = []
-        for row in lines(reads["revision"]):
+        for row in lines(reads.get("revision")):
             match = re.match(r"^([0-9a-f]{40}) (\S+)", row)
             if match and cutoff and (committed := time_of(match[2])) and committed <= cutoff:
                 revisions.append(match[1])
-        # Look past cosmetic edits when the stored summary disagrees with the source aggregate.
-        inspect_history = domain == "sql_transform" or bool(totals(reads) and not totals_match(totals(reads)))
-        for index, revision in enumerate(revisions[:4] if inspect_history else revisions[:1]):
-            slot = f"diff-{index}"
-            reads[slot] = tools.call("git_show", {"commit": revision})
-            validate("tool_envelope", reads[slot])
-    if current.get("status") == "success" and re.search(r"\bzero.amount\b", alert["signal"], re.I):
-        collect("tickets")
-        for index, path in enumerate(re.findall(r"(?m)^tickets/[A-Za-z0-9_-]+\.txt$", reads["tickets"]["output"])[:3]):
-            slot = f"ticket-{index}"
-            reads[slot] = tools.call("read_file_head", {"path": path, "n": 30})
-            validate("tool_envelope", reads[slot])
+        # Walk back through recent commits and stop at the first one that explains the evidence.
+        for index, revision in enumerate(revisions[:4]):
+            collect(f"diff-{index}", ("git_show", {"commit": revision}))
+            if any(item.domain in {"sql_transform", "app_code"} and item.strength == "direct_support"
+                   for item in (*error_candidates(reads, alert), *data_candidates(reads, alert))):
+                break
+    if healthy_run:
+        collect("metrics")
+    for slot in preferred:  # Remaining checks the playbook asks for, while the budget allows.
+        if len(reads) + 1 < budget.max_calls - 1:
+            collect(slot)
     return reads, playbook, playbooks
 
 
-def _hypotheses(candidates, reads, run, focus):
-    tested = dict.fromkeys([*(cause.domain for cause in candidates), focus, "schema_contract", "data_pipeline", "infra_config"])
+def _step_facts(reads, alert, run):
+    """Steps that visibly worked in this run, and the explanation each one rules out."""
     check = column_check(list(reads.values()))
+    if check and not check.missing:
+        yield "schema_contract", "Every expected column appears in the source header.", [
+            check.schema["call_id"], check.header["call_id"]]
+    if run.get("status") == "success" and run.get("rows_out", 0) > 0:
+        yield "data_pipeline", "The current pipeline run completed and loaded rows.", [reads["runs"]["call_id"]]
+    passed = [parsed for row in active_pipeline(reads, alert) if (parsed := entry(row)) and parsed[0] == "INFO"]
+    for domain, step, pattern, fact in (
+        ("data_pipeline", "extract", r"\bread [1-9]\d* rows", "The source delivery arrived and its rows were read."),
+        ("schema_contract", "validate", r"header check ok", "The run's own header check passed."),
+        ("api_dependency", "enrich", r"\bstatus=200\b", "The external API answered successfully in this run."),
+        ("auth_connectivity", "load", r"\bconnected to\b", "The database accepted the connection in this run."),
+    ):
+        if any(phase(name) == step and re.search(pattern, message, re.I) for _, name, message in passed):
+            yield domain, fact, [reads["pipeline"]["call_id"]]
+
+
+def _hypotheses(candidates, reads, run, focus, alert):
+    facts = {}
+    for domain, fact, calls in _step_facts(reads, alert, run):
+        facts.setdefault(domain, (fact, calls))
+    explained = {cause.domain for cause in candidates}
+    tested = dict.fromkeys([*explained, focus, *facts, "schema_contract", "data_pipeline", "infra_config"])
     hypotheses = []
     for domain in tested:
         cause = next((item for item in candidates if item.domain == domain), None)
         observations = []
         if cause:
             observations.append({
-                "classification": "direct_support", "observation": cause.statement,
+                "classification": cause.strength, "observation": cause.statement,
                 "call_ids": sorted({item["call_id"] for item in cause.evidence}),
             })
-        if domain == "schema_contract" and check and not check.missing:
+        elif domain in facts:
             observations.append({
-                "classification": "direct_contradiction", "observation": "Every expected column appears in the source header.",
-                "call_ids": [check.schema["call_id"], check.header["call_id"]],
+                "classification": "direct_contradiction", "observation": facts[domain][0], "call_ids": facts[domain][1],
             })
-        if domain == "data_pipeline" and run.get("status") == "success" and run.get("rows_out", 0) > 0:
-            observations.append({
-                "classification": "direct_contradiction", "observation": "The current pipeline run completed and loaded rows.",
-                "call_ids": [reads["runs"]["call_id"]],
-            })
-        support = 2 * sum(item["classification"] == "direct_support" for item in observations)
-        contradict = 2 * sum(item["classification"] == "direct_contradiction" for item in observations)
+        support = sum(WEIGHTS[item["classification"]][0] for item in observations)
+        contradict = sum(WEIGHTS[item["classification"]][1] for item in observations)
         hypotheses.append({
             "name": domain,
             "status": "survived" if support and not contradict else "ruled_out" if contradict and not support else "unresolved",
-            "test": "Compare the playbook's failure mechanism with current-run observations.",
+            "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
             "call_ids": sorted({call for item in observations for call in item["call_ids"]}),
             "support_weight": support,
             "contradiction_weight": contradict,
@@ -178,6 +208,7 @@ def _uncertain_publication(reads, alert, run):
 
 
 def _impact(cause, reads, alert, run, descendants):
+    names = reads.layout
     claims = []
     events = []
     affected = []
@@ -203,16 +234,16 @@ def _impact(cause, reads, alert, run, descendants):
                 finish = event_time(terminal)
                 run_refs.append(citation(reads["pipeline"], terminal, "The terminal log records when the run failed."))
         claims.append(_claim("run-outcome", "impact", statement + ".", run_refs))
-        if "ingest_sales" in descendants:
-            affected.append("ingest_sales")
-        if dose == 0 and "sales_raw" in descendants:
-            affected.append("sales_raw")
+        if names.step in descendants:
+            affected.append(names.step)
+        if dose == 0 and names.raw in descendants:
+            affected.append(names.raw)
         events.append((finish, statement + ".", run_refs[-1]["call_id"]))
 
-    if cause.domain == "data_quality" and "sales_summary" in descendants:
+    if cause.domain == "data_quality" and names.summary in descendants:
         values = totals(reads)
         summary = next((row for row in reversed(active_pipeline(reads, alert))
-                        if " INFO summarize " in row and "sales_summary updated" in row), None)
+                        if " INFO summarize " in row and f"{names.summary} updated" in row), None)
         count = re.search(r"\borders=(\d+)\b", summary or "")
         if count and int(count[1]) == values.get("summary_count") == values.get("raw_count") == run.get("rows_out"):
             quote = json_fields(reads["totals"], ("raw_count", "summary_count"))
@@ -222,7 +253,7 @@ def _impact(cause, reads, alert, run, descendants):
                     citation(reads["pipeline"], summary, "The summary update logged the affected row count."),
                     citation(reads["totals"], quote, "The stored summary count matches the affected raw load."),
                 ]))
-                affected.append("sales_summary")
+                affected.append(names.summary)
                 events.append((event_time(summary), statement, reads["pipeline"]["call_id"]))
 
     dashboard = recent_log(reads, "dashboard", alert)
@@ -230,7 +261,7 @@ def _impact(cause, reads, alert, run, descendants):
     dash_time = event_time(dash)
     after = dash_time and cause.time and cause.time <= dash_time
     shown = re.search(r"\btotal=([\d.]+)", dash)
-    if after and "revenue_dashboard" in descendants and publication_for_run(dash, run):
+    if after and names.dashboard in descendants and publication_for_run(dash, run):
         stale = missing_publication(dash)
         values = totals(reads)
         wrong_total = (
@@ -246,24 +277,23 @@ def _impact(cause, reads, alert, run, descendants):
         )
         if stale or wrong_total or zero_after_failure or reduced_input:
             statement = (
-                "The downstream dashboard reported the current sales summary missing or stale." if stale else
-                f"The downstream dashboard displayed a sales total of {shown[1]} after the affected run."
+                "The downstream dashboard reported the current summary missing or stale." if stale else
+                f"The downstream dashboard displayed a total of {shown[1]} after the affected run."
             )
             claims.append(_claim("dashboard-impact", "impact", statement, [
                 citation(reads["dashboard"], dash, "The dashboard log records the downstream result.")
             ]))
-            affected.append("revenue_dashboard")
+            affected.append(names.dashboard)
             publication_blocked = bool(stale or zero_after_failure or wrong_total)
             if publication_blocked or reduced_input:
-                affected.append("sales_summary")
+                affected.append(names.summary)
             events.append((dash_time, statement, reads["dashboard"]["call_id"]))
     return claims, events, sorted(set(affected)), publication_blocked
 
 
 def _sla(reads, lineage, run, health, alert):
-    component = next((item for item in lineage.get("components", []) if item.get("id") == "sales_summary"), {})
-    limit = component.get("sla", {}).get("freshness_minutes")
-    if type(limit) not in (int, float) or limit <= 0:
+    limit = freshness_target(lineage)
+    if not limit:
         return "unknown", [], False
     reference = [reads["lineage"]["call_id"]]
     dashboard = recent_log(reads, "dashboard", alert)
@@ -300,13 +330,31 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     validate("alert", alert)
     validate("tool_envelope", alert_read)
     client.start(alert)
-    reads, playbook, books = _collect(alert, tools, validate)
+    budget = Budget(used=1)  # Reading the alert was the first call.
+    reads, playbook, books = _collect(alert, tools, validate, budget)
+    names = reads.layout
     results = list(reads.values())
     run = latest_run(reads, alert)
     candidates = [*error_candidates(reads, alert), *configuration_candidates(reads, alert), *data_candidates(reads, alert)]
     # Several reports of the same mechanism do not become separate competing causes.
     candidates = list({(item.domain, item.component): item for item in reversed(candidates)}.values())
-    hypotheses = _hypotheses(candidates, reads, run, _triage(alert, reads))
+    unexplained = unexplained_errors(reads, alert) if not candidates else []
+    stop = None
+    failure_kind = None
+    if client.label == "gemini" and unexplained and budget.allow_model(client.tokens):
+        # No playbook wording matched. Gemini may suggest a class, but only for a line that is really in the log.
+        try:
+            row, step, message = unexplained[0]
+            domain = client.propose_practice(alert, [item[0] for item in unexplained], sorted(FAILURE_CLASSES))
+            if domain in FAILURE_CLASSES:
+                candidates = [Cause(domain, names.component("auto", step), f"The {step} step reported {message}.",
+                                    [citation(reads["pipeline"], row, "The failing step recorded this error.")],
+                                    event_time(row), "indirect_support")]
+        except ModelError as error:
+            stop = str(error)
+            failure_kind = "api_error" if isinstance(error, ProviderError) else "invalid_model_response"
+    suggested = client.label == "gemini" and bool(unexplained)
+    hypotheses = _hypotheses(candidates, reads, run, _triage(alert, reads), alert)
     viable = [item for item in hypotheses if item["status"] != "ruled_out"]
     ordered = sorted(viable, key=lambda item: item["score"], reverse=True)
     tied = len(ordered) > 1 and ordered[0]["score"] - ordered[1]["score"] <= 0.10
@@ -320,10 +368,8 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     sla, sla_ids, breach = _sla(reads, lineage, run, bool(health) or current_refresh, alert)
     if breach:
         health = []
-    stop = None
-    failure_kind = None
 
-    if client.label == "gemini":
+    if client.label == "gemini" and not stop and not suggested and budget.allow_model(client.tokens):
         try:
             proposed = client.review_practice(alert, playbook["class"], candidates, health)
             expected = cause.domain if cause else "none" if health else "other"
@@ -364,12 +410,12 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         if any(ref["call_id"] == result["call_id"] for claim in claims for ref in claim["evidence"])
     }
     if "run-outcome" not in accepted:
-        affected = [name for name in affected if name not in {"sales_raw", "ingest_sales"}]
+        affected = [name for name in affected if name not in {names.raw, names.step}]
     if "dashboard-impact" not in accepted:
         publication_blocked = False
-        affected = [name for name in affected if name != "revenue_dashboard"]
+        affected = [name for name in affected if name != names.dashboard]
     if not ({"dashboard-impact", "summary-impact"} & accepted):
-        affected = [name for name in affected if name != "sales_summary"]
+        affected = [name for name in affected if name != names.summary]
     cause_ok = "cause-1" in accepted
     health_ok = "health-1" in accepted
     event = cause.time if cause_ok else events[0][0] if health_ok and events else None
@@ -380,7 +426,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         independent_sources=len(verified_sources),
         ruled_out_share=sum(item["status"] == "ruled_out" for item in hypotheses) / max(other_count, 1),
         timeline=bool(event and symptom and event <= symptom and not contradiction),
-        direct=cause_ok or health_ok, contradiction=contradiction, dropped=bool(verification["dropped"]),
+        direct=(cause_ok and cause.strength == "direct_support") or health_ok, contradiction=contradiction, dropped=bool(verification["dropped"]),
     )
     score["breakdown"]["mode"] = client.label
     score["breakdown"]["usage_reported"] = client.usage_reported
@@ -420,7 +466,11 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
                                  "Current-run evidence does not establish a cause or confirm the alert was false."))
         if not run:
             missing.append("A completed run record for the alert time.")
-        if not usable_result(reads["metrics"]):
+        for row, step, _ in unexplained[:1]:
+            missing.append(f"The cause behind this unrecognised {step} error: {row}")
+        if budget.stopped:
+            missing.append(f"More evidence. {budget.stopped}")
+        if not reads.get("metrics") or not usable_result(reads["metrics"]):
             missing.append("Run metrics for corroborating row counts or data freshness.")
     if score["level"] == "low" and not missing:
         missing.append("Independent, time-aligned evidence for the finding.")
@@ -448,7 +498,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         "symptom": alert["signal"],
         "root_cause": cause.statement if diagnosed else claims[0]["statement"] if false_alarm else "Undetermined",
         "causal_chain": [item["event"] for item in confirmed_events] if diagnosed else [],
-        "impact": {"affected": affected, "unaffected": ["sales_summary", "revenue_dashboard"] if false_alarm else [],
+        "impact": {"affected": affected, "unaffected": [item for item in (names.summary, names.dashboard) if item in components] if false_alarm else [],
                    "potential": sorted(descendants - set(affected)) if diagnosed else []},
         "timeline": confirmed_events,
         "hypotheses": hypotheses, "claims": claims, "missing_evidence": missing, "confidence": score, "verifier": verification,
@@ -461,6 +511,9 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         "alert_links": links,
         "ungrouped_alert_ids": [item["alert_id"] for item in other_alerts if item["alert_id"] not in grouped],
     }
+    trace["limits"] = {"tool_calls": budget.max_calls, "seconds": budget.max_seconds,
+                       "tokens": budget.max_tokens, "stopped": budget.stopped}
+    trace["security_flags"] = [flag for result in (alert_read, *results) for flag in result["flags"]]
     if stop:
         trace["stop_reason"] = stop
         trace["failure_kind"] = failure_kind

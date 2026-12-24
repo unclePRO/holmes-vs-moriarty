@@ -24,3 +24,15 @@ typical_hypotheses:
       - "read_logs: grep 'timeout', 'timed out', 'slow', 'deadline'"
     rules_out_if: "durations are normal and no timeout appears"
 first_evidence_to_gather: [read_logs, read_runs, read_metrics, search_past_incidents, lineage]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: managed database storage is full
+    pattern: 'cloud[_ ]sql.*(?:no space left|(?:volume|disk|storage) (?:is )?full)|(?:no space left|(?:volume|disk|storage) (?:is )?full).*cloud[_ ]sql'
+    steps: [load]
+    component: database
+    priority: 10
+  - meaning: a Google Cloud service refused or could not serve the request
+    pattern: 'RESOURCE_EXHAUSTED|google\.(?:api_core|cloud)|googleapis|cloud storage unavailable|\b(?:gcs|bigquery|pub/?sub|dataflow|dataproc|cloud (?:storage|run|sql|functions))\b.*(?:quota|unavailable|backend ?error|internal error|rate ?limit)|quota.*(?:cloud storage|\bgcs\b|bigquery)|\bbackendError\b|\brateLimitExceeded\b'
+    component: auto
+    priority: 45
