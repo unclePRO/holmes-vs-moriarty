@@ -5,8 +5,16 @@ import re
 from typing import Any
 
 _EMAIL = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
-_PHONE = re.compile(r"(?<!\w)(?:\+?\d[\d .()\-]{7,}\d)(?!\w)")
+# Numeric operational evidence is often formatted like a phone number (dates,
+# order IDs, and IP addresses).  Mask a bare number only when it has the
+# unambiguous international ``+`` prefix; other forms require a phone label.
+_PHONE = re.compile(r"(?<!\w)\+\d(?:[ .()-]*\d){7,14}(?!\w)")
+_PHONE_LABEL = re.compile(
+    r"(?ix)\b(phone|telephone|mobile|cell)\s*([:=])\s*"
+    r"(?:\+?\d[\d .()-]{5,}\d)"
+)
 _CONNECTION = re.compile(r"(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^\s'\"]+")
+_SLACK_WEBHOOK = re.compile(r"(?i)https://hooks\.slack\.com/services/[A-Z0-9/_-]+")
 _ASSIGNMENT = re.compile(
     r"(?im)\b([A-Z][A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|APIKEY|PRIVATE_KEY)[A-Z0-9_]*)\s*([:=])\s*([^\s,;#]+)"
 )
@@ -19,11 +27,13 @@ def mask_text(value: object) -> str:
     """Return a string with common personal data and credentials redacted."""
     text = "" if value is None else str(value)
     text = _CONNECTION.sub("[CONNECTION_STRING]", text)
+    text = _SLACK_WEBHOOK.sub("[SLACK_WEBHOOK]", text)
     text = _ASSIGNMENT.sub(lambda m: f"{m.group(1)}{m.group(2)}[REDACTED]", text)
     text = _KEY_VALUE.sub(lambda m: f"{m.group(1)}{m.group(2)}[REDACTED]", text)
     text = _BEARER.sub(lambda m: f"{m.group(1)} [REDACTED]", text)
     text = _KEY.sub("[API_KEY]", text)
     text = _EMAIL.sub("[EMAIL]", text)
+    text = _PHONE_LABEL.sub(lambda m: f"{m.group(1)}{m.group(2)}[PHONE]", text)
     return _PHONE.sub("[PHONE]", text)
 
 

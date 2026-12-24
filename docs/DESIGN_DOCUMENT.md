@@ -16,6 +16,16 @@ The diagnosing agent receives the path to one synthetic bundle. It reads alerts,
 
 D masks likely secrets and personal data, quarantines instruction-like lines, and records tool results with call IDs. HOLMES treats tool text as data. The verifier checks that quoted evidence occurs in the corresponding masked response. The renderer escapes untrusted text. These checks establish quote authenticity and safe presentation for the tested fixtures. Causal relevance still depends on the investigation.
 
+The adapter confines paths to the authorized bundle and rejects traversal and symlink escapes. Role D’s registry applies output, row and query limits. The in-memory audit records masked results using the shared tool envelope. The write-denial self-test uses a disposable fixture.
+
+## Bundles, playbooks, and reporting
+
+Role A provides the evidence HOLMES reads and the report a human reads: seeded incident bundles, YAML playbooks, and a standalone HTML report. The adapter is the only code that knows the bundle layout, so supporting an organizer-specific format is confined to that boundary; the playbooks and report do not need to change.
+
+Practice bundles include run history, metrics, deployed and repository configuration, Git and change history, a dependency map with criticality and SLA metadata, and synthetic past incidents. The dependency map supports blast-radius analysis: downstream components are possible impacts, while the report labels only evidence-backed components as affected. Missing SLA, criticality, or business-impact metadata is reported as unknown.
+
+Nine failure-class playbooks (`data_pipeline`, `schema_contract`, `sql_transform`, `gcp_service`, `auth_connectivity`, `infra_config`, `api_dependency`, `data_quality`, and `app_code`) define concrete checks and rule-out criteria; `generic.yaml` is the fallback. The HTML report renders the diagnosis, causal chain, hypotheses, evidence, timeline, confidence, verifier output, efficiency, limitations, and explicit false-alarm or inconclusive outcomes. It HTML-escapes all investigated text.
+
 ## Investigation workflow
 
 1. Read and validate the alerts. Select the first pipeline-relevant alert. Group a second alert only when a documented downstream effect, lineage and event timing connect it to the same incident. Keep unmatched alert IDs in the trace.

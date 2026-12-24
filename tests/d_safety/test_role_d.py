@@ -11,7 +11,7 @@ from agent.safety.audit import AuditLog
 from agent.safety.masking import mask_text
 from agent.safety.selftest import bundle_hash, integrity_result, sandbox_write_denial_selftest
 from agent.safety.tripwire import sanitize_untrusted
-from agent.tools import BundleAdapter, ToolRegistry
+from agent.tools import BundleAdapter, ToolError, ToolRegistry
 from agent.verifier import verify_claims
 
 
@@ -22,7 +22,11 @@ def bundle(tmp_path):
     for folder in ("logs", "config", "metrics", "runs", "tables", "repo", "past_incidents"):
         (bundle_root / folder).mkdir()
     (bundle_root / "logs" / "pipeline.log").write_text("INFO normal\nERROR Column amount missing\n")
-    (bundle_root / "config" / "connections.env").write_text("DB_PASSWORD=secret-value\nowner=person@example.com\n")
+    (bundle_root / "config" / "connections.env").write_text(
+        "DB_PASSWORD=secret-value\n"
+        "SLACK_WEBHOOK_URL=https://hooks.slack.com/services/T000/B000/secret\n"
+        "owner=person@example.com\n"
+    )
     (bundle_root / "metrics" / "run_metrics.csv").write_text("run_id,rows_out\nr1,0\n")
     (bundle_root / "runs" / "pipeline_runs.json").write_text('[{"run_id":"r1","status":"failed"}]')
     (bundle_root / "tables" / "sales.csv").write_text("id,amount\n1,5\n2,10\n")
@@ -32,12 +36,21 @@ def bundle(tmp_path):
     return bundle_root
 
 
-def test_adapter_rejects_traversal_and_symlink_escape(bundle, tmp_path):
-    outside = tmp_path / "outside.log"; outside.write_text("secret")
-    (bundle / "logs" / "escape.log").symlink_to(outside)
+def test_adapter_rejects_traversal(bundle):
     adapter = BundleAdapter(bundle)
-    with pytest.raises(ValueError): adapter.text("../outside.log")
-    with pytest.raises(ValueError): adapter.text("logs/escape.log", {"logs"})
+    with pytest.raises(ToolError):
+        adapter.text("../outside.log")
+
+
+def test_adapter_rejects_symlink_escape(bundle, tmp_path):
+    outside = tmp_path / "outside.log"; outside.write_text("secret")
+    try:
+        (bundle / "logs" / "escape.log").symlink_to(outside)
+    except OSError:
+        pytest.skip("symlink creation is unavailable on this platform")
+    adapter = BundleAdapter(bundle)
+    with pytest.raises(ToolError):
+        adapter.text("logs/escape.log", {"logs"})
 
 
 def test_registry_envelope_masking_audit_and_all_primary_reads(bundle):
@@ -45,6 +58,7 @@ def test_registry_envelope_masking_audit_and_all_primary_reads(bundle):
     assert log["ok"] and set(log) == {"call_id", "tool", "args", "ok", "output", "truncated", "flags"}
     config = registry.call("read_config", path="config/connections.env")
     assert "secret-value" not in config["output"] and "[EMAIL]" in config["output"]
+    assert "hooks.slack.com" not in config["output"] and "[SLACK_WEBHOOK]" in config["output"]
     assert registry.call("read_metrics", name="run_metrics")["ok"]
     assert registry.call("read_runs", n=1)["ok"]
     assert registry.call("check_schema", table="sales")["ok"]
