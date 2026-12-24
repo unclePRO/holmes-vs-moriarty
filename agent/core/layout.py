@@ -36,6 +36,7 @@ class Layout:
     input_file: str | None = None
     tickets: tuple = ()
     metric_files: tuple | None = None
+    has_changes: bool = False
 
     def component(self, role: str, step: str = "") -> str:
         if role == "auto":
@@ -104,6 +105,7 @@ def resolve_layout(lineage: dict | None, listing: list[str]) -> Layout:
         input_file=_pick(incoming, r"\.csv$", None),
         tickets=tuple(path for path in listing if re.fullmatch(r"tickets/[A-Za-z0-9_-]+\.txt", path)),
         metric_files=metrics if listing else None,
+        has_changes="changes/change_history.json" in listing,
     )
 
 

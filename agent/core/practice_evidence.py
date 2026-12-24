@@ -53,6 +53,20 @@ class ColumnCheck:
     missing: set[str]
 
 
+def header_columns(line: str) -> list[str]:
+    """Read field names from a delimited header or from the first JSON-lines record."""
+    if line.lstrip().startswith("{"):
+        try:
+            return [str(name) for name in json.loads(line)]
+        except ValueError:
+            return []
+    delimiter = max(",;\t|", key=line.count)
+    try:
+        return next(csv.reader([line], delimiter=delimiter, strict=True), [])
+    except csv.Error:
+        return []
+
+
 def column_check(results: list[dict]) -> ColumnCheck | None:
     """Compare the table contract with the header of the file that was delivered."""
     def last(tool, wanted=lambda args: True):
@@ -70,10 +84,7 @@ def column_check(results: list[dict]) -> ColumnCheck | None:
         isinstance(column, dict) and isinstance(column.get("name"), str) for column in columns
     ):
         return None
-    try:
-        observed = next(csv.reader([header["output"]], strict=True), [])
-    except csv.Error:
-        return None
+    observed = header_columns(header["output"])
     if not observed or not all(observed):
         return None
     missing = {column["name"] for column in columns}.difference(observed)

@@ -17,6 +17,8 @@ def approved_reads(layout: Layout, totals: str | None = None) -> dict:
     }
     if layout.input_file:
         reads["header"] = ("read_file_head", {"path": layout.input_file, "n": 1})
+    if layout.has_changes:
+        reads["changes"] = ("read_file_head", {"path": "changes/change_history.json", "n": 500})
     known = layout.metric_files
     for slot, name in (("metrics", "run_metrics"), ("quality", "quality_checks")):
         if known is None or any(path.rsplit(".", 1)[0] == name for path in known):
