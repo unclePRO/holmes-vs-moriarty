@@ -13,6 +13,7 @@ from agent.core.diagnostic_evidence import (
     event_time, freshness_target, json_fields, latest_run, lines, missing_publication, payload, positive_health,
     publication_for_run, recent_log, run_evidence, time_of, totals, totals_match, unexplained_errors,
 )
+from agent.core.evidence_collection import inventory, supplemental_reads
 from agent.core.grounding import evaluate_cause, source_identity
 from agent.core.hypotheses import WEIGHTS
 from agent.core.layout import phase
@@ -117,7 +118,30 @@ def _collect(alert, tools, validate, budget):
     for slot in preferred:  # Remaining checks the playbook asks for, while the budget allows.
         if len(reads) + 1 < budget.max_calls - 1:
             collect(slot)
-    return reads, playbook, playbooks
+    supplemental = Reads()
+    supplemental.layout = reads.layout
+    for slot in supplemental_reads(reads, tools.reads, alert):
+        if not budget.allow_call():
+            break
+        envelope = tools.call(*tools.reads[slot])
+        validate("tool_envelope", envelope)
+        supplemental[slot] = envelope
+    listing = reads.get("listing")
+    if ("revision" not in reads and listing and listing["ok"]
+            and "repo/" in listing["output"].splitlines() and budget.allow_call()):
+        revision = tools.call(*tools.reads["revision"])
+        validate("tool_envelope", revision)
+        supplemental["revision"] = revision
+        cutoff = time_of(current.get("started_at")) or time_of(alert["time"])
+        for row in lines(revision):
+            match = re.match(r"^([0-9a-f]{40}) (\S+)", row)
+            if match and cutoff and (committed := time_of(match[2])) and committed <= cutoff:
+                if budget.allow_call():
+                    diff = tools.call("git_show", {"commit": match[1]})
+                    validate("tool_envelope", diff)
+                    supplemental["diff-0"] = diff
+                break
+    return reads, supplemental, playbook, playbooks
 
 
 def _step_facts(reads, alert, run):
@@ -351,7 +375,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     client.start(alert)
     budget = tools.budget or Budget(used=1)  # Reading the alert was the first call.
     client.practice_budget = budget
-    reads, playbook, books = _collect(alert, tools, validate, budget)
+    reads, supplemental, playbook, books = _collect(alert, tools, validate, budget)
     names = reads.layout
     results = list(reads.values())
     run = latest_run(reads, alert)
@@ -548,15 +572,16 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
                    "potential": sorted(descendants - set(affected)) if diagnosed else []},
         "timeline": confirmed_events,
         "hypotheses": hypotheses, "claims": claims, "missing_evidence": missing, "confidence": score, "verifier": verification,
-        "budget": {"seconds": round(monotonic() - started, 3), "tokens": client.tokens, "tool_calls": len(results) + 1},
+        "budget": {"seconds": round(monotonic() - started, 3), "tokens": client.tokens, "tool_calls": len(results) + len(supplemental) + 1},
     }
     validate("diagnosis", diagnosis)
     trace = {
-        "mode": client.label, "alert_id": alert["alert_id"], "alert_read": alert_read, "tool_calls": results,
+        "mode": client.label, "alert_id": alert["alert_id"], "alert_read": alert_read, "tool_calls": [*results, *supplemental.values()],
         "playbooks": books, "budget": diagnosis["budget"], "usage_reported": client.usage_reported,
         "alert_links": links,
         "ungrouped_alert_ids": [item["alert_id"] for item in other_alerts if item["alert_id"] not in grouped],
     }
+    trace["evidence_inventory"] = inventory({**reads, **supplemental}, tools.reads, run, alert)
     trace["observations"] = observations.records
     trace["grounding"] = {
         "confirmed": diagnosed, "admissible": gate.confirmed, "reason": gate.reason, "outcome_call_ids": list(gate.corroboration),
@@ -566,7 +591,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     trace["hosted_requests"] = budget.model_calls
     trace["limits"] = {"tool_calls": budget.max_calls, "seconds": budget.max_seconds,
                        "tokens": budget.max_tokens, "stopped": budget.stopped}
-    trace["security_flags"] = [flag for result in (alert_read, *results) for flag in result["flags"]]
+    trace["security_flags"] = [flag for result in (alert_read, *results, *supplemental.values()) for flag in result["flags"]]
     if stop:
         trace["stop_reason"] = stop
         trace["failure_kind"] = failure_kind

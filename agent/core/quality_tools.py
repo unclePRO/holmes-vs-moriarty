@@ -30,17 +30,23 @@ def approved_reads(layout: Layout, totals: str | None = None) -> dict:
     for index, file in enumerate(layout.files):
         if "/" not in file or ".." in file.split("/") or not re.fullmatch(r"[\w./-]+", file):
             continue
-        if re.fullmatch(r"config/[^/]+\.(?:ya?ml|json)", file) and file != layout.config:
+        if re.fullmatch(r"config/.+\.(?:ya?ml|json)", file) and file != layout.config:
             reads[f"settings-{index}"] = ("read_config", {"path": file})
         elif re.fullmatch(r"metrics/[^/]+\.(?:csv|json)", file) and file.rsplit(".", 1)[0] not in {
                 "metrics/run_metrics", "metrics/quality_checks"}:
             reads[f"measure-{index}"] = ("read_metrics", {"name": file.split("/", 1)[1], "window": 100})
-        elif re.fullmatch(r"data/incoming/[^/]+\.(?:csv|tsv|jsonl)", file):
+        elif re.fullmatch(r"data/(?:incoming|raw|transformed|processed)/.+\.(?:csv|tsv|jsonl)", file):
             reads[f"sample-{index}"] = ("read_file_head", {"path": file, "n": 16})
-        elif re.fullmatch(r"changes/[^/]+\.json", file) and file != "changes/change_history.json":
+        elif re.fullmatch(r"changes/.+\.json", file) and file != "changes/change_history.json":
             reads[f"state-{index}"] = ("read_file_head", {"path": file, "n": 100})
-        elif re.fullmatch(r"logs/[^/]+\.log", file) and file not in {layout.pipeline_log, layout.dashboard_log}:
+        elif re.fullmatch(r"logs/.+\.(?:log|jsonl|txt)", file) and file not in {layout.pipeline_log, layout.dashboard_log}:
             reads[f"log-{index}"] = ("read_logs", {"file": file, "n": 20})
+        elif re.fullmatch(r"metrics/.+/[^/]+\.(?:csv|json|jsonl)|metrics/[^/]+\.jsonl", file):
+            reads[f"metrics-file-{index}"] = ("read_file_head", {"path": file, "n": 100})
+        elif re.fullmatch(r"tables/.+\.(?:json|csv|tsv|jsonl)", file) and file != "tables/schema.json":
+            reads[f"table-file-{index}"] = ("read_file_head", {"path": file, "n": 16 if not file.endswith(".json") else 100})
+        elif re.fullmatch(r"past_incidents/.+\.json", file):
+            reads[f"history-{index}"] = ("read_file_head", {"path": file, "n": 50})
     if totals:
         reads["totals"] = ("run_sql", {"query": totals})
     return reads
