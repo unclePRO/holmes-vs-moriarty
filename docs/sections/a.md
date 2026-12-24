@@ -42,7 +42,7 @@ A new error wording is a YAML edit with no code change. A new failure class also
 `report/render_html.py` turns a diagnosis JSON into one standalone page (no backend, no scripts, no external files): summary and causal chain, dependency view, hypothesis board with scores, evidence quotes, timeline, severity justification, confidence and verifier results, efficiency, and limitations. It shows false alarms and inconclusive results explicitly, and HTML-escapes all text taken from the investigated system.
 
 ### Testing
-93 tests cover the generator (determinism, internal consistency, log lines matching the pipeline code), the playbooks (schema, three or more hypotheses each, only real tool names) the reshaped bundles (no old names left, same diagnosis), and the report (schema-valid samples, escaping, missing fields).
+93 tests cover the generator (determinism, internal consistency, log lines matching the pipeline code), the playbooks (schema, three or more hypotheses each, only real tool names), the reshaped bundles (no old names left, same diagnosis), and the report (schema-valid samples, escaping, missing fields).
 
 ---
 

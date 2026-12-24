@@ -31,22 +31,34 @@ Every call returns the frozen [tool envelope](contracts/tool_envelope.schema.jso
 
 ## Setup and local development
 
-Use Python 3 and install the requirements appropriate to the enabled roles:
+Use Python 3.11 or newer, with `git` installed:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m pytest tests/d_safety -q
+python -m pytest -q
 ```
 
-Generate a synthetic healthy bundle when Role A's generator is available:
+Build the ten synthetic practice incidents and run HOLMES on one of them:
 
 ```bash
-python -m bundle_gen.make_bundle --seed 1 --out runtime/bundles/healthy
+python -m benchmark.build_practice_bundles
+python -m agent.main --offline \
+  --bundle runtime/practice_bundles/practice_01_schema_mismatch \
+  --output runtime/diagnosis.json --report runtime/report.html
 ```
 
-Role C's CLI integration is pending merge on this branch. Its intended entry point is `python -m agent.main --bundle <bundle>`. Model configuration, permission status, and actual run metrics belong in [docs/USAGE_DECLARATION.md](docs/USAGE_DECLARATION.md); no hosted-model execution is claimed here.
+Open `runtime/report.html` in a browser to read the diagnosis. To reproduce the public benchmark (41 faults, 3 seeds, 123 cases):
+
+```bash
+HOLMES_MODE=offline python -m benchmark.run_benchmark \
+  --split development --mode agent --no-hidden-dev --seeds 3
+```
+
+Results are in [benchmark/scorecards/final/README.md](benchmark/scorecards/final/README.md). Model use and permission status are in [docs/USAGE_DECLARATION.md](docs/USAGE_DECLARATION.md).
 
 ## Example tool integration
+
+Create a healthy bundle first with `python -m bundle_gen.make_bundle`.
 
 ```python
 from agent.tools import BundleAdapter, ToolRegistry
@@ -57,6 +69,6 @@ evidence = tools.call("read_logs", file="logs/pipeline.log", n=50)
 
 ## Testing and limitations
 
-Role D tests use temporary synthetic files and cover path isolation, masking, quarantine, audit lookup, SQL restrictions, integrity, and verification. Full repository tests depend on teammate dependencies and should be run after their work is merged. Known safety and evidence limitations are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Role D tests use temporary synthetic files and cover path isolation, masking, quarantine, audit lookup, SQL restrictions, integrity, and verification. Known safety and evidence limitations are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 Never commit `.env`, real credentials, or Role B private holdout data. While organizer hosted-model permission is pending, only synthetic development bundles may be sent to an external model.
