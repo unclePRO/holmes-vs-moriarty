@@ -112,6 +112,7 @@ class Cause:
     evidence: list[dict]
     time: datetime | None
     strength: str = "direct_support"
+    mechanism: str | None = None
 
 
 def missing_from_header(reads, message):
