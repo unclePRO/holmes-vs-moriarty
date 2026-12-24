@@ -1,0 +1,192 @@
+{
+  "incident_id": "a1-1",
+  "alert_group": [
+    "a1-1"
+  ],
+  "is_real_incident": true,
+  "status": "diagnosed",
+  "failure_domain": "data_pipeline",
+  "severity": "high",
+  "severity_justification": {
+    "business_impact": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds. The downstream dashboard reported the current summary missing or stale.",
+    "sla": "Freshness target: 60 minutes. Actual freshness and SLA status are unknown.",
+    "downstream": [
+      "ingest_sales",
+      "revenue_dashboard",
+      "sales_raw",
+      "sales_summary"
+    ],
+    "status": "provisional",
+    "evidence_call_ids": [
+      3,
+      4,
+      6
+    ],
+    "unknowns": [
+      "Measured SLA compliance",
+      "Financial impact and number of affected users"
+    ]
+  },
+  "first_affected_component": "source_csv",
+  "symptom": "daily_sales_ingest failed: no rows ingested for 2026-12-22",
+  "root_cause": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+  "causal_chain": [
+    "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+    "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+    "The downstream dashboard reported the current summary missing or stale."
+  ],
+  "impact": {
+    "affected": [
+      "ingest_sales",
+      "revenue_dashboard",
+      "sales_raw",
+      "sales_summary"
+    ],
+    "unaffected": [],
+    "potential": []
+  },
+  "timeline": [
+    {
+      "time": "2026-12-23T06:00:04",
+      "event": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+      "call_id": 5
+    },
+    {
+      "time": "2026-12-23T06:00:04",
+      "event": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+      "call_id": 4
+    },
+    {
+      "time": "2026-12-23T06:06:14",
+      "event": "The downstream dashboard reported the current summary missing or stale.",
+      "call_id": 6
+    }
+  ],
+  "hypotheses": [
+    {
+      "name": "data_pipeline",
+      "status": "survived",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        5
+      ],
+      "support_weight": 2,
+      "contradiction_weight": 0,
+      "score": 0.75,
+      "scored_evidence": [
+        {
+          "classification": "direct_support",
+          "observation": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+          "call_ids": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "schema_contract",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    },
+    {
+      "name": "infra_config",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    }
+  ],
+  "claims": [
+    {
+      "id": "cause-1",
+      "type": "cause",
+      "statement": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+      "evidence": [
+        {
+          "call_id": 5,
+          "quote": "2026-12-23T06:00:04 ERROR extract source object gs://acme-sales-drop/daily/sales_20261222.csv not found",
+          "why_it_supports": "The failing step records this mechanism."
+        }
+      ]
+    },
+    {
+      "id": "run-outcome",
+      "type": "impact",
+      "statement": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+      "evidence": [
+        {
+          "call_id": 4,
+          "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 0,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"source object gs://acme-sales-drop/daily/sales_20261222.csv not found\"",
+          "why_it_supports": "This run record describes the execution outcome and row counts."
+        }
+      ]
+    },
+    {
+      "id": "dashboard-impact",
+      "type": "impact",
+      "statement": "The downstream dashboard reported the current summary missing or stale.",
+      "evidence": [
+        {
+          "call_id": 6,
+          "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard no partition for day=2026-12-22; displaying stale day=2026-12-21",
+          "why_it_supports": "The dashboard log records the downstream result."
+        }
+      ]
+    }
+  ],
+  "missing_evidence": [],
+  "confidence": {
+    "level": "high",
+    "score": 0.75,
+    "breakdown": {
+      "independent_sources": 0.3,
+      "ruled_out_share": 0.0,
+      "timeline_consistent": 0.25,
+      "direct_evidence": 0.2,
+      "contradiction": 0,
+      "dropped_claim": 0,
+      "mode": "offline_practice",
+      "usage_reported": true
+    }
+  },
+  "verifier": {
+    "claims_checked": 3,
+    "dropped": 0,
+    "results": [
+      {
+        "id": "cause-1",
+        "status": "verified",
+        "issues": [],
+        "verified_evidence": 1,
+        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+      },
+      {
+        "id": "run-outcome",
+        "status": "verified",
+        "issues": [],
+        "verified_evidence": 1,
+        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+      },
+      {
+        "id": "dashboard-impact",
+        "status": "verified",
+        "issues": [],
+        "verified_evidence": 1,
+        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+      }
+    ]
+  },
+  "budget": {
+    "seconds": 0.078,
+    "tokens": 0,
+    "tool_calls": 12
+  }
+}

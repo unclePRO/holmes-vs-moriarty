@@ -1,0 +1,249 @@
+{
+  "incident_id": "a1-1",
+  "alert_group": [
+    "a1-1"
+  ],
+  "is_real_incident": true,
+  "status": "diagnosed",
+  "failure_domain": "sql_transform",
+  "severity": "high",
+  "severity_justification": {
+    "business_impact": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+    "sla": "Recorded freshness: 6.1 minutes. The 60-minute target was met.",
+    "downstream": [
+      "revenue_dashboard",
+      "sales_summary"
+    ],
+    "status": "provisional",
+    "evidence_call_ids": [
+      3,
+      6,
+      11
+    ],
+    "unknowns": [
+      "Financial impact and number of affected users"
+    ]
+  },
+  "first_affected_component": "sales_summary",
+  "symptom": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+  "root_cause": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. SQL change: \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+  "causal_chain": [
+    "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. SQL change: \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+    "The downstream dashboard displayed a total of 0.00 after the affected run."
+  ],
+  "impact": {
+    "affected": [
+      "revenue_dashboard",
+      "sales_summary"
+    ],
+    "unaffected": [],
+    "potential": []
+  },
+  "timeline": [
+    {
+      "time": "2026-12-23T06:00:10",
+      "event": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. SQL change: \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+      "call_id": 10
+    },
+    {
+      "time": "2026-12-23T06:06:14",
+      "event": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+      "call_id": 6
+    }
+  ],
+  "hypotheses": [
+    {
+      "name": "sql_transform",
+      "status": "survived",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        8,
+        10
+      ],
+      "support_weight": 2,
+      "contradiction_weight": 0,
+      "score": 0.75,
+      "scored_evidence": [
+        {
+          "classification": "direct_support",
+          "observation": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. SQL change: \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+          "call_ids": [
+            8,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "name": "other",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    },
+    {
+      "name": "data_pipeline",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        4
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The current pipeline run completed and loaded rows.",
+          "call_ids": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "name": "schema_contract",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        5
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The run's own header check passed.",
+          "call_ids": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "api_dependency",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        5
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The external API answered successfully in this run.",
+          "call_ids": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auth_connectivity",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        5
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The database accepted the connection in this run.",
+          "call_ids": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "infra_config",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    }
+  ],
+  "claims": [
+    {
+      "id": "cause-1",
+      "type": "cause",
+      "statement": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. SQL change: \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+      "evidence": [
+        {
+          "call_id": 10,
+          "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+          "why_it_supports": "The code change modifies the aggregation or row selection."
+        },
+        {
+          "call_id": 8,
+          "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0",
+          "why_it_supports": "Independent aggregation disagrees with the materialized summary."
+        }
+      ]
+    },
+    {
+      "id": "dashboard-impact",
+      "type": "impact",
+      "statement": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+      "evidence": [
+        {
+          "call_id": 6,
+          "quote": "2026-12-23T06:06:14 INFO dashboard revenue_dashboard refreshed using sales_summary day=2026-12-22 total=0.00",
+          "why_it_supports": "The dashboard log records the downstream result."
+        }
+      ]
+    }
+  ],
+  "missing_evidence": [],
+  "confidence": {
+    "level": "high",
+    "score": 0.917,
+    "breakdown": {
+      "independent_sources": 0.3,
+      "ruled_out_share": 0.16666666666666666,
+      "timeline_consistent": 0.25,
+      "direct_evidence": 0.2,
+      "contradiction": 0,
+      "dropped_claim": 0,
+      "mode": "offline_practice",
+      "usage_reported": true
+    }
+  },
+  "verifier": {
+    "claims_checked": 2,
+    "dropped": 0,
+    "results": [
+      {
+        "id": "cause-1",
+        "status": "verified",
+        "issues": [],
+        "verified_evidence": 2,
+        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+      },
+      {
+        "id": "dashboard-impact",
+        "status": "verified",
+        "issues": [],
+        "verified_evidence": 1,
+        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+      }
+    ]
+  },
+  "budget": {
+    "seconds": 0.086,
+    "tokens": 0,
+    "tool_calls": 12
+  }
+}

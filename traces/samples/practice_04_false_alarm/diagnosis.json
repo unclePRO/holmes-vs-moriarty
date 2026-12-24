@@ -1,0 +1,202 @@
+{
+  "incident_id": "a1-1",
+  "alert_group": [
+    "a1-1"
+  ],
+  "is_real_incident": false,
+  "status": "false_alarm",
+  "failure_domain": "none",
+  "severity": "none",
+  "severity_justification": {
+    "business_impact": "The current run and dashboard were verified healthy.",
+    "sla": "Recorded freshness: 6.1 minutes. The 60-minute target was met.",
+    "downstream": [],
+    "status": "confirmed",
+    "evidence_call_ids": [
+      3,
+      4,
+      6,
+      8,
+      9
+    ],
+    "unknowns": []
+  },
+  "first_affected_component": "none",
+  "symptom": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+  "root_cause": "The current run succeeded, the summary reconciled, and the dashboard refreshed before the alert.",
+  "causal_chain": [],
+  "impact": {
+    "affected": [],
+    "unaffected": [
+      "sales_summary",
+      "revenue_dashboard"
+    ],
+    "potential": []
+  },
+  "timeline": [
+    {
+      "time": "2026-12-23T06:06:14",
+      "event": "The current run succeeded, the summary reconciled, and the dashboard refreshed before the alert.",
+      "call_id": 6
+    }
+  ],
+  "hypotheses": [
+    {
+      "name": "other",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    },
+    {
+      "name": "data_pipeline",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        4
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The current pipeline run completed and loaded rows.",
+          "call_ids": [
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "name": "schema_contract",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        5
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The run's own header check passed.",
+          "call_ids": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "api_dependency",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        5
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The external API answered successfully in this run.",
+          "call_ids": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auth_connectivity",
+      "status": "ruled_out",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [
+        5
+      ],
+      "support_weight": 0,
+      "contradiction_weight": 2,
+      "score": 0.25,
+      "scored_evidence": [
+        {
+          "classification": "direct_contradiction",
+          "observation": "The database accepted the connection in this run.",
+          "call_ids": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "infra_config",
+      "status": "unresolved",
+      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "call_ids": [],
+      "support_weight": 0,
+      "contradiction_weight": 0,
+      "score": 0.5,
+      "scored_evidence": []
+    }
+  ],
+  "claims": [
+    {
+      "id": "health-1",
+      "type": "other",
+      "statement": "The current run succeeded, the summary reconciled, and the dashboard refreshed before the alert.",
+      "evidence": [
+        {
+          "call_id": 4,
+          "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:09.637000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 67,\n    \"duration_seconds\": 8.6,\n    \"error\": null",
+          "why_it_supports": "This run record describes the execution outcome and row counts."
+        },
+        {
+          "call_id": 6,
+          "quote": "2026-12-23T06:06:14 INFO dashboard revenue_dashboard refreshed using sales_summary day=2026-12-22 total=13852.40",
+          "why_it_supports": "The dashboard refreshed after the successful run and before the alert."
+        },
+        {
+          "call_id": 8,
+          "quote": "\"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 13852.4,\n    \"summary_count\": 67",
+          "why_it_supports": "The visible total and count reconcile with the source rows."
+        }
+      ]
+    }
+  ],
+  "missing_evidence": [],
+  "confidence": {
+    "level": "high",
+    "score": 0.917,
+    "breakdown": {
+      "independent_sources": 0.3,
+      "ruled_out_share": 0.16666666666666666,
+      "timeline_consistent": 0.25,
+      "direct_evidence": 0.2,
+      "contradiction": 0,
+      "dropped_claim": 0,
+      "mode": "offline_practice",
+      "usage_reported": true
+    }
+  },
+  "verifier": {
+    "claims_checked": 1,
+    "dropped": 0,
+    "results": [
+      {
+        "id": "health-1",
+        "status": "verified",
+        "issues": [],
+        "verified_evidence": 3,
+        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+      }
+    ]
+  },
+  "budget": {
+    "seconds": 0.036,
+    "tokens": 0,
+    "tool_calls": 12
+  }
+}

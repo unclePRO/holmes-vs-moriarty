@@ -7,5 +7,3 @@
 - Every tool response is size-limited, secret-masked, prompt-injection-screened and audited by call ID.
 - Evidence verifier checks that diagnosis quotes occur in genuine tool outputs; unsupported claims are dropped and generic/duplicate evidence is weak.
 - Bundle hashes detect unexpected changes; write-denial self-test runs only in a temporary sandbox.
-
-Test results must be filled from the final executed test run; do not claim benchmark/model results before then.

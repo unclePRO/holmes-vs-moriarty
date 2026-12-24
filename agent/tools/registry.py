@@ -139,7 +139,7 @@ class ToolRegistry:
             if not rows or not rows[0]: continue
             columns = list(rows[0]); table = path.stem
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table): continue
-            quoted = ", ".join(f'"{column.replace("\"", "\"\"")}" TEXT' for column in columns)
+            quoted = ", ".join('"' + column.replace('"', '""') + '" TEXT' for column in columns)
             connection.execute(f'CREATE TABLE "{table}" ({quoted})')
             connection.executemany(f'INSERT INTO "{table}" VALUES ({",".join("?" for _ in columns)})', [[row.get(column, "") for column in columns] for row in rows])
         return connection
