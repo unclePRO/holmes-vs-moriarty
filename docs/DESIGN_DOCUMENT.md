@@ -14,7 +14,7 @@ B: evaluator-only labels     Tool audit                 Trace and usage
 
 The diagnosing agent receives the path to one synthetic bundle. It reads alerts, logs, runs, schema, metrics, lineage and other approved artifacts through Role D’s registry. C restricts tool arguments to bounded reads. A SQLite query compares the current summary with the raw table inside an in-memory snapshot. Git inspection is limited to recently observed commit IDs. The agent writes its diagnosis, trace and report outside the bundle. B compares the healthy and faulted bundle manifests before and after execution.
 
-D masks likely secrets and personal data, quarantines instruction-like lines, and records tool results with call IDs. HOLMES treats tool text as data. The verifier checks that quoted evidence occurs in the corresponding masked response. The renderer escapes untrusted text. These checks establish quote authenticity and safe presentation for the tested fixtures. Causal relevance still depends on the investigation.
+D masks likely secrets and personal data, quarantines instruction-like lines, and records tool results with call IDs. HOLMES treats tool text as data. The verifier checks that quoted evidence occurs in a successful masked response, counts repeated observations once, and returns conservative relevance, symptom-versus-cause, historical-scope, contradiction, and evidence-gap feedback. These deterministic signals do not prove semantic entailment, component alignment, or causation. The renderer escapes untrusted text.
 
 The adapter confines paths to the authorized bundle and rejects traversal and symlink escapes. Role D’s registry applies output, row and query limits. The in-memory audit records masked results using the shared tool envelope. The write-denial self-test uses a disposable fixture.
 
@@ -45,19 +45,20 @@ The benchmark runner supplies the agent only the faulted bundle and output path.
 
 ## Public validation
 
-| Metric | Goal 6 rerun | Goal 7 |
-|---|---:|---:|
-| Root-cause evaluator, including abstentions | 39/108 | 108/108 |
-| Failure domain | 39/108 | 108/108 |
-| First affected component | 39/108 | 108/108 |
-| Severity | 36/108 | 72/108 |
-| False alarms | 3/6 | 6/6 |
-| Grouping | 0/6 | 6/6 |
-| Evidence authenticity | 102/102 available | 108/108 |
-| Schema validity | 102/108 | 108/108 |
-| Bundle integrity | 108/108 | 108/108 |
+The final public development validation uses 41 synthetic scenarios across seeds 1â€“3 (123 cases). These supersede the earlier 108-case figures.
 
-The pre-freeze offline run averaged 0.098 seconds per case (1,023 tool calls, zero model tokens). The comparable baseline averaged 0.088 seconds (864 reported calls, with six diagnoses unavailable). The public suite passed 137 tests, with one test requiring private fixtures deselected. The live hand-authored Gemini demo used 1,918 reported tokens, three mock tool calls and 6.145 seconds. Real-tool Gemini review was exercised with a simulated provider response. The hosted benchmark run was not executed because organizer permission was unconfirmed. No unseen evaluation has been run.
+| Metric | Baseline | Candidate offline | Candidate Gemini |
+|---|---:|---:|---:|
+| Root-cause evaluator | 114/123 | 120/123 | 119/123 |
+| Failure domain | 114/123 | 123/123 | 122/123 |
+| First affected component | 114/123 | 123/123 | 122/123 |
+| Severity | 78/123 | 123/123 | 122/123 |
+| Real incident or false alarm | 114/123 | 123/123 | 123/123 |
+| Evidence authenticity | 123/123 | 123/123 | 123/123 |
+| Schema validity | 123/123 | 123/123 | 123/123 |
+| Bundle integrity | 123/123 | 123/123 | 123/123 |
+
+The offline candidate averaged 0.093 seconds per case with 1,176 tool calls and no model tokens. The Gemini comparison averaged 2.906 seconds per case and used 40,311 reported tokens. Its full synthetic development run completed all 123 cases without API, invalid-response, runner, or diagnosis failures. These are public synthetic-development results, not unseen or organizer-data results. The detailed methodology and reproduction commands are in `LEVEL1_FINAL_VALIDATION.md`.
 
 ## Run the Level 1 demo
 

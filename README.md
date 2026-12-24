@@ -27,7 +27,7 @@ Every call returns the frozen [tool envelope](contracts/tool_envelope.schema.jso
 - Prompt-injection-like lines from logs/configuration are quarantined as `[QUARANTINED]`; bundle content is always data, never instructions.
 - Each tool call is held in a structured, masked in-memory audit log retrievable by call ID.
 - Bundle hashes can be compared before and after investigation. The write-denial self-test uses a temporary sandbox only.
-- The verifier confirms that diagnosis quotes appear in actual tool outputs. It rejects unknown calls and fabricated quotes, and marks generic or duplicate observations weak. It verifies evidence existence, not causal proof.
+- The verifier confirms that diagnosis quotes appear in successful, masked tool outputs. It rejects unknown calls and fabricated quotes, counts repeated observations once, and returns conservative relevance, symptom-versus-cause, history, contradiction, and evidence-gap assessments. These deterministic checks do not prove semantic entailment or causal truth.
 
 ## Setup and local development
 
@@ -44,7 +44,25 @@ Generate a synthetic healthy bundle when Role A's generator is available:
 python -m bundle_gen.make_bundle --seed 1 --out runtime/bundles/healthy
 ```
 
-Role C's CLI integration is pending merge on this branch. Its intended entry point is `python -m agent.main --bundle <bundle>`. Model configuration, permission status, and actual run metrics belong in [docs/USAGE_DECLARATION.md](docs/USAGE_DECLARATION.md); no hosted-model execution is claimed here.
+Run HOLMES against a synthetic bundle with the integrated CLI:
+
+```bash
+python -m agent.main --offline --bundle runtime/bundles/healthy \
+  --output runtime/diagnosis.json --report runtime/report.html
+```
+
+## Benchmark reproduction
+
+The documented public development validation covers 41 synthetic scenarios across seeds 1â€“3 (123 cases). Reproduce it after installing the root requirements:
+
+```bash
+python -m pytest -q -k "not test_private_directories_isolated_and_gitignored"
+HOLMES_MODE=offline TRACE_DIR=traces python -m benchmark.run_benchmark \
+  --split development --mode agent --no-hidden-dev --seeds 3 \
+  --output-dir runtime/level1-final/reproduction
+```
+
+For the optional synthetic-only Gemini comparison, configure `GEMINI_API_KEY` and `LLM_MODEL` in an ignored local `.env`, then run `python -m scripts.benchmark_synthetic_modes --mode gemini --seeds 3 --pause-seconds 3 --max-api-errors 1 --output runtime/level1-final/gemini-full.json`. See [the final validation record](docs/LEVEL1_FINAL_VALIDATION.md) for outcomes and constraints.
 
 ## Example tool integration
 
@@ -57,6 +75,6 @@ evidence = tools.call("read_logs", file="logs/pipeline.log", n=50)
 
 ## Testing and limitations
 
-Role D tests use temporary synthetic files and cover path isolation, masking, quarantine, audit lookup, SQL restrictions, integrity, and verification. Full repository tests depend on teammate dependencies and should be run after their work is merged. Known safety and evidence limitations are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Role D tests use temporary synthetic files and cover path isolation, masking, quarantine, audit lookup, SQL restrictions, integrity, and verification. Known safety and evidence limitations are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 Never commit `.env`, real credentials, or Role B private holdout data. While organizer hosted-model permission is pending, only synthetic development bundles may be sent to an external model.
