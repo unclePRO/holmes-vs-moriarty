@@ -1,14 +1,14 @@
 # HOLMES — Role B Evaluation & Fault Suite Status
 
 **From:** Role B (MORIARTY — Chaos, Evaluation & Holdout)
-**Status:** Integrated on `main` (`3904bb5`); `agent/main.py` and `bundle_gen` are merged; fresh-clone `pytest`, unseen holdout, and multi-pipeline robustness scorecards are recorded.
+**Status:** Integrated on `main` (`706549c`, including PR #4 `3734254`); `agent/main.py` and `bundle_gen` are merged; fresh-clone `pytest`, multi-pipeline robustness, and before/after unseen holdout aggregate scorecards are recorded.
 **Safety:** This document contains **only public artifacts and aggregate metrics**. No private `hidden_dev/` or `final_holdout/` filenames, scenarios, or ground-truth labels appear here.
 
 ---
 
 ## 1. Current Integration State
 
-- **`agent/main.py` (Role C):** Merged and verified on `main` (`3904bb5`). Supports `--offline` and `--gemini --synthetic` (or `HOLMES_MODE` / `HOLMES_SYNTHETIC=1`).
+- **`agent/main.py` & bundle-driven layout (Role C):** Merged on `main` (PR #3 `3904bb5` + PR #4 `3734254`). Supports `--offline` and `--gemini --synthetic` (or `HOLMES_MODE` / `HOLMES_SYNTHETIC=1`), discovers component/file/table names from the bundle (`lineage.json`, file listing, `tables/schema.json`), and loads error wordings from `playbooks/*.yaml`.
 - **`bundle_gen/make_bundle.py` (Role A):** Merged and used by `benchmark.build_practice_bundles`, `benchmark.run_benchmark`, and `scripts.benchmark_synthetic_modes`.
 - **Public fault catalog (`faults/catalog/`):** **41** deterministic fault modules covering all 9 failure domains plus false alarms, grouped alerts, unrelated simultaneous alerts, distracting evidence, missing evidence (`inconclusive`), empty lineage, corrupt delivery, dry-run misconfig, wrong GCP project, and XSS log payloads.
 - **Fresh-clone `pytest`:** `tests/b_faults/test_faults.py::test_private_directories_isolated_and_gitignored` verifies directory gitignore rules and catalog isolation on every clone without failing on absent private fixtures. Set `HOLMES_REQUIRE_PRIVATE_FIXTURES=1` locally on Role B's machine to also enforce private fixture counts.
@@ -16,19 +16,23 @@
 
 ---
 
-## 2. Recorded Benchmark Results (Agent Commit `3904bb5`)
+## 2. Recorded Benchmark Results (`3904bb5` vs. PR #4 `3734254` / `706549c`)
 
-| Suite | Mode | Model | Cases | Root cause | Domain | Component | Severity | False alarm | Evidence validity* | Schema | Integrity |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Public dev (41 faults, seeds 1–3) | `offline` | — | 123 | 120/123 (97.6%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 6/6 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) |
-| Public dev subset (6 faults, seed 1) | `gemini` | `gemini-3.5-flash-lite` | 6 | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 1/1 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) |
-| Untouched unseen holdout (seed 1) | `offline` | — | 12 | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
-| Untouched unseen holdout (seed 1) | `gemini` | `gemini-3.5-flash-lite` | 12 | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
-| Multi-pipeline paraphrase robustness | `offline` | — | 12 | 6/12 (50.0%) | 6/12 (50.0%) | 0/12 (0.0%) | 0/12 (0.0%) | 0/3 (0.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Suite | Revision | Mode | Model | Cases | Root cause | Domain | Component | Severity | False alarm | Evidence validity* | Schema | Integrity |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Public dev (41 faults, seeds 1–3) | `3904bb5` | `offline` | — | 123 | 120/123 (97.6%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 6/6 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) |
+| Public dev subset (6 faults, seed 1) | `3904bb5` | `gemini` | `gemini-3.5-flash-lite` | 6 | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 1/1 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) |
+| Multi-pipeline paraphrase robustness** | `3904bb5` | `offline` | — | 12 | 6/12 (50.0%) | 6/12 (50.0%) | 0/12 (0.0%) | 0/12 (0.0%) | 0/3 (0.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Multi-pipeline paraphrase robustness (updated fixture) | `706549c` | `offline` | — | 12 | **12/12 (100.0%)** | **12/12 (100.0%)** | **12/12 (100.0%)** | **12/12 (100.0%)** | **3/3 (100.0%)** | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Untouched unseen holdout (seed 1, first run) | `3904bb5` | `offline` | — | 12 | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Untouched unseen holdout (seed 1, first run) | `3904bb5` | `gemini` | `gemini-3.5-flash-lite` | 12 | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Unseen holdout regression (seed 1) | `706549c` | `offline` | — | 12 | **7/12 (58.3%)** | **7/12 (58.3%)** | **7/12 (58.3%)** | **7/12 (58.3%)** | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Unseen holdout regression (seed 1) | `706549c` | `gemini` | `gemini-3.5-flash-lite` | 12 | **8/12 (66.7%)** | **8/12 (66.7%)** | **10/12 (83.3%)** | **10/12 (83.3%)** | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
 
 *\*Checks quote authenticity (`call_id` + substring match against masked tool output), not semantic entailment.*
+*\*\*The earlier `3904bb5` robustness fixture had 1 run row and omitted the summary table schema in `tables/schema.json`; adding 4 healthy baseline runs and the summary schema produced `12/12` on PR #4 (`706549c`).*
 
-> **Generalization note:** The 97.6% public development score comes from one synthetic pipeline (`daily_sales_ingest`) with mostly template wording and should not be cited as general unseen accuracy. Both the untouched unseen holdout (41.7%) and the non-sales multi-pipeline robustness suite (`benchmark/robustness.py`: 50.0% root cause, 0.0% component/severity) expose clear generalization gaps while confirming 100% abstention safety, evidence authenticity, schema validity, and bundle integrity.
+> **Generalization note:** PR #4 solved pipeline-name generalization on the 3 non-sales pipelines (`12/12`), lifting unseen accuracy from `5/12 (41.7%)` to `7/12 (58.3%)` offline and `8/12 (66.7%)` root-cause / `10/12 (83.3%)` component & severity in Gemini mode. However, `propose_practice()` only sees `ERROR` lines without configs, change history, diffs, or metrics — which turned **2 honest `inconclusive` config-related unseen cases into confident wrong `diagnosed` domains** (while `2` non-`ERROR` / novel unseen cases stayed `inconclusive`, including `1` `real_incident_detection` miss).
 
 ---
 

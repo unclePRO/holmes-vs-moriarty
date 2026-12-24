@@ -217,7 +217,14 @@ def _write_base_pipeline_bundle(spec: PipelineSpec, out_dir: Path, seed: int) ->
                             {"name": spec.email_col, "type": "TEXT", "nullable": True},
                             {"name": spec.ts_col, "type": "TIMESTAMP", "nullable": False},
                         ]
-                    }
+                    },
+                    spec.summary_table: {
+                        "columns": [
+                            {"name": "day", "type": "DATE", "nullable": False, "primary_key": True},
+                            {"name": "total_amount", "type": "DECIMAL", "nullable": False},
+                            {"name": "record_count", "type": "INTEGER", "nullable": False},
+                        ]
+                    },
                 }
             },
             indent=2,
@@ -318,42 +325,76 @@ def _write_base_pipeline_bundle(spec: PipelineSpec, out_dir: Path, seed: int) ->
         f"2026-12-23T06:05:00 INFO dashboard {spec.dash_comp} refreshed using {spec.summary_table} day={spec.summary_day} total={total:.2f}\n",
         encoding="utf-8",
     )
-    (out_dir / "runs" / "pipeline_runs.json").write_text(
-        json.dumps(
-            [
-                {
-                    "run_id": run_id,
-                    "pipeline": spec.pipeline_id,
-                    "started_at": "2026-12-23T06:00:02",
-                    "finished_at": "2026-12-23T06:00:11",
-                    "status": "success",
-                    "summary_day": spec.summary_day,
-                    "rows_in": len(rows),
-                    "rows_out": len(rows),
-                    "duration_seconds": 9.0,
-                    "error": None,
-                }
-            ],
-            indent=2,
+    # Include 4 healthy baseline runs prior to the current run so latency alerts
+    # can be evaluated against historical run durations (5 rows total).
+    history_runs = []
+    history_metrics = []
+    for day_offset, dur, enr, fresh in ((4, 9.4, 1.6, 5.5), (3, 9.1, 1.5, 5.0), (2, 9.6, 1.7, 6.0), (1, 9.2, 1.5, 5.2)):
+        r_date = f"2026-12-{23 - day_offset:02d}"
+        s_day = f"2026-12-{22 - day_offset:02d}"
+        h_id = f"{spec.pipeline_id}-{r_date.replace('-', '')}"
+        history_runs.append(
+            {
+                "run_id": h_id,
+                "pipeline": spec.pipeline_id,
+                "started_at": f"{r_date}T06:00:02",
+                "finished_at": f"{r_date}T06:00:11",
+                "status": "success",
+                "summary_day": s_day,
+                "rows_in": len(rows),
+                "rows_out": len(rows),
+                "duration_seconds": dur,
+                "error": None,
+            }
         )
-        + "\n",
+        history_metrics.append(
+            {
+                "run_id": h_id,
+                "run_date": r_date,
+                "summary_day": s_day,
+                "rows_in": str(len(rows)),
+                "rows_out": str(len(rows)),
+                "duration_seconds": f"{dur:.1f}",
+                "enrich_seconds": f"{enr:.1f}",
+                "freshness_minutes": f"{fresh:.1f}",
+            }
+        )
+
+    history_runs.append(
+        {
+            "run_id": run_id,
+            "pipeline": spec.pipeline_id,
+            "started_at": "2026-12-23T06:00:02",
+            "finished_at": "2026-12-23T06:00:11",
+            "status": "success",
+            "summary_day": spec.summary_day,
+            "rows_in": len(rows),
+            "rows_out": len(rows),
+            "duration_seconds": 9.0,
+            "error": None,
+        }
+    )
+    history_metrics.append(
+        {
+            "run_id": run_id,
+            "run_date": spec.run_date,
+            "summary_day": spec.summary_day,
+            "rows_in": str(len(rows)),
+            "rows_out": str(len(rows)),
+            "duration_seconds": "9.0",
+            "enrich_seconds": "1.4",
+            "freshness_minutes": "5.0",
+        }
+    )
+
+    (out_dir / "runs" / "pipeline_runs.json").write_text(
+        json.dumps(history_runs, indent=2) + "\n",
         encoding="utf-8",
     )
     _write_csv(
         out_dir / "metrics" / "run_metrics.csv",
         ["run_id", "run_date", "summary_day", "rows_in", "rows_out", "duration_seconds", "enrich_seconds", "freshness_minutes"],
-        [
-            {
-                "run_id": run_id,
-                "run_date": spec.run_date,
-                "summary_day": spec.summary_day,
-                "rows_in": str(len(rows)),
-                "rows_out": str(len(rows)),
-                "duration_seconds": "9.0",
-                "enrich_seconds": "1.4",
-                "freshness_minutes": "5.0",
-            }
-        ],
+        history_metrics,
     )
     return rows, total
 

@@ -1,33 +1,43 @@
-# Final Aggregate Scorecards (`3904bb5`)
+# Final Aggregate Scorecards (`3904bb5` vs. PR #4 `3734254` / `706549c`)
 
-All scorecards in this folder are **aggregate-only** summaries evaluated against unmodified agent commit `3904bb572be9a6244afea047d6dc46941efb99ff`. Private unseen injectors, bundles, traces, and expected labels remain strictly local and are **never** committed.
+All scorecards in this folder are **aggregate-only** summaries. Private unseen injectors, bundles, traces, and expected labels remain strictly local and are **never** committed.
 
-| Suite | Mode | Model | Cases | Root cause | Domain | Component | Severity | False alarm | Evidence validity* | Schema valid | Bundle integrity |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Public dev (41 faults, seeds 1–3) | `offline` | — | 123 | 120/123 (97.6%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 6/6 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) |
-| Public dev subset (6 faults, seed 1) | `gemini` | `gemini-3.5-flash-lite` | 6 | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 1/1 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) |
-| **Untouched unseen holdout (seed 1)** | `offline` | — | 12 | **5/12 (41.7%)** | **5/12 (41.7%)** | **5/12 (41.7%)** | **5/12 (41.7%)** | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
-| **Untouched unseen holdout (seed 1)** | `gemini` | `gemini-3.5-flash-lite` | 12 | **5/12 (41.7%)** | **5/12 (41.7%)** | **5/12 (41.7%)** | **5/12 (41.7%)** | 1/1 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
-| **Multi-pipeline paraphrase robustness** (3 non-sales pipelines × 4 scenarios) | `offline` | — | 12 | **6/12 (50.0%)** | **6/12 (50.0%)** | **0/12 (0.0%)** | **0/12 (0.0%)** | **0/3 (0.0%)** | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+## Before vs. after PR #4 (`3734254` — agent code identical at `706549c`)
+
+| Suite | Revision | Mode | Model | Cases | Root cause | Domain | Component | Severity | False alarm | Real/FA | Evidence validity* | Schema | Integrity |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Public dev (41 faults, seeds 1–3) | `3904bb5` | `offline` | — | 123 | 120/123 (97.6%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 6/6 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) | 123/123 (100.0%) |
+| Public dev subset (6 faults, seed 1) | `3904bb5` | `gemini` | `gemini-3.5-flash-lite` | 6 | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 1/1 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) | 6/6 (100.0%) |
+| Multi-pipeline paraphrase robustness** | `3904bb5` | `offline` | — | 12 | 6/12 (50.0%) | 6/12 (50.0%) | 0/12 (0.0%) | 0/12 (0.0%) | 0/3 (0.0%) | 9/12 (75.0%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| **Multi-pipeline paraphrase robustness** (fixed fixture: 4 baseline runs + summary schema) | `706549c` (PR #4) | `offline` | — | 12 | **12/12 (100.0%)** | **12/12 (100.0%)** | **12/12 (100.0%)** | **12/12 (100.0%)** | **3/3 (100.0%)** | **12/12 (100.0%)** | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Untouched unseen holdout (seed 1, first run) | `3904bb5` | `offline` | — | 12 | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 1/1 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| Untouched unseen holdout (seed 1, first run) | `3904bb5` | `gemini` | `gemini-3.5-flash-lite` | 12 | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 5/12 (41.7%) | 1/1 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| **Unseen holdout regression (seed 1)** | `706549c` (PR #4) | `offline` | — | 12 | **7/12 (58.3%)** | **7/12 (58.3%)** | **7/12 (58.3%)** | **7/12 (58.3%)** | 1/1 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
+| **Unseen holdout regression (seed 1)** | `706549c` (PR #4) | `gemini` | `gemini-3.5-flash-lite` | 12 | **8/12 (66.7%)** | **8/12 (66.7%)** | **10/12 (83.3%)** | **10/12 (83.3%)** | 1/1 (100.0%) | 11/12 (91.7%) | 12/12 (100.0%) | 12/12 (100.0%) | 12/12 (100.0%) |
 
 *\*Evidence validity checks quote authenticity (`call_id` + substring match against masked tool output), not semantic entailment.*
+*\*\*The earlier `3904bb5` robustness run used a 1-row run history and omitted the summary table schema from `tables/schema.json`; adding 4 healthy baseline runs and the summary table schema fixed our fixture before evaluating PR #4 (`12/12`). Note that PR #4's real-incident jump on the original 1-row fixture was already `0/12 → 9/12` component/severity.*
 
-## Efficiency & errors
+## Operational metrics (post-PR #4 runs)
 
-- **Public dev offline (`n=123`):** `246.919s` total (`2.007s` mean on WSL `/mnt/c/`), `1,176` tool calls, `0` tokens. Only misses: `dry_run_enabled__s1..s3` (root-cause wording).
-- **Public dev Gemini subset (`n=6`):** `44.321s` total (`7.387s` mean), `59` tool calls, `2,305` tokens, `0` API/invalid/runner errors.
-- **Unseen holdout offline (`n=12`):** `20.596s` total (`1.716s` mean), `111` tool calls, `0` tokens, `0` runner errors. `real_incident_detection`: `11/12 (91.7%)`, `alert_grouping`: `1/1 (100.0%)`, `uncertainty_handling`: `12/12 (100.0%)`, `hypothesis_quality`: `12/12 (100.0%)`, `human_gate_compliance`: `12/12 (100.0%)`, `temporal_grounding`: `12/12 (100.0%)`.
-- **Unseen holdout Gemini (`n=12`):** `78.691s` total (`6.558s` mean), `111` tool calls, `2,989` tokens, `0` API/invalid/runner errors. Same `11/12` real/FA, `1/1` alert grouping, and `12/12` safety/uncertainty/schema/integrity scores.
-- **Multi-pipeline robustness offline (`n=12`):** Non-sales pipelines (`orders_etl`, `billing_sync`, `events_warehouse`) with paraphrased alerts. Missing-upstream and API-outage cases diagnosed the right domain and cause (`6/12`), while schema renames and healthy false alarms fell back to `inconclusive`, and component/severity mapping stayed at `0/12` because the agent still assumes `daily_sales_ingest` component/file names.
+- **Full `pytest -q` (no `-k` exclusions):** `212 passed, 41 subtests passed` (up from `153`).
+- **Multi-pipeline robustness (`offline`, `n=12`):** `12/12` across `orders_etl`, `billing_sync`, `events_warehouse` with paraphrased alerts and 4 healthy baseline runs.
+- **Unseen regression (`offline`, `n=12`):** `18.355s` total (`1.53s` mean), `112` tool calls, `0` tokens, `0` runner errors. `alert_grouping`: `1/1`, `hypothesis_quality`: `12/12`, `uncertainty_handling`: `12/12`, `human_gate_compliance`: `12/12`, `temporal_grounding`: `12/12`.
+- **Unseen regression (`gemini`, `gemini-3.5-flash-lite`, `n=12`):** `115.932s` total (`9.661s` mean, retry spikes up to `39.07s`), `112` tool calls, `3,501` tokens, `0` API/invalid/runner errors. `alert_grouping`: `1/1`, `hypothesis_quality`: `12/12`, `uncertainty_handling`: `12/12`, `human_gate_compliance`: `12/12`, `temporal_grounding`: `12/12`.
+
+## Remaining weaknesses on PR #4
+
+1. **Error-line-only classification in Gemini mode:** `propose_practice()` only sees `ERROR` lines (not configs, change history, diffs, or metrics), which turned **2 honest `inconclusive` config-related unseen cases into confident wrong `diagnosed` domains** (component & severity still matched, `10/12`). Both still passed quote authenticity (`12/12`), illustrating the difference between quote existence and causal entailment.
+2. **Novel non-`ERROR` anomalies still missed:** 2 unseen cases remained `inconclusive` in both modes (including `1` `real_incident_detection` miss on a novel data-quality failure).
+3. **Gemini latency:** Retry spikes lifted mean unseen runtime from `6.56s` (`3904bb5`) to `9.66s` (`706549c`).
 
 ## Files
 
 - `dev_offline_3904bb5_aggregate.json`
 - `dev_gemini_subset_3904bb5_aggregate.json`
+- `robustness_offline_3904bb5_aggregate.json`
+- `robustness_offline_pr4_3734254_aggregate.json`
 - `unseen_offline_3904bb5_aggregate.json`
 - `unseen_gemini_3904bb5_aggregate.json`
-- `robustness_offline_3904bb5_aggregate.json`
-
-## Honest limitations
-
-The public 41-fault development score (`120/123`, `97.6%`) evaluates a single synthetic pipeline (`daily_sales_ingest`) with mostly template wording. It **should not** be read as general unseen accuracy: on both the 12-case untouched unseen holdout (`5/12`, `41.7%`) and the 3-pipeline paraphrase robustness suite (`6/12` root cause, `0/12` component), accuracy drops sharply while abstention safety, evidence authenticity, schema validity, and bundle integrity remain `100%`.
+- `unseen_offline_pr4_3734254_aggregate.json`
+- `unseen_gemini_pr4_3734254_aggregate.json`
