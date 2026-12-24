@@ -1,5 +1,29 @@
 # HOLMES Level 1 final validation
 
+## Update, 24 Dec 2026: component names and error wordings moved out of the code
+
+The sections below describe the earlier `holmes-level1-validation-candidate` revision. This revision changes the agent:
+
+- Component, table and file names come from the bundle (`lineage.json`, the file list and `tables/schema.json`).
+- Error wordings live in `playbooks/*.yaml`. See [ADD_A_FAILURE_CLASS.md](ADD_A_FAILURE_CLASS.md).
+- Call, time and token limits are enforced (12 calls, 900 seconds, 60,000 tokens by default).
+- Steps that visibly worked rule out rival explanations.
+- In Gemini mode, the model may also suggest a class for an error that no playbook recognises. That finding counts as indirect evidence.
+
+Offline results on synthetic public scenarios:
+
+| Check | Result |
+|---|---:|
+| 41 public faults, seeds 1-3, official runner | root cause 123/123, severity 123/123 |
+| 41 public faults, seeds 4-23: status, domain, component and severity | 820/820 |
+| Same 41 faults with every component renamed, seeds 1-3 | 123/123 |
+| 31 reworded errors, first run | 31/31 |
+| 11 further unusual wordings, first run | 0 recognised, 11 inconclusive, 0 wrong |
+
+The team wrote both the rules and these cases, so they do not measure performance on an organizer bundle. Several of the 11 unusual wordings were added to the playbooks afterwards. Gemini has not been run on this revision, and no unseen holdout result is claimed.
+
+---
+
 Development starts from `fe63bdf`, which includes Member B’s five new public scenarios. The original `holmes-level1-goal7` tag remains at `58f295e`. The later `holmes-level1-validation-candidate` tag is the handoff revision for the first unseen evaluation.
 
 ## Development findings

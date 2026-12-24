@@ -26,3 +26,15 @@ typical_hypotheses:
       - "run_sql: duplicate order or primary keys, or a day loaded twice"
     rules_out_if: "the processed day is the expected one and no key appears twice"
 first_evidence_to_gather: [read_runs, list_files, read_logs, read_metrics, lineage]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: another or stale run blocked this run
+    pattern: 'lock file.+already exists|skipped.+lock|another (?:instance|run) is (?:already )?running'
+    component: step
+    priority: 12
+  - meaning: the source delivery is missing or empty
+    pattern: 'source (?:object|file).*(?:not found|empty|contained 0|has 0)|\bno (?:input|data) rows|\b0 data rows|header.only|FileNotFoundError|No such (?:file or directory|object|key)|NoSuchKey|(?:object|blob|key) (?:not found|does not exist)|EmptyDataError|(?:delivery|source|input|upstream).*(?:has not arrived|did not arrive|not delivered)'
+    steps: [extract, validate]
+    component: source
+    priority: 40
