@@ -123,8 +123,31 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             "api_dependency_outage",
             "unrelated_simultaneous_alerts",
             "distracting_evidence_case",
+            # Wave 3 edge cases (22 new public injectors)
+            "yaml_duplicate_key",
+            "yaml_bool_coercion",
+            "env_trailing_whitespace",
+            "env_var_name_mismatch",
+            "commented_out_config",
+            "git_revert_of_fix",
+            "git_formatting_noise",
+            "dependency_version_bump",
+            "git_merge_conflict_markers",
+            "api_html_200_response",
+            "api_pagination_truncation",
+            "api_redirect_post_to_get",
+            "tls_cert_expired",
+            "stale_lock_file",
+            "orphan_tmp_upload",
+            "filename_case_mismatch",
+            "disk_full_mid_write",
+            "sentinel_null_strings",
+            "whitespace_padded_keys",
+            "excel_scientific_notation",
+            "header_case_mismatch",
+            "legitimate_zero_amount_orders",
         }
-        self.assertTrue(expected_names.issubset(set(catalog)))
+        self.assertTrue(expected_names.issubset(set(catalog)), f"Missing: {expected_names - set(catalog)}")
         nine_classes = {
             "data_pipeline",
             "schema_contract",
@@ -299,6 +322,29 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             sql_code = (copy_dir / "repo" / "pipeline" / "summarize.py").read_text(encoding="utf-8")
             self.assertIn("amount >", sql_code)
             self.assertGreaterEqual(len(exp.get("distractor_hypotheses", [])), 3)
+
+    def test_filename_case_mismatch_updates_directory_entry_case(self) -> None:
+        import os
+
+        cls = discover_catalog_faults()["filename_case_mismatch"]
+        with tempfile.TemporaryDirectory() as work:
+            copy_dir = copy_healthy_bundle(self.healthy_dir, Path(work) / "case_mm")
+            fault = cls()
+            fault.inject(copy_dir, seed=2)
+            exp = fault.expected()
+            entries = os.listdir(copy_dir / "data" / "incoming")
+            self.assertIn(exp["actual_filename"], entries)
+            self.assertNotIn("sales.csv", entries)
+
+    def test_env_trailing_whitespace_preserves_bad_suffix(self) -> None:
+        cls = discover_catalog_faults()["env_trailing_whitespace"]
+        with tempfile.TemporaryDirectory() as work:
+            copy_dir = copy_healthy_bundle(self.healthy_dir, Path(work) / "ws_env")
+            fault = cls()
+            fault.inject(copy_dir, seed=1)
+            raw = (copy_dir / "config" / "connections.env").read_bytes().decode("utf-8")
+            key_line = [ln for ln in raw.split("\n") if ln.startswith("EMAIL_VERIFY_API_KEY=")][0]
+            self.assertTrue(key_line.endswith(" ") or key_line.endswith("\r"))
 
     def test_alert_examples_validate_against_frozen_schema(self) -> None:
         import json

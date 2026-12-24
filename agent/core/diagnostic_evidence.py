@@ -70,6 +70,23 @@ class Cause:
 
 def classify_error(step, message):
     """Classify explicit mechanisms. Generic failures and bare error codes stay unresolved."""
+    if re.search(r'no space left|volume full', message, re.I):
+        managed_sql = step == "load" and re.search(r"cloud[_ ]sql", message, re.I)
+        return ("gcp_service", "cloud_sql_sales") if managed_sql else ("infra_config", "ingest_sales")
+    if re.search(r'lock file.+already exists|skipped.+lock', message, re.I):
+        return "data_pipeline", "ingest_sales"
+    if re.search(r"""\bKeyError:\s*['"][A-Z_]+(?:KEY|TOKEN|PASSWORD)['"]""", message):
+        return "infra_config", "email_verify_api" if step == "enrich" else "ingest_sales"
+    if re.search(r'certificate verify failed|(?:leading|trailing) whitespace in Authorization', message, re.I):
+        return "auth_connectivity", "email_verify_api" if step == "enrich" else "ingest_sales"
+    if re.search(r'expected string .+got bool|missing in .+config section|batch_size\s*[:=]\s*0', message, re.I):
+        return "infra_config", "ingest_sales"
+    if step == "enrich" and re.search(r'content.type=text/html|method not allowed|redirect converted', message, re.I):
+        return "api_dependency", "email_verify_api"
+    if step == "summarize" and re.search(r'column .+ does not exist', message, re.I):
+        return "sql_transform", "sales_summary"
+    if re.search(r"\bSyntaxError:", message):
+        return "app_code", "ingest_sales"
     if re.search(r'authentication failed|permission denied|access denied|\b(?:401|403)\b|credentials.+(?:invalid|rejected)|unauthorized', message, re.I):
         component = "cloud_sql_sales" if step == "load" else "email_verify_api" if step == "enrich" else "source_csv"
         return "auth_connectivity", component
@@ -79,7 +96,7 @@ def classify_error(step, message):
         return "gcp_service", "source_csv" if step == "extract" else "cloud_sql_sales"
     if step == "enrich" and re.search(r'bad gateway|\b50[234]\b|name resolution|failed to resolve|\bDNS\b', message, re.I):
         return "api_dependency", "email_verify_api"
-    if step == "extract" and re.search(r'(?:source (?:object|file).*(?:not found|empty)|no (?:input|data) rows|header.only)', message, re.I):
+    if step == "extract" and re.search(r'(?:source (?:object|file).*(?:not found|empty)|no (?:input|data) rows|header.only|FileNotFoundError|No such file or directory)', message, re.I):
         return "data_pipeline", "source_csv"
     if step == "validate" and re.search(r'column .+ not found in source', message, re.I):
         return "schema_contract", "source_csv"
@@ -95,34 +112,69 @@ def error_candidates(reads, alert):
     log = active_pipeline(reads, alert)
     started = time_of(latest_run(reads, alert).get("started_at"))
     for row in log:
-        parsed = re.match(r"\S+ ERROR (\w+) (.+)", row)
+        parsed = re.match(r"\S+ (ERROR|WARN) (\w+) (.+)", row)
         when = event_time(row)
         if not parsed or (started and when and when < started):
             continue
-        signature = classify_error(*parsed.groups())
+        level, step, message = parsed.groups()
+        if level == "WARN" and not re.search(r"skipped.+lock file", message, re.I):
+            continue
+        signature = classify_error(step, message)
         if not signature:
             continue
         domain, component = signature
         if domain == "schema_contract":
-            column = re.search(r"Column '([^']+)' not found in source", parsed[2], re.I)
+            column = re.search(r"Column '([^']+)' not found in source", message, re.I)
             finding = missing_column_finding(list(reads.values()), error=(result, row, column[1] if column else None))
             if not finding:
                 continue
             yield Cause(domain, component, finding["cause"], finding["evidence"], when)
         else:
-            if domain == "app_code":
-                diff = reads.get("diff")
-                added = [line for line in lines(diff) if line.startswith("+") and not line.startswith("+++")]
-                tokens = re.findall(r"'([^']+)'", parsed[2])
-                correlated = next((line for line in added if any(token in line for token in tokens)
-                                   or ("ZeroDivisionError" in parsed[2] and "/" in line)), None)
-                if not correlated:
+            evidence = [citation(result, row, "The failing step records this mechanism.")]
+            statement = f"The {step} step reported {message}."
+            if domain in {"app_code", "sql_transform"}:
+                tokens = re.findall(r'''['"]([^'"]+)['"]''', message)
+                for diff in _diffs(reads):
+                    added = [line for line in lines(diff) if line.startswith("+") and not line.startswith("+++")]
+                    match = next((line for line in added if any(token in line for token in tokens)
+                                  or ("ZeroDivisionError" in message and "/" in line)
+                                  or ("SyntaxError" in message and re.match(r"\+(?:<{7}|>{7}|={7})", line))), None)
+                    if not match and re.search(r"required positional argument.*Loader", message, re.I):
+                        match = next((line for line in added if re.match(r"\+[A-Za-z0-9_-]*yaml[A-Za-z0-9_-]*==[0-9]", line, re.I)), None)
+                        if match:
+                            statement += f" The dependency change ({match[1:].strip()}) corroborates a YAML loader API mismatch."
+                    if match:
+                        evidence.append(citation(diff, match, "The added artifact corroborates the failing code or dependency change."))
+                        break
+                if len(evidence) == 1:
                     continue
-                evidence = [citation(diff, correlated, "The added code contains the operation implicated by the exception.")]
-            else:
-                evidence = []
-            yield Cause(domain, component, f"The {parsed[1]} step reported {parsed[2]}.",
-                        [citation(result, row, "The failing step records this mechanism."), *evidence], when)
+            if domain == "infra_config":
+                config = reads.get("config")
+                clue = next((line.strip() for line in lines(config) if
+                             ("host" in message and re.search(r"^\s*#\s*host:", line))
+                             or ("got bool" in message and re.search(r":\s*(?:yes|no|on|off)\s*$", line, re.I))
+                             or ("batch_size" in message and re.search(r"batch_size:\s*0\b", line))
+                             or ("configured bucket" in message and "bucket:" in line)), None)
+                env_name = re.search(r"""KeyError:\s*['"]([A-Z_]+)['"]""", message)
+                config_rows = lines(config)
+                if env_name:
+                    clue = next((line.strip() for line in config_rows if re.search(
+                        rf"\b[a-z_]+_env:\s*{re.escape(env_name[1])}\s*$", line
+                    )), clue)
+                    if clue:
+                        statement += f" The required environment binding {env_name[1]} was not available to the process."
+                if "batch_size" in message:
+                    indices = [i for i, line in enumerate(config_rows) if re.match(r"\s+batch_size:", line)]
+                    if len(indices) > 1 and len({len(config_rows[i]) - len(config_rows[i].lstrip()) for i in indices}) == 1:
+                        clue = "\n".join(config_rows[indices[0]:indices[-1] + 1]).strip()
+                        statement += " The deployed YAML repeats that key, and the final override sets it to zero."
+                if clue:
+                    evidence.append(citation(config, clue, "The deployed configuration corroborates the reported setting."))
+            yield Cause(domain, component, statement, evidence, when)
+
+
+def _diffs(reads):
+    return [result for slot, result in reads.items() if slot.startswith("diff-")]
 
 
 def totals(reads):
@@ -142,38 +194,75 @@ def data_candidates(reads, alert):
     log = active_pipeline(reads, alert)
     run = latest_run(reads, alert)
     quality = payload(reads.get("quality"))
-    warning = next((row for row in reversed(log) if " WARN " in row and re.search(r'duplicate|null', row, re.I)), None)
-    if warning and isinstance(quality, dict) and quality.get("status") == "failed":
+    values = totals(reads)
+    warning = next((row for row in reversed(log) if " WARN " in row and re.search(
+        r'duplicate|null|scientific notation|sentinel', row, re.I
+    )), None)
+    if isinstance(quality, dict) and quality.get("status") == "failed":
         counts = {key: value for key, value in quality.items() if type(value) is int and value > 0
-                  and re.search(r'duplicate|null', key)}
-        if counts and run.get("rows_out") == quality.get("row_count"):
+                  and re.search(r'duplicate|null|scientific_notation|sentinel', key)}
+        count_check = quality.get("row_count") in (None, run.get("rows_out"))
+        trimmed_duplicates = (
+            values.get("raw_count", 0) - values["unique_trimmed_keys"]
+            if type(values.get("unique_trimmed_keys")) is int else 0
+        )
+        corroborating = warning or next((row for row in reversed(log) if 'dedup' in row), None)
+        if counts and count_check and (warning or trimmed_duplicates > 0 and corroborating):
             detail = ", ".join(f"{key.replace('_', ' ')}: {value}" for key, value in counts.items())
             quote = json_fields(reads["quality"], counts)
             if quote:
+                refs = [
+                    citation(reads["pipeline"], corroborating, "The run log records the affected validation or load."),
+                    citation(reads["quality"], quote, "The quality metrics quantify the anomalies."),
+                ]
+                if not warning:
+                    refs.append(citation(reads["totals"], json_fields(reads["totals"], ("raw_count", "unique_trimmed_keys")),
+                                         "Normalizing key whitespace yields fewer unique keys than records."))
+                statement = f"Measured data-quality violations in the loaded data ({detail})."
+                if "trimmed_duplicate_order_ids" in counts and trimmed_duplicates > 0:
+                    statement += " Whitespace-padded keys passed exact deduplication, but trimming exposes duplicates."
                 yield Cause("data_quality", quality.get("table") or "sales_raw",
-                            f"Loaded records failed measured duplicate or null checks ({detail}).",
-                            [citation(reads["pipeline"], warning, "The load recorded data-quality anomalies."),
-                             citation(reads["quality"], quote, "The quality metrics quantify the anomalies.")],
-                            event_time(warning))
+                            statement,
+                            refs, event_time(corroborating))
 
-    values = totals(reads)
+    pages = [row for row in log if " INFO enrich " in row and re.search(r"\bpage=\d+", row)]
+    last_page = pages[-1] if pages else ""
+    loaded = run.get("rows_out")
+    incoming = run.get("rows_in")
+    page_count = re.search(r"returned (\d+) items", last_page)
+    run_ref = run_evidence(reads, run)
+    if (run_ref and run.get("status") == "success" and "has_more=true" in last_page
+            and type(loaded) is int and type(incoming) is int and loaded < incoming
+            and page_count and int(page_count[1]) == loaded):
+        metadata = ", ".join(re.findall(r"\b(?:page|has_more|next_page)=[A-Za-z0-9_-]+", last_page))
+        yield Cause("api_dependency", "email_verify_api",
+                    f"API pagination truncated the result after a partial page ({metadata}). "
+                    f"The enrichment run loaded {loaded} of {incoming} input rows.",
+                    [citation(reads["pipeline"], last_page, "The last observed API page advertised a continuation."),
+                     run_ref], event_time(last_page))
+
     summary_row = next((row for row in reversed(log) if " INFO summarize " in row), None)
     if (run.get("status") != "success" or not summary_row or not values or totals_match(values)
             or values.get("summary_total") is None or values.get("raw_count") != run.get("rows_out")):
         return
-    diff = reads.get("diff")
-    delta = [line for line in lines(diff) if re.match(r"^[+-][^+-]", line) and re.search(
-        r"\b(?:SELECT|WHERE|GROUP BY|SUM\(|AVG\()", line, re.I)]
-    changed_sql = next((line for line in delta if line.startswith("+")), None)
-    if changed_sql and any(line.startswith("-") for line in delta):
-        quote = json_fields(reads["totals"], ("raw_total", "summary_total", "raw_count", "summary_count"))
-        if quote:
-            yield Cause("sql_transform", "sales_summary",
-                        f"A changed SQL transform produced summary total {values['summary_total']} "
-                        f"while the underlying rows total {values['raw_total']}. SQL change: {changed_sql[1:].strip()}",
-                        [citation(diff, changed_sql, "The code change modifies the aggregation or row selection."),
-                         citation(reads["totals"], quote, "Independent aggregation disagrees with the materialized summary.")],
-                        event_time(summary_row))
+    for diff in _diffs(reads):
+        rows = lines(diff)
+        if not any(row.startswith("diff --git ") and "summarize" in row for row in rows):
+            continue
+        delta = [line for line in rows if re.match(r"^[+-][^+-]", line) and re.search(
+            r"\b(?:SELECT|WHERE|GROUP BY|SUM\(|AVG\()", line, re.I)]
+        removed = {" ".join(line[1:].split()) for line in delta if line.startswith("-")}
+        changed_sql = next((line for line in delta if line.startswith("+") and " ".join(line[1:].split()) not in removed), None)
+        if changed_sql and removed:
+            quote = json_fields(reads["totals"], ("raw_total", "summary_total", "raw_count", "summary_count"))
+            if quote:
+                yield Cause("sql_transform", "sales_summary",
+                            f"A changed SQL transform produced summary total {values['summary_total']} "
+                            f"while the underlying rows total {values['raw_total']}. SQL change: {changed_sql[1:].strip()}",
+                            [citation(diff, changed_sql, "The code change modifies the aggregation or row selection."),
+                             citation(reads["totals"], quote, "Independent aggregation disagrees with the materialized summary.")],
+                            event_time(summary_row))
+                break
 
 
 def json_fields(result, names):
@@ -196,7 +285,9 @@ def run_evidence(reads, run):
 
 def positive_health(reads, alert, run):
     """Only dismiss freshness-style alerts with timely, corroborated positive health."""
-    if run.get("status") != "success" or not re.search(r'\b(?:fresh|refresh|update|partition|stale)', alert["signal"], re.I):
+    signal = alert["signal"]
+    zero_notice = re.search(r"(\d+)\s+zero.amount", signal, re.I)
+    if run.get("status") != "success" or not (zero_notice or re.search(r'\b(?:fresh|refresh|update|partition|stale)', signal, re.I)):
         return []
     if any(" ERROR " in row or (" WARN " in row and re.search(r'null|duplicate|failed|error', row, re.I))
            for row in active_pipeline(reads, alert)):
@@ -227,7 +318,22 @@ def positive_health(reads, alert, run):
     run_ref = run_evidence(reads, run)
     if not run_ref:
         return []
-    return [run_ref,
+    refs = [run_ref,
             citation(reads["dashboard"], dash, "The dashboard refreshed after the successful run and before the alert."),
-            citation(reads["totals"], json_fields(reads["totals"], ("raw_total", "summary_total", "summary_count")),
+            citation(reads["totals"], json_fields(reads["totals"], ("raw_total", "summary_total", "summary_count", "zero_amount_rows")),
                      "The visible total and count reconcile with the source rows.")]
+    if zero_notice:
+        count = int(zero_notice[1])
+        if values.get("zero_amount_rows") != count:
+            return []
+        for slot, ticket in reads.items():
+            if not slot.startswith("ticket-"):
+                continue
+            note = "\n".join(lines(ticket))
+            if re.search(r"^Status: approved$", note, re.M | re.I) and re.search(
+                rf"\b{count}\b.*(?:complimentary|free.gift).*amount=0(?:\.00)?\b", note, re.I,
+            ):
+                refs.append(citation(ticket, note, "The approved business note accounts for the measured zero-amount orders."))
+                return refs
+        return []
+    return refs

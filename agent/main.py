@@ -9,6 +9,7 @@ import sys
 from jsonschema.exceptions import ValidationError
 from report.render_html import render
 
+from agent.core.alert_grouping import primary_alert
 from agent.core.bundle_tools import RoleDTools
 from agent.core.diagnostic_evidence import payload
 from agent.core.llm_client import make_client
@@ -60,7 +61,11 @@ def main(argv=None) -> int:
         client = make_client(selected_mode == "offline", require_gemini=selected_mode == "gemini", practice=not mock)
         tool_mode = "synthetic_mock" if mock else "role_d"
         print(f"HOLMES | client={client.label} | tools={tool_mode}", file=sys.stderr)
-        diagnosis, trace = investigate(alerts[0], client, tools, alert_read=alert_read)
+        primary = primary_alert(alerts)
+        diagnosis, trace = investigate(
+            primary, client, tools, alert_read=alert_read,
+            other_alerts=tuple(alert for alert in alerts if alert is not primary),
+        )
         trace["tool_mode"] = tool_mode
         if "stop_reason" in trace:
             print(trace["stop_reason"], file=sys.stderr)

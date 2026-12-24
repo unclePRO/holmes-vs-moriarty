@@ -4,10 +4,11 @@ import json
 import re
 from time import monotonic
 
+from agent.core.alert_grouping import group_alerts
 from agent.core.confidence import confidence
 from agent.core.diagnostic_evidence import (
     active_pipeline, citation, classify_error, data_candidates, error_candidates, event_time, json_fields,
-    latest_run, lines, payload, positive_health, recent_log, run_evidence, time_of, totals,
+    latest_run, lines, payload, positive_health, recent_log, run_evidence, time_of, totals, totals_match,
 )
 from agent.core.llm_client import ModelError
 from agent.core.playbooks import guided_checks, practice_playbook
@@ -16,7 +17,7 @@ from agent.core.quality_tools import QUALITY_READS
 
 def _triage(alert, reads):
     for row in active_pipeline(reads, alert):
-        error = re.match(r"\S+ ERROR (\w+) (.+)", row)
+        error = re.match(r"\S+ (?:ERROR|WARN) (\w+) (.+)", row)
         found = classify_error(*error.groups()) if error else None
         if found:
             return found[0]
@@ -64,10 +65,24 @@ def _collect(alert, tools, validate):
             collect(slot)
     if domain in {"sql_transform", "app_code"} or current.get("status") == "success":
         collect("revision")
-        revision = re.match(r"[0-9a-f]{40}\b", reads["revision"]["output"]) if usable_result(reads["revision"]) else None
-        if revision:
-            reads["diff"] = tools.call("git_show", {"commit": revision[0]})
-            validate("tool_envelope", reads["diff"])
+        cutoff = time_of(current.get("started_at")) or time_of(alert["time"])
+        revisions = []
+        for row in lines(reads["revision"]):
+            match = re.match(r"^([0-9a-f]{40}) (\S+)", row)
+            if match and cutoff and (committed := time_of(match[2])) and committed <= cutoff:
+                revisions.append(match[1])
+        # Look past cosmetic edits when the stored summary disagrees with the source aggregate.
+        inspect_history = domain == "sql_transform" or bool(totals(reads) and not totals_match(totals(reads)))
+        for index, revision in enumerate(revisions[:4] if inspect_history else revisions[:1]):
+            slot = f"diff-{index}"
+            reads[slot] = tools.call("git_show", {"commit": revision})
+            validate("tool_envelope", reads[slot])
+    if current.get("status") == "success" and re.search(r"\bzero.amount\b", alert["signal"], re.I):
+        collect("tickets")
+        for index, path in enumerate(re.findall(r"(?m)^tickets/[A-Za-z0-9_-]+\.txt$", reads["tickets"]["output"])[:3]):
+            slot = f"ticket-{index}"
+            reads[slot] = tools.call("read_file_head", {"path": path, "n": 30})
+            validate("tool_envelope", reads[slot])
     return reads, playbook, playbooks
 
 
@@ -140,10 +155,10 @@ def _impact(cause, reads, alert, run, descendants):
     events = []
     affected = []
     run_ref = run_evidence(reads, run)
-    failed = run.get("status") == "failed"
+    failed = run.get("status") in {"failed", "skipped"}
     dose = run.get("rows_out")
     if failed and run_ref:
-        statement = "The pipeline recorded a failed run"
+        statement = f"The pipeline recorded a {run['status']} run"
         if type(dose) is int:
             statement += f" with {dose} rows written"
         if isinstance(run.get("duration_seconds"), (int, float)):
@@ -192,7 +207,13 @@ def _impact(cause, reads, alert, run, descendants):
             and abs(float(shown[1]) - values["summary_total"]) <= 0.01
         )
         zero_after_failure = bool(failed and dose == 0 and run.get("rows_in", 0) > 0 and shown and float(shown[1]) == 0)
-        if stale or wrong_total or zero_after_failure:
+        reduced_input = (
+            cause.domain == "api_dependency" and run.get("status") == "success"
+            and type(run.get("rows_in")) is int and type(dose) is int and dose < run["rows_in"]
+            and shown and values.get("summary_count") == dose
+            and values.get("summary_total") == float(shown[1])
+        )
+        if stale or wrong_total or zero_after_failure or reduced_input:
             statement = (
                 "The downstream dashboard reported stale sales data." if stale else
                 f"The downstream dashboard displayed a sales total of {shown[1]} after the affected run."
@@ -201,18 +222,28 @@ def _impact(cause, reads, alert, run, descendants):
                 citation(reads["dashboard"], dash, "The dashboard log records the downstream result.")
             ]))
             affected.append("revenue_dashboard")
-            if wrong_total or zero_after_failure:
+            if wrong_total or zero_after_failure or reduced_input:
                 affected.append("sales_summary")
             events.append((dash_time, statement, reads["dashboard"]["call_id"]))
     return claims, events, sorted(set(affected))
 
 
-def _sla(reads, lineage, run, health):
+def _sla(reads, lineage, run, health, alert):
     component = next((item for item in lineage.get("components", []) if item.get("id") == "sales_summary"), {})
     limit = component.get("sla", {}).get("freshness_minutes")
     if type(limit) not in (int, float) or limit <= 0:
         return "unknown", [], False
     reference = [reads["lineage"]["call_id"]]
+    dashboard = recent_log(reads, "dashboard", alert)
+    age = re.search(r"\bage=(\d+(?:\.\d+)?)m\b", dashboard[-1]) if dashboard else None
+    if age:
+        measured = float(age[1])
+        breached = measured > limit
+        label = "exceeded" if breached else "met"
+        return (
+            f"The dashboard reported a data age of {measured:g} minutes. The {limit:g}-minute freshness target was {label}.",
+            [*reference, reads["dashboard"]["call_id"]], breached,
+        )
     metric_rows = lines(reads.get("metrics"))
     if health and metric_rows and run.get("run_id"):
         rows = csv.DictReader(metric_rows[1:])
@@ -229,7 +260,7 @@ def _sla(reads, lineage, run, health):
     return f"Freshness target: {limit:g} minutes. Actual freshness and SLA status are unknown.", reference, False
 
 
-def investigate_practice(alert, client, tools, alert_read, validate):
+def investigate_practice(alert, client, tools, alert_read, validate, other_alerts=()):
     started = monotonic()
     validate("alert", alert)
     validate("tool_envelope", alert_read)
@@ -251,7 +282,7 @@ def investigate_practice(alert, client, tools, alert_read, validate):
         run.get("status") == "success" and any(" INFO dashboard " in row and " refreshed " in row
                                                 for row in recent_log(reads, "dashboard", alert))
     )
-    sla, sla_ids, breach = _sla(reads, lineage, run, bool(health) or current_refresh)
+    sla, sla_ids, breach = _sla(reads, lineage, run, bool(health) or current_refresh, alert)
     if breach:
         health = []
     stop = None
@@ -340,6 +371,10 @@ def investigate_practice(alert, client, tools, alert_read, validate):
     if status == "inconclusive":
         missing.append(stop or ("Competing explanations require distinguishing evidence." if len(candidates) > 1 or tied and candidates else
                                  "Current-run evidence does not establish a cause or confirm the alert was false."))
+        if not run:
+            missing.append("A completed run record for the alert time.")
+        if not usable_result(reads["metrics"]):
+            missing.append("Run metrics for corroborating row counts or data freshness.")
     if score["level"] == "low" and not missing:
         missing.append("Independent, time-aligned evidence for the finding.")
 
@@ -351,8 +386,9 @@ def investigate_practice(alert, client, tools, alert_read, validate):
     evidence_ids = {item["call_id"] for claim in claims if claim["type"] == "impact" or false_alarm for item in claim["evidence"]}
     if diagnosed and reads.get("lineage") and usable_result(reads["lineage"]):
         evidence_ids.add(reads["lineage"]["call_id"])
+    grouped, links = group_alerts(alert, other_alerts, cause if diagnosed else None, affected, reads)
     diagnosis = {
-        "incident_id": alert["alert_id"], "alert_group": [alert["alert_id"]],
+        "incident_id": alert["alert_id"], "alert_group": grouped,
         "is_real_incident": bool(diagnosed or candidates and not false_alarm or run.get("status") == "failed"),
         "status": status, "failure_domain": cause.domain if diagnosed else "none" if false_alarm else "other",
         "severity": severity,
@@ -375,6 +411,8 @@ def investigate_practice(alert, client, tools, alert_read, validate):
     trace = {
         "mode": client.label, "alert_id": alert["alert_id"], "alert_read": alert_read, "tool_calls": results,
         "playbooks": books, "budget": diagnosis["budget"], "usage_reported": client.usage_reported,
+        "alert_links": links,
+        "ungrouped_alert_ids": [item["alert_id"] for item in other_alerts if item["alert_id"] not in grouped],
     }
     if stop:
         trace["stop_reason"] = stop

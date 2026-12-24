@@ -18,11 +18,11 @@ def validate_contract(name: str, value) -> None:
     validate(value, schema)
 
 
-def investigate(alert: dict, client, tools, *, alert_read: dict | None = None) -> tuple[dict, dict]:
+def investigate(alert: dict, client, tools, *, alert_read: dict | None = None, other_alerts: tuple = ()) -> tuple[dict, dict]:
     if alert_read is not None:
         from agent.core.practice_diagnosis import investigate_practice
 
-        return investigate_practice(alert, client, tools, alert_read, validate_contract)
+        return investigate_practice(alert, client, tools, alert_read, validate_contract, other_alerts)
     started = monotonic()
     validate_contract("alert", alert)
     results = []

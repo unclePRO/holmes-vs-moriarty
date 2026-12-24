@@ -13,15 +13,22 @@ class RoleDTools:
         if not hasattr(tools, "BundleAdapter") or not hasattr(tools, "ToolRegistry"):
             raise ValueError("Member D's BundleAdapter and ToolRegistry are missing. Use a checkout with origin/role-d's tools.")
         self.registry = tools.ToolRegistry(tools.BundleAdapter(bundle))
-        self._observed_revision = None
+        self._observed_revisions = set()
+        self._observed_tickets = set()
 
     def alerts(self) -> tuple[list[dict], dict]:
         envelope = self.registry.call("read_file_head", path="incident.json", n=500)
         if not envelope["ok"] or envelope["truncated"] or envelope["flags"]:
             raise ValueError("Member D's tools could not safely read a complete incident.json.")
         alerts = json.loads(envelope["output"])
-        if not isinstance(alerts, list) or len(alerts) != 1:
-            raise ValueError("HOLMES currently requires a practice bundle with exactly one alert.")
+        if not isinstance(alerts, list) or not alerts:
+            raise ValueError("A practice bundle must contain at least one alert.")
+        from agent.core.loop import validate_contract
+
+        for alert in alerts:
+            validate_contract("alert", alert)
+        if len({alert["alert_id"] for alert in alerts}) != len(alerts):
+            raise ValueError("Alert IDs must be unique within a bundle.")
         return alerts, envelope
 
     def call(self, name: str, args: dict) -> dict:
@@ -29,13 +36,20 @@ class RoleDTools:
             name in PRACTICE_TOOLS and args == PRACTICE_TOOLS[name][1]
         )
         if name == "git_show":
-            approved = bool(self._observed_revision) and args == {"commit": self._observed_revision}
+            approved = set(args) == {"commit"} and isinstance(args["commit"], str) and args["commit"] in self._observed_revisions
+        if name == "read_file_head" and not approved:
+            approved = (set(args) == {"path", "n"} and args["n"] == 30 and isinstance(args["path"], str)
+                        and args["path"] in self._observed_tickets)
         if not approved:
             return self.registry.call("unavailable_practice_tool", requested_tool=name)
         result = self.registry.call(name, **args)
         if name == "git_log" and usable_result(result):
-            match = re.match(r"[0-9a-f]{40}\b", result["output"])
-            self._observed_revision = match[0] if match else None
+            self._observed_revisions = set(re.findall(r"(?m)^[0-9a-f]{40}(?= )", result["output"]))
+        if name == "list_files" and args == {"dir": "tickets"} and usable_result(result):
+            self._observed_tickets = {
+                path for path in result["output"].splitlines()
+                if re.fullmatch(r"tickets/[A-Za-z0-9_-]+\.txt", path)
+            }
         return result
 
     def verify_claims(self, claims: list[dict], results: list[dict]) -> dict:
