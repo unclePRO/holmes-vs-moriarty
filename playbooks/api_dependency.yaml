@@ -24,3 +24,16 @@ typical_hypotheses:
       - "read_config and git_log: base URL, version or request format changed?"
     rules_out_if: "responses parse as before and the request format and URL did not change"
 first_evidence_to_gather: [read_logs, read_metrics, read_config, read_runs, git_log]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: the API answered in an unexpected way
+    pattern: 'content.type=text/html|method not allowed|redirect converted|JSONDecodeError|unexpected (?:response|content)'
+    steps: [enrich]
+    component: api
+    priority: 22
+  - meaning: the API failed, throttled or did not answer
+    pattern: 'bad gateway|\b50[0234]\b|name resolution|failed to resolve|\bDNS\b|connection (?:refused|reset|aborted)|ConnectionError|too many requests|\b429\b|rate.?limit|max retries exceeded|\btimed? ?out\b|(?:temporarily|service) unavailable|(?:peer|remote end) closed connection'
+    steps: [enrich]
+    component: api
+    priority: 42

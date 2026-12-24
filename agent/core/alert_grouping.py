@@ -3,17 +3,17 @@ import re
 
 from agent.core.diagnostic_evidence import event_time, recent_log, time_of
 
-_SALES_SCOPE = re.compile(r"\b(?:daily_sales_ingest|sales_raw|sales_summary|revenue_dashboard)\b", re.I)
 _DOWNSTREAM_SIGNAL = re.compile(r"\b(?:stale|missing|failed|zero|refresh|total|partition|count)\w*\b", re.I)
 
 
-def primary_alert(alerts):
-    scoped = [alert for alert in alerts if _SALES_SCOPE.search(alert["signal"])]
+def primary_alert(alerts, layout=None):
+    """Start from the earliest alert that names a component of this bundle."""
+    scoped = [alert for alert in alerts if layout and layout.mentions(alert["signal"])]
     return min(scoped or alerts, key=lambda alert: (time_of(alert["time"]) is None, time_of(alert["time"])))
 
 
 def group_alerts(primary, others, cause, affected, reads):
-    if cause is None or "revenue_dashboard" not in affected:
+    if cause is None or reads.layout.dashboard not in affected:
         return [primary["alert_id"]], []
     group = [primary["alert_id"]]
     links = []
@@ -22,7 +22,7 @@ def group_alerts(primary, others, cause, affected, reads):
         if (
             not stamp or not cause.time or stamp < cause.time
             or alert.get("source") != "dashboard"
-            or not _SALES_SCOPE.search(alert["signal"])
+            or not reads.layout.mentions(alert["signal"])
             or not _DOWNSTREAM_SIGNAL.search(alert["signal"])
         ):
             continue

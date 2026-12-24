@@ -30,3 +30,11 @@ typical_hypotheses:
       - "compare the last refresh of the consumer with the latest data it should show"
     rules_out_if: "the consumer shows the latest data and refreshed on time"
 first_evidence_to_gather: [read_runs, read_logs, git_log, lineage, read_metrics, list_files]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: a pipeline step exceeded its time limit
+    pattern: '\btimed? ?out\b'
+    steps: [validate, summarize]
+    component: step
+    priority: 90

@@ -23,3 +23,11 @@ typical_hypotheses:
       - "read_logs: grep 'parse', 'codec', 'decode', 'unexpected end', 'field count'"
     rules_out_if: "the first lines parse cleanly with the configured delimiter and encoding"
 first_evidence_to_gather: [read_logs, check_schema, read_file_head, git_log, list_files]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: the input layout no longer matches the table contract
+    pattern: '(?:column|field|header)s?\b.*(?:not found|missing|absent|mismatch|unexpected)|(?:missing|unexpected) (?:required )?(?:column|field)|schema (?:mismatch|drift|changed)|not in index|expected \d+ (?:columns|fields)|\d+ (?:columns|fields),? expected \d+'
+    steps: [extract, validate, load]
+    component: source
+    priority: 52

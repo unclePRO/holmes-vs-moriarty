@@ -1,4 +1,4 @@
-"""Run HOLMES against a synthetic practice bundle or the packaged mock demo."""
+"""Run HOLMES against an incident bundle or the packaged mock demo."""
 import argparse
 import json
 import os
@@ -28,7 +28,7 @@ def _write_output(path: Path, content: str) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bundle", type=Path, required=True, help="Path to a synthetic incident bundle")
+    parser.add_argument("--bundle", type=Path, required=True, help="Path to an incident bundle")
     parser.add_argument("--output", type=Path, help="Write diagnosis JSON to this file")
     parser.add_argument("--report", type=Path, help="Render Member A's HTML report alongside the diagnosis")
     parser.add_argument("--mock-tools", action="store_true", help="Use mock tools with a copy of the packaged demo")
@@ -37,6 +37,9 @@ def main(argv=None) -> int:
     mode.add_argument("--offline", action="store_true", help="Run the local investigation without an LLM API")
     mode.add_argument("--gemini", action="store_true", help="Require a configured Gemini client")
     args = parser.parse_args(argv)
+    from dotenv import load_dotenv
+
+    load_dotenv(dotenv_path=".env")  # Limits apply in offline mode too. Exported variables win.
     try:
         bundle = args.bundle.resolve()
         mock = args.mock_tools or bundle == DEMO_BUNDLE.resolve()
@@ -61,7 +64,7 @@ def main(argv=None) -> int:
         client = make_client(selected_mode == "offline", require_gemini=selected_mode == "gemini", practice=not mock)
         tool_mode = "synthetic_mock" if mock else "role_d"
         print(f"HOLMES | client={client.label} | tools={tool_mode}", file=sys.stderr)
-        primary = primary_alert(alerts)
+        primary = primary_alert(alerts, None if mock else tools.bundle_layout())
         diagnosis, trace = investigate(
             primary, client, tools, alert_read=alert_read,
             other_alerts=tuple(alert for alert in alerts if alert is not primary),

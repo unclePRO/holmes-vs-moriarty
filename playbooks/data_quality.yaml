@@ -27,3 +27,10 @@ typical_hypotheses:
       - "read_logs: the run reports success with no warning about the bad data"
     rules_out_if: "loaded data differs from the source file, which points at the pipeline instead"
 first_evidence_to_gather: [run_sql, read_file_head, read_metrics, read_runs, check_schema]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: the delivered values or file are damaged
+    pattern: 'invalid input syntax for type|UnicodeDecodeError|ParserError|invalid compression|BadGzipFile|(?:compressed|gzip).+(?:csv|input)|duplicate key value|violates .*constraint|null value in column|invalid byte sequence|checksum mismatch|could not convert string to|invalid literal for|malformed (?:row|record|line|value)'
+    component: source
+    priority: 48

@@ -24,3 +24,19 @@ typical_hypotheses:
       - "compare the failure time with a certificate expiry or a changed endpoint"
     rules_out_if: "no certificate or handshake message appears"
 first_evidence_to_gather: [read_logs, read_config, git_log, search_past_incidents, list_files]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: a certificate or credential header was rejected
+    pattern: 'certificate (?:verify failed|has expired|is not yet valid)|certificate expired|(?:ssl|tls).*handshake|\bx509\b|(?:leading|trailing) whitespace in Authorization|(?:control character|invalid header).*(?:Authorization|Bearer)'
+    component: auto
+    priority: 18
+  - meaning: the service rejected the identity or its permission
+    pattern: 'authentication failed|permission denied|access denied|\b(?:401|403)\b(?! (?:rows|records|items|orders))|credentials?.+(?:invalid|rejected|expired)|invalid (?:api key|credentials?|token|password)|invalid_grant|unauthori[sz]ed|\bforbidden\b|(?:token|api key|password).{0,20}(?:expired|revoked|rejected)|not permitted to log ?in|login failed|does not have .*(?:access|permission)|insufficient (?:permission|privilege)s?|DefaultCredentialsError|no pg_hba\.conf entry'
+    component: auto
+    priority: 30
+  - meaning: the pipeline could not reach a service it depends on
+    pattern: 'could not connect to (?:server|host)|connection (?:refused|timed out|reset)|no route to host|network is unreachable|\btimed? ?out\b'
+    steps: [extract, load]
+    component: auto
+    priority: 55

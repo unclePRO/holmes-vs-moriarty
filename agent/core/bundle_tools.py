@@ -1,9 +1,16 @@
 """Connect the investigation loop to Member D's read-only registry."""
 import json
-
-from agent.core.practice_evidence import PRACTICE_TOOLS, usable_result
-from agent.core.quality_tools import QUALITY_READS
 import re
+
+from agent.core.layout import resolve_layout, totals_query
+from agent.core.practice_evidence import PRACTICE_TOOLS, usable_result
+from agent.core.quality_tools import approved_reads
+
+
+def _repair_quarantined(text: str):
+    """Recover pretty-printed alert JSON after Member D's tripwire removed a line."""
+    kept = "\n".join(line for line in text.splitlines() if "[QUARANTINED]" not in line)
+    return json.loads(re.sub(r",(\s*[}\]])", r"\1", kept))
 
 
 class RoleDTools:
@@ -14,42 +21,59 @@ class RoleDTools:
             raise ValueError("Member D's BundleAdapter and ToolRegistry are missing. Use a checkout with origin/role-d's tools.")
         self.registry = tools.ToolRegistry(tools.BundleAdapter(bundle))
         self._observed_revisions = set()
-        self._observed_tickets = set()
+        self._discovered = None
 
     def alerts(self) -> tuple[list[dict], dict]:
         envelope = self.registry.call("read_file_head", path="incident.json", n=500)
-        if not envelope["ok"] or envelope["truncated"] or envelope["flags"]:
+        if not envelope["ok"] or envelope["truncated"]:
             raise ValueError("Member D's tools could not safely read a complete incident.json.")
-        alerts = json.loads(envelope["output"])
+        try:
+            alerts = _repair_quarantined(envelope["output"]) if envelope["flags"] else json.loads(envelope["output"])
+        except ValueError:
+            raise ValueError("incident.json is not readable JSON after unsafe text was removed.") from None
+        if isinstance(alerts, dict):
+            alerts = alerts["alerts"] if isinstance(alerts.get("alerts"), list) else [alerts]
         if not isinstance(alerts, list) or not alerts:
-            raise ValueError("A practice bundle must contain at least one alert.")
+            raise ValueError("The bundle has no alerts to investigate (incident.json is empty).")
         from agent.core.loop import validate_contract
 
         for alert in alerts:
+            if envelope["flags"] and isinstance(alert, dict):
+                alert.setdefault("signal", "[QUARANTINED] The alert text looked like an instruction and was removed.")
             validate_contract("alert", alert)
         if len({alert["alert_id"] for alert in alerts}) != len(alerts):
             raise ValueError("Alert IDs must be unique within a bundle.")
         return alerts, envelope
 
+    def discover(self) -> dict:
+        """List the bundle and read its dependency map once, then fix the approved reads."""
+        if self._discovered is None:
+            listing = self.registry.call("list_files", dir=".")
+            lineage, envelope = self.lineage()
+            files = listing["output"].splitlines() if listing["ok"] else []
+            self.layout = resolve_layout(lineage, files)
+            self.reads = approved_reads(self.layout)
+            self._discovered = {"listing": listing, "lineage": envelope}
+        return self._discovered
+
+    def bundle_layout(self):
+        self.discover()
+        return self.layout
+
     def call(self, name: str, args: dict) -> dict:
-        approved = (name, args) in QUALITY_READS.values() or (
+        self.discover()
+        approved = (name, args) in self.reads.values() or (
             name in PRACTICE_TOOLS and args == PRACTICE_TOOLS[name][1]
         )
         if name == "git_show":
             approved = set(args) == {"commit"} and isinstance(args["commit"], str) and args["commit"] in self._observed_revisions
-        if name == "read_file_head" and not approved:
-            approved = (set(args) == {"path", "n"} and args["n"] == 30 and isinstance(args["path"], str)
-                        and args["path"] in self._observed_tickets)
         if not approved:
             return self.registry.call("unavailable_practice_tool", requested_tool=name)
         result = self.registry.call(name, **args)
         if name == "git_log" and usable_result(result):
             self._observed_revisions = set(re.findall(r"(?m)^[0-9a-f]{40}(?= )", result["output"]))
-        if name == "list_files" and args == {"dir": "tickets"} and usable_result(result):
-            self._observed_tickets = {
-                path for path in result["output"].splitlines()
-                if re.fullmatch(r"tickets/[A-Za-z0-9_-]+\.txt", path)
-            }
+        if name == "read_file_head" and args["path"] == "tables/schema.json" and usable_result(result):
+            self.reads = approved_reads(self.layout, totals_query(self.layout, result["output"]))
         return result
 
     def verify_claims(self, claims: list[dict], results: list[dict]) -> dict:

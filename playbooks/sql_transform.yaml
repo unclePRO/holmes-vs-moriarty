@@ -23,3 +23,11 @@ typical_hypotheses:
       - "check_schema: do the tables and columns the query uses still exist?"
     rules_out_if: "no SQL error in the logs and every referenced table and column exists"
 first_evidence_to_gather: [git_log, git_show, run_sql, check_schema, read_logs]
+# How HOLMES recognises this class in an ERROR line. Add a wording here; no code change is needed.
+# Lower priority numbers are tried first, across all playbooks. component is a role in lineage.json.
+error_signatures:
+  - meaning: the transform SQL is invalid for its input
+    pattern: 'column .+ does not exist|no such column|syntax error at or near|must appear in the GROUP BY|column reference .+ is ambiguous|division by zero'
+    steps: [summarize]
+    component: summary
+    priority: 25
