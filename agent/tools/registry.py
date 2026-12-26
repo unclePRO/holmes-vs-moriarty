@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 import subprocess
+from time import monotonic
 from pathlib import Path
 from typing import Any, Callable
 
@@ -22,10 +23,13 @@ class ToolRegistry:
     MAX_OUTPUT = 32_000
     MAX_ROWS = 100
     MAX_N = 500
+    MAX_SQL_SECONDS = 2
 
-    def __init__(self, adapter: BundleAdapter, audit_log: AuditLog | None = None) -> None:
+    def __init__(self, adapter: BundleAdapter, audit_log: AuditLog | None = None, *, start_call_id: int = 1) -> None:
+        if type(start_call_id) is not int or start_call_id < 1:
+            raise ValueError("start_call_id must be a positive integer")
         self.adapter, self.audit = adapter, audit_log or AuditLog()
-        self._next_call_id = 1
+        self._next_call_id = start_call_id
         self._tools: dict[str, Callable[..., ToolOutput]] = {
             "read_logs": self._read_logs, "read_file_head": self._read_file_head,
             "list_files": self._list_files, "read_config": self._read_config,
@@ -122,7 +126,8 @@ class ToolRegistry:
         return ToolOutput("\n".join(chunks))
 
     def _read_runs(self, n: int = 50) -> ToolOutput:
-        folder = self.adapter.directory("runs", {"runs"}); files = sorted(folder.glob("*.json"))
+        folder = self.adapter.directory("runs", {"runs"})
+        files = sorted(path for path in folder.glob("*.json") if path.is_file() and not path.is_symlink())
         if not files: raise ToolError("runs_not_found")
         records: list[Any] = []
         for path in files:
@@ -135,6 +140,8 @@ class ToolRegistry:
         connection = sqlite3.connect(":memory:")
         tables = self.adapter.directory("tables", {"tables"})
         for path in tables.glob("*.csv"):
+            if path.is_symlink() or not path.is_file():
+                continue
             rows = list(csv.DictReader(path.read_text(encoding="utf-8", errors="replace").splitlines()))
             if not rows or not rows[0]: continue
             columns = list(rows[0]); table = path.stem
@@ -142,6 +149,12 @@ class ToolRegistry:
             quoted = ", ".join('"' + column.replace('"', '""') + '" TEXT' for column in columns)
             connection.execute(f'CREATE TABLE "{table}" ({quoted})')
             connection.executemany(f'INSERT INTO "{table}" VALUES ({",".join("?" for _ in columns)})', [[row.get(column, "") for column in columns] for row in rows])
+        def authorize(action, first, second, database, trigger):
+            allowed = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION}
+            if hasattr(sqlite3, "SQLITE_RECURSIVE"):
+                allowed.add(sqlite3.SQLITE_RECURSIVE)
+            return sqlite3.SQLITE_OK if action in allowed else sqlite3.SQLITE_DENY
+        connection.set_authorizer(authorize)
         return connection
 
     def _run_sql(self, query: str) -> ToolOutput:
@@ -150,12 +163,15 @@ class ToolRegistry:
         if ";" in compact.rstrip(";") or not re.match(r"(?is)^(select|with)\b", compact): raise ToolError("only_single_select_allowed")
         if re.search(r"(?i)\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum)\b", compact): raise ToolError("only_single_select_allowed")
         connection = self._sqlite()
+        deadline = monotonic() + self.MAX_SQL_SECONDS
+        connection.set_progress_handler(lambda: int(monotonic() > deadline), 1000)
         try:
             cursor = connection.execute(compact.rstrip(";")); names = [item[0] for item in cursor.description or []]
             rows = cursor.fetchmany(self.MAX_ROWS + 1); truncated = len(rows) > self.MAX_ROWS
             return ToolOutput(json.dumps([dict(zip(names, row)) for row in rows[:self.MAX_ROWS]], default=str, indent=2), truncated)
         except sqlite3.Error as exc:
-            raise ToolError("sql_query_failed") from exc
+            reason = "sql_time_limit_exceeded" if monotonic() > deadline else "sql_query_failed"
+            raise ToolError(reason) from exc
         finally: connection.close()
 
     def _check_schema(self, table: str) -> ToolOutput:
@@ -177,7 +193,7 @@ class ToolRegistry:
 
     def _git_show(self, commit: str) -> ToolOutput:
         if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-fA-F]{4,64}", commit): raise ToolError("invalid_commit")
-        return ToolOutput(self._git(["show", "--no-ext-diff", "--format=fuller", commit]))
+        return ToolOutput(self._git(["show", "--no-ext-diff", "--no-textconv", "--format=fuller", commit]))
 
     def _lineage(self, component: str | None = None) -> ToolOutput:
         data = self.adapter.json("lineage.json", {"lineage.json"})
@@ -192,8 +208,14 @@ class ToolRegistry:
     def _search_past_incidents(self, text: str) -> ToolOutput:
         if not isinstance(text, str) or not text.strip() or len(text) > 500: raise ToolError("invalid_search_text")
         folder = self.adapter.directory("past_incidents", {"past_incidents"})
-        matches = []
-        for path in sorted(folder.glob("*.json")):
+        matches = []; flags: list[str] = []
+        for path in sorted(path for path in folder.glob("*.json") if path.is_file() and not path.is_symlink()):
             raw = path.read_text(encoding="utf-8", errors="replace")
-            if text.lower() in raw.lower(): matches.append({"file": path.name, "incident": json.loads(raw)})
-        return ToolOutput(json.dumps(matches, indent=2), len(matches) > self.MAX_ROWS)
+            if text.lower() in raw.lower():
+                try:
+                    incident = json.loads(raw)
+                    matches.append({"file": path.name, "reference_type": "historical_reference", "incident": incident})
+                except json.JSONDecodeError:
+                    flags.append(f"malformed_historical_artifact:{path.name}")
+                    matches.append({"file": path.name, "reference_type": "historical_reference", "status": "malformed"})
+        return ToolOutput(json.dumps(matches[:self.MAX_ROWS], indent=2), len(matches) > self.MAX_ROWS, tuple(flags))
