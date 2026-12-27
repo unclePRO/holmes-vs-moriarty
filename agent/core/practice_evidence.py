@@ -25,7 +25,7 @@ def usable_result(result: dict) -> bool:
     args = result["args"]
     return "[TRUNCATED]" not in result["output"] and (
         result["tool"] == "read_file_head" and args.get("n") in {1, 16}
-        and str(args.get("path", "")).startswith("data/incoming/")
+        and str(args.get("path", "")).startswith(("data/incoming/", "data/archive/"))
         and len(result["output"].splitlines()) == args["n"]
         or result["tool"] == "read_logs" and not args.get("grep")
         or result["tool"] == "read_runs"

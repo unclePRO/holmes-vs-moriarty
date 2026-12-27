@@ -1,7 +1,8 @@
 """Separate assertions about a cause from observed outcomes and provenance."""
 from dataclasses import dataclass
+from datetime import timedelta
 
-from agent.core.diagnostic_evidence import latest_run, run_evidence, time_of
+from agent.core.diagnostic_evidence import active_pipeline, event_time, latest_run, run_evidence, time_of
 from agent.core.practice_evidence import usable_result
 
 
@@ -44,6 +45,22 @@ def evaluate_cause(cause, reads, alert):
     run_ref = run_evidence(reads, run)
     started = time_of(run.get("started_at"))
     finished = time_of(run.get("finished_at"))
+    error = run.get("error")
+    # Some run summaries round the finish time differently from the per-stage log.
+    # Allow limited skew only when the run record explicitly names this error.
+    pipeline_call = (reads.get("pipeline") or {}).get("call_id")
+    if (finished and isinstance(error, str) and error
+            and any(ref["call_id"] == pipeline_call and ref["quote"].endswith(error) for ref in cause.evidence)):
+        finished = min(stamp, finished + timedelta(seconds=2))
+        duration = run.get("duration_seconds")
+        if started and type(duration) in (int, float) and 0 < duration <= 86400:
+            predicted = started + timedelta(seconds=duration)
+            for row in active_pipeline(reads, alert):
+                terminal = event_time(row)
+                if (terminal and cause.time <= terminal <= stamp and " ERROR run failed " in row
+                        and abs((terminal - predicted).total_seconds()) <= 2):
+                    finished = max(finished, terminal)
+                    break
     # A repeated error string is not corroboration. A separate terminal outcome is.
     if (run_ref and "runs" not in sources and run.get("status") in {"failed", "skipped"}
             and started and started <= cause.time <= (finished or stamp)):

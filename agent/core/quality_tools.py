@@ -37,6 +37,8 @@ def approved_reads(layout: Layout, totals: str | None = None) -> dict:
             reads[f"measure-{index}"] = ("read_metrics", {"name": file.split("/", 1)[1], "window": 100})
         elif re.fullmatch(r"data/(?:incoming|raw|transformed|processed)/.+\.(?:csv|tsv|jsonl)", file):
             reads[f"sample-{index}"] = ("read_file_head", {"path": file, "n": 16})
+        elif re.fullmatch(r"data/archive/.+\.(?:csv|tsv)", file):
+            reads[f"baseline-{index}"] = ("read_file_head", {"path": file, "n": 16})
         elif re.fullmatch(r"changes/.+\.json", file) and file != "changes/change_history.json":
             reads[f"state-{index}"] = ("read_file_head", {"path": file, "n": 100})
         elif re.fullmatch(r"logs/.+\.(?:log|jsonl|txt)", file) and file not in {layout.pipeline_log, layout.dashboard_log}:

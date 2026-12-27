@@ -210,6 +210,8 @@ def _bad_type(value, kind):
         return not (type(value) is int or isinstance(value, str) and re.fullmatch(r"[+-]?\d+", value))
     if kind in {"NUMERIC", "DECIMAL", "FLOAT", "REAL", "DOUBLE"}:
         return type(_scalar(value)) not in (int, float)
+    if kind in {"TIMESTAMP", "DATETIME"}:
+        return not (isinstance(value, str) and ("T" in value or " " in value) and time_of(value))
     if kind in {"BOOL", "BOOLEAN"}:
         return not (type(value) is bool or isinstance(value, str) and value.lower() in {"true", "false"})
     return False

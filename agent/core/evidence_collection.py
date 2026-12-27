@@ -137,6 +137,7 @@ def inventory(reads, approved, current, alert):
             historical = source.startswith("past_incidents/") or bool(
                 run_id and current.get("run_id") and run_id != current["run_id"]
                 or when and (start and when < start or alert_time and when > alert_time))
+            historical |= source.startswith("data/archive/")
             scoped = not historical and bool(run_id and run_id == current.get("run_id")
                                                or when and start and alert_time and start <= when <= alert_time)
             key = source, quote, repr(row)

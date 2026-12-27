@@ -1,5 +1,6 @@
 """Work out what each part of an incident bundle is called, from the bundle itself."""
 from dataclasses import dataclass, field
+import csv
 import json
 import re
 
@@ -115,6 +116,11 @@ def resolve_layout(lineage: dict | None, listing: list[str], signal: str = "") -
     incoming = [path for path in listing if re.fullmatch(r"data/incoming/.*[^/]", path)]
     metrics = tuple(path[8:] for path in listing if re.fullmatch(r"metrics/[^/]+", path))
     database = of_kind(r"database|warehouse", inputs)
+    if database == UNKNOWN and tables:
+        sink_dependencies = {edge["from"] for edge in edges if edge["to"] == tables[0]}
+        backing_databases = [name for name in sink_dependencies if re.search(r"database|warehouse", kinds.get(name, ""))]
+        if len(backing_databases) == 1:
+            database = backing_databases[0]
     platform = next((str(item.get("platform", "")) for item in items if item["id"] == database), "")
     return Layout(
         platform=platform,
@@ -143,7 +149,7 @@ def _columns(schema: dict, table: str) -> list[tuple[str, str]]:
             if isinstance(col, dict) and re.fullmatch(r"\w+", str(col.get("name", "")))]
 
 
-def totals_query(layout: Layout, schema_text: str) -> str | None:
+def totals_query(layout: Layout, schema_text: str, summary_header: str = "") -> str | None:
     """Build the one approved aggregate that compares the raw table with its summary."""
     try:
         schema = json.loads(schema_text)
@@ -157,6 +163,21 @@ def totals_query(layout: Layout, schema_text: str) -> str | None:
 
     key, amount, when = (raw[0][0] if raw else None), first(raw, number), first(raw, moment)
     day, total, count = first(summary, moment), first(summary, number), first(summary, whole)
+    if not summary and summary_header:
+        try:
+            fields = next(csv.reader([summary_header], strict=True))
+        except csv.Error:
+            return None
+        if not fields or len(set(fields)) != len(fields) or not all(re.fullmatch(r"[A-Za-z_]\w*", item) for item in fields):
+            return None
+
+        def named(pattern):
+            matches = [item for item in fields if re.fullmatch(pattern, item, re.I)]
+            return matches[0] if len(matches) == 1 else None
+
+        day = named(r"day|date|partition_date|summary_day")
+        total = named(r"total|total_\w+|sum_\w+")
+        count = named(r"count|(?:row|record|item)_count")
     if not all((key, amount, when, day, total, count)) or not all(
         re.fullmatch(r"[A-Za-z_]\w*", name) for name in (layout.raw, layout.summary)
     ):
