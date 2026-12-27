@@ -23,6 +23,8 @@ class RoleDTools:
         self._observed_revisions = set()
         self._discovered = None
         self.budget = budget
+        self._table_schema = None
+        self._summary_header = ""
 
     def alerts(self) -> tuple[list[dict], dict]:
         envelope = self.registry.call("read_file_head", path="incident.json", n=500)
@@ -74,6 +76,8 @@ class RoleDTools:
         graph = graph if isinstance(graph, dict) else {}
         paths = listing["output"].splitlines() if listing and listing["ok"] else []
         self.layout = resolve_layout(graph, paths, alert["signal"])
+        self._table_schema = None
+        self._summary_header = ""
         self.reads = approved_reads(self.layout)
         return self.layout
 
@@ -93,8 +97,13 @@ class RoleDTools:
         result = self.registry.call(name, **args)
         if name == "git_log" and usable_result(result):
             self._observed_revisions = set(re.findall(r"(?m)^[0-9a-f]{40}(?= )", result["output"]))
-        if name == "read_file_head" and args["path"] == "tables/schema.json" and usable_result(result):
-            self.reads = approved_reads(self.layout, totals_query(self.layout, result["output"]))
+        if name == "read_file_head" and usable_result(result):
+            if args["path"] == "tables/schema.json":
+                self._table_schema = result["output"]
+            elif args["path"] == f"tables/{self.layout.summary}.csv" and result["output"]:
+                self._summary_header = result["output"].splitlines()[0]
+            if self._table_schema:
+                self.reads = approved_reads(self.layout, totals_query(self.layout, self._table_schema, self._summary_header))
         return result
 
     def verify_claims(self, claims: list[dict], results: list[dict]) -> dict:

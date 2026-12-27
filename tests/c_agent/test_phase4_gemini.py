@@ -82,3 +82,26 @@ def test_verified_health_survives_provider_failure(healthy, tmp_path):
     assert diagnosis["status"] == "false_alarm"
     assert trace["failure_kind"] == "api_error"
     assert trace["gemini_review"]["changed_diagnosis"] is False
+
+
+def test_model_gap_can_only_select_an_unread_approved_route(monkeypatch):
+    from agent.core.practice_diagnosis import _follow_up
+
+    monkeypatch.setenv("MAX_TOOL_CALLS", "2")
+    calls = []
+    budget = Budget(used=1)
+
+    def call(tool, args):
+        calls.append((tool, args))
+        return {"tool": tool, "args": args, "call_id": 2}
+
+    tools = SimpleNamespace(call=call, reads={
+        "sample-0": ("read_file_head", {"path": "already-read.csv"}),
+        "sample-1": ("read_file_head", {"path": "approved.csv"}),
+        "sample-2": ("read_file_head", {"path": "later.csv"}),
+    })
+    reads = {"header": {"tool": "read_file_head", "args": {"path": "already-read.csv"}}}
+    review = [{**HYPOTHESIS, "missing": [{"category": "samples", "condition": "Read a different path."}]}]
+    assert _follow_up(review, reads, tools, lambda *_: None, budget) == 2
+    assert _follow_up(review, reads, tools, lambda *_: None, budget) is None
+    assert calls == [("read_file_head", {"path": "approved.csv"})]

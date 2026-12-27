@@ -127,9 +127,26 @@ def classify_row(reads, step, message):
     if phase(step) != "summarize" and missing_from_header(reads, message):
         return "schema_contract", reads.layout.source  # The files prove it, whatever the wording is.
     names = reads.layout
+    from agent.core.runtime_observations import terminal_operation
+    if operation := terminal_operation(reads, step, message):
+        return operation
+    if phase(step) == "extract" and re.search(
+        r"\bBadGzipFile\b|(?:compressed|gzip|zlib|deflate).*(?:end.of.stream|unexpected EOF|truncat|invalid header)",
+        message, re.I,
+    ):
+        return "data_pipeline", names.source
+    if phase(step) == "summarize" and re.search(r"\bSQLSTATE\W{0,3}(?:22012|42\w{3})\b", message, re.I):
+        return "sql_transform", names.summary
+    if re.search(r"\b\w+(?:Error|Exception):.*\.(?:py|rb|js|ts|java)\b", message):
+        classified = classify_error(step, message, names)
+        if classified and classified[0] == "sql_transform" and not re.search(r"\bSQLSTATE\b", message, re.I):
+            return "app_code", names.step
     if names.platform and names.database in message:
         message += f" ({names.platform})"  # Say what kind of database the component is.
-    return classify_error(step, message, names)
+    classified = classify_error(step, message, names)
+    if classified == ("gcp_service", "unknown") and names.database != "unknown" and phase(step) == "load":
+        return "gcp_service", names.database
+    return classified
 
 
 def recovered(reads, alert, row, step):
@@ -159,7 +176,13 @@ def _changed(diff):
 def _code_change(reads, message):
     """Find the recent change that matches the exception, or None."""
     tokens = re.findall(r"""['"]([^'"]+)['"]""", message)
+    location = re.search(r"\b([\w./-]+\.py):(\d+)\b", message)
     for diff in _diffs(reads):
+        target = _changed_line(lines(diff), location[1].removeprefix("repo/"), int(location[2])) if location else None
+        if target:
+            return diff, target, " The pre-run change modified the exact line named by the exception."
+        if location:
+            continue
         match = next((line for line in _changed(diff) if any(token in line for token in tokens)
                       or ("ZeroDivisionError" in message and "/" in line)
                       or ("SyntaxError" in message and re.match(r"\+(?:<{7}|>{7}|={7})", line))), None)
@@ -174,6 +197,24 @@ def _code_change(reads, message):
             if match:
                 return diff, match, (f" The dependency upgrade in {files[0][6:].strip()} "
                                      f"({match[1:].strip()}) corroborates a library API mismatch.")
+    return None
+
+
+
+def _changed_line(rows, target, number):
+    """Locate added code at the exception's source path and line in a unified diff."""
+    path, current = "", 0
+    for row in rows:
+        if row.startswith("+++ "):
+            path, current = row[4:].removeprefix("b/"), 0
+        elif path != target:
+            continue
+        elif matched := re.match(r"^@@ .* \+(\d+)(?:,\d+)? @@", row):
+            current = int(matched[1])
+        elif current and row.startswith(("+", " ")):
+            if current == number and row.startswith("+"):
+                return row
+            current += 1
     return None
 
 
@@ -435,9 +476,36 @@ def positive_health(reads, alert, run):
     signal = alert["signal"]
     zero_notice = re.search(r"(\d+)\s+zero[- ]\w+", signal, re.I)
     slow = re.search(r"\b(?:latency|slow\w*|duration|response time)\b", signal, re.I)
-    if run.get("status") != "success" or not (zero_notice or slow or re.search(r'\b(?:fresh|refresh|update|partition|stale)', signal, re.I)):
+    if run.get("status") != "success":
         return []
-    if any((" ERROR " in row and not ((item := entry(row)) and recovered(reads, alert, row, item[1]))) or (" WARN " in row and re.search(r'null|duplicate|failed|error', row, re.I))
+    active = active_pipeline(reads, alert)
+    recovered_warning = None
+    warning_pattern = r"\b(?:retry|fall(?:ing)? back|fallback|cache miss)\b"
+    for index, row in enumerate(active):
+        parsed = entry(row)
+        if not parsed or parsed[0] != "WARN":
+            continue
+        _, step, message = parsed
+        if (re.search(warning_pattern, message, re.I)
+                and phase(step) == "enrich"
+                and re.search(r"\b(?:HTTP\s+[45]\d\d|cache[ _]miss)\b", message, re.I)
+                and re.search(r"\b(?:HTTP\s+[45]\d\d|cache[ _](?:hit|miss))", signal, re.I)):
+            later = next((line for line in active[index + 1:] if (event := entry(line))
+                          and event[0] == "INFO" and event[1] == step
+                          and re.search(r"\bstatus=2\d\d\b", event[2])), None)
+            if later:
+                recovered_warning = later
+    historical_backfill = next((line for line in lines(reads.get("pipeline"))
+                                if (historical := re.search(r"\bbackfill\w*.*\bhistorical partition (\d{4}-\d{2}-\d{2})\b", line, re.I))
+                                and re.search(r"\b(?:status=success|re.verified|completed)\b", line, re.I)
+                                and isinstance(run.get("summary_day"), str) and historical[1] < run["summary_day"]
+                                and event_time(line) and time_of(alert["time"])
+                                and event_time(line) <= time_of(alert["time"])), None)
+    backfill_alert = historical_backfill and re.search(r"\bbackfill\b", signal, re.I)
+    if not (zero_notice or slow or recovered_warning or backfill_alert
+            or re.search(r"\b(?:fresh|refresh|update|partition|stale)", signal, re.I)):
+        return []
+    if any((" ERROR " in row and not ((item := entry(row)) and recovered(reads, alert, row, item[1]))) or (" WARN " in row and re.search(r'null|duplicate|failed|error|anomal|mismatch|violat', row, re.I))
            for row in active_pipeline(reads, alert)):
         return []
     quality = payload(reads.get("quality"))
@@ -469,6 +537,10 @@ def positive_health(reads, alert, run):
             citation(reads["dashboard"], dash, "The dashboard refreshed after the successful run and before the alert."),
             citation(reads["totals"], json_fields(reads["totals"], ("raw_total", "summary_total", "summary_count", "zero_amount_rows")),
                      "The visible total and count reconcile with the source rows.")]
+    if recovered_warning:
+        refs.append(citation(reads["pipeline"], recovered_warning, "The same stage observed a successful dependency response after the warning."))
+    if backfill_alert:
+        refs.append(citation(reads["pipeline"], historical_backfill, "The completed backfill concerns an older partition than the current run."))
     if slow:
         timing = normal_duration(reads, run)
         return [*refs, timing] if timing else []

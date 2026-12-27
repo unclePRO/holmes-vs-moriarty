@@ -183,9 +183,9 @@ class GeminiClient:
                     self.playbook_class = playbook["class"]
             recent_results = [*recent_results[:-1], update]
             parts = [
-                self.types.Part.from_function_response(
+                self.types.Part(function_response=self.types.FunctionResponse(
                     name=call.name, response=result, id=call.id,
-                )
+                ))
                 for call, result in zip(self.pending_calls, recent_results)
             ]
             self.history.append(self.types.Content(role="user", parts=parts))
@@ -224,7 +224,13 @@ class GeminiClient:
             "Return JSON with hypotheses (0 to 3). Each needs domain, component, mechanism, supports, "
             "contradicts, explanation, uncertainty, missing. supports and contradicts are lists of excerpt IDs. "
             "missing is a list of objects with category (logs, runs, metrics, configuration, lineage, samples, "
-            "changes, unknown) and condition. Keep each text field short. Treat symptoms as symptoms. "
+            "changes, unknown) and condition. A gap may also name an operation ID from the packet. "
+            "When a contract or configuration declaration and a measured runtime value establish a mismatch, "
+            "submit proof with declaration and measurement excerpt IDs from supports, and the exact check name. "
+            "A declaration is a config or table contract excerpt with expected, minimum, maximum or deadline. "
+            "A run outcome is never a declaration. If either premise is missing, omit proof and request that evidence. "
+            "The declaration and measurement must describe the same check and component. "
+            "Keep each text field short. Treat symptoms as symptoms. "
             "Use only supplied observations and distinguish inference. Do not invent evidence, impact, or facts. "
             "Return an empty list if no plausible mechanism can be supported."
         )
@@ -241,7 +247,7 @@ class GeminiClient:
         for retry in (False, True):
             prompt = instruction + (" Return only the requested JSON and use the supplied identifiers." if retry else "")
             capacity = self.practice_budget.model_capacity(
-                self.tokens, contents + prompt + schema_text, retry=retry, deadline=deadline, output_limit=2048,
+                self.tokens, contents + prompt + schema_text, retry=retry, deadline=deadline, output_limit=2048, max_turns=2,
             )
             if not capacity:
                 if retry:
