@@ -91,6 +91,8 @@ def next_read(reads, approved, alert, run, domain, candidates, unexplained, hint
     code_error = bool(re.search(r"\.(?:py|sql|js|java):\d+\b", text))
     if domain in {"sql_transform", "app_code"} or disputed_totals or code_error:
         want(110 if disputed_totals else 90, "Find a pre-run change that explains the failing transform", "revision")
+    if any(re.search(r"\sERROR\s", ref["quote"]) for item in candidates for ref in item.evidence[:1]):
+        want(80, "Check whether a deployed setting explains the terminal error", "config")
     if unexplained or candidates:
         want(76, "Look for a change associated with the failing operation", "changes")
     hints = tuple(hints)

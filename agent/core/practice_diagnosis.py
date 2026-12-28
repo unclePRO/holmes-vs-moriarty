@@ -320,7 +320,9 @@ def _assess(reads, approved, alert, reviews=()):
         candidates = clue_candidates(reads, alert, unexplained)
         unexplained = [] if candidates else unexplained
     verified, proofs = verify_hypotheses(evidence_inventory, reads, alert, run, reviews)
-    candidates, mechanisms = assess_mechanisms([*candidates, *verified], evidence_inventory, reads, alert, run)
+    candidates = prefer_supported([*candidates, *verified], reads, alert, run, reviews)
+    unexplained = [] if candidates else unexplained
+    candidates, mechanisms = assess_mechanisms(candidates, evidence_inventory, reads, alert, run)
     observations.conflicting |= any(item.status == "conflicting" for item in proofs)
     evidence_inventory["causal_hypotheses"] = [item.trace() for item in proofs]
     observations.conflicting |= any(item["status"] == "conflicting" for item in mechanisms)
@@ -435,6 +437,7 @@ def _investigate(alert, client, tools, validate, budget, supplemental=(), *, hos
                 ("measure-", "log-", "metrics-file-", "state-", "settings-"))
                 or item[1].startswith("history-") and abnormal and not any(slot.startswith("history-") for slot in reads)
                 or item[1] == "config" and cause and cause.domain == "infra_config"
+                or cause and still_useful(cause, item[1])
                 or item[1] in {"quality", "tables", "totals"} and run.get("status") == "success"
                 or item[1] in {"schema", "header", "config", "tables"} and any(
                     (parsed := entry(row)) and parsed[0] == "ERROR" and phase(parsed[1]) == "validate"
@@ -575,6 +578,8 @@ def _assemble(alert, client, tools, alert_read, validate, other_alerts, started,
         timeline=bool(event and symptom and event <= symptom and not contradiction),
         direct=(cause_ok and cause.strength == "direct_support") or health_ok, contradiction=contradiction, dropped=bool(verification["dropped"]),
     )
+    if cause_ok and str(cause.mechanism).startswith("reviewed:"):
+        score.update(score=min(score["score"], 0.70), level="medium" if score["score"] >= 0.50 else "low")
     score["breakdown"]["mode"] = client.label
     score["breakdown"]["usage_reported"] = client.usage_reported
     diagnosed = cause_ok and score["score"] >= 0.50 and not contradiction
