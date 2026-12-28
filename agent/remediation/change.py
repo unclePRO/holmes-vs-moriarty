@@ -335,14 +335,9 @@ def _config_change(registry, calls, trace, evidence, alert_time):
 
 def _mapping_change(registry, calls, trace, evidence):
     edits = list(dict.fromkeys(_cited_edits(trace, evidence)))
-    if len(edits) != 1:
-        return Change()
-    path, previous, current = edits[0]
+    path, previous, current = edits[0] if len(edits) == 1 else (None, "", "")
     target = resolve_target(registry, path)
-    change = Change(target=target, suggestion="Review the evidenced input column mapping.")
-    old_map, new_map = _MAPPING.fullmatch(previous), _MAPPING.fullmatch(current)
-    if not target or not old_map or not new_map or old_map[1] != new_map[1] or old_map[2] == new_map[2]:
-        return change
+    change = Change(target=target, suggestion="Review the evidenced input column mapping." if target else None)
     cited = {ref["call_id"] for ref in evidence}
     schemas = [call for call in _trace_calls(trace, "check_schema") if call["call_id"] in cited]
     headers = [call for call in _trace_calls(trace, "read_file_head")
@@ -357,9 +352,18 @@ def _mapping_change(registry, calls, trace, evidence):
     ):
         return change
     observed = header_columns(headers[0]["output"])
+    expected = [column["name"] for column in columns]
+    header_args = headers[0].get("args")
+    input_path = header_args.get("path") if isinstance(header_args, dict) else None
+    if observed and expected and observed != expected and resolve_target(registry, input_path):
+        change.suggestion = "Ask the source owner to confirm and align the column mapping with the declared contract."
+        change.detail = "The cited header differs from the contract. The evidence does not establish the intended mapping."
+
+    old_map, new_map = _MAPPING.fullmatch(previous), _MAPPING.fullmatch(current)
+    if not target or not old_map or not new_map or old_map[1] != new_map[1] or old_map[2] == new_map[2]:
+        return change
     if observed.count(old_map[1]) != 1 or len(observed) != len(set(observed)):
         return change
-    expected = [column["name"] for column in columns]
     corrected = [old_map[2] if column == old_map[1] else column for column in observed]
     deployed = [new_map[2] if column == new_map[1] else column for column in observed]
     source = _read(registry, calls, "read_file_head", path=path, n=500)
@@ -370,6 +374,7 @@ def _mapping_change(registry, calls, trace, evidence):
                      if passed else "The corrected mapping or its source did not match the retrieved evidence.")
     if not passed:
         return change
+    change.suggestion = "Review reversal of the evidenced input column mapping edit."
     change.evidence = (_ref(source, current),)
     after = before.copy()
     after[before.index(current)] = previous

@@ -154,3 +154,44 @@ def test_proposal_refuses_nonverifiable_quotes_from_an_unmasked_trace(tmp_path, 
 def test_false_alarm_requires_verified_health_evidence(tmp_path):
     proposal = propose(diagnosis(status="false_alarm", claims=[]), trace(), tmp_path)
     assert proposal["action_type"] == "investigate"
+
+
+@pytest.mark.parametrize(("overrides", "expected"), [
+    ({}, "escalate"),
+    ({"confidence": {"level": "low"}}, "investigate"),
+    ({"verifier": {"dropped": 1}}, "investigate"),
+])
+def test_unproven_column_mapping_escalates_only_with_clean_diagnosis(tmp_path, overrides, expected):
+    import json
+
+    from agent.tools import BundleAdapter, ToolRegistry
+
+    source = tmp_path / "data" / "incoming" / "routing.csv"
+    source.parent.mkdir(parents=True)
+    source.write_text("journey,capacity_observed\nA1,16\n", encoding="utf-8")
+    schema = tmp_path / "tables" / "schema.json"
+    schema.parent.mkdir()
+    schema.write_text(json.dumps({"tables": {"routing": {"columns": [
+        {"name": "journey", "type": "TEXT"}, {"name": "capacity", "type": "INTEGER"},
+    ]}}}), encoding="utf-8")
+    registry = ToolRegistry(BundleAdapter(tmp_path))
+    contract = registry.call("check_schema", table="routing")
+    header = registry.call("read_file_head", path="data/incoming/routing.csv", n=1)
+    data = diagnosis(failure_domain="schema_contract", claims=[{
+        "type": "cause", "evidence": [{"call_id": call["call_id"], "quote": call["output"]}
+                                      for call in (contract, header)],
+    }], **overrides)
+
+    result = propose(data, {"tool_calls": [contract, header]}, tmp_path)
+
+    assert result["action_type"] == expected
+    assert result["actionable"] is (expected == "escalate")
+    assert result["fix_proof"]["result"] == "not_provable"
+    assert result["target"] is None and result["patch"] is None
+    assert result["patch_applies"] == "not_applicable"
+    assert result["applied"] is False
+    if expected == "escalate":
+        assert result["remediation_confidence"]["level"] == "medium"
+        assert result["remediation_confidence"]["score"] == 0.65
+        assert "source owner" in result["summary"] and "column mapping" in result["summary"]
+        assert result["gate"] == {"passed": True, "reasons": [], "next_evidence": []}

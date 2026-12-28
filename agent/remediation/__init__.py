@@ -158,7 +158,7 @@ def propose(diagnosis, trace, bundle_path):
             if change.proof == "failed" or change.patch_applies == "failed":
                 blocked_change = "The local proof or patch check failed."
             elif change.proof == "not_provable" and (
-                change.target or action in {"permission_change", "infra_change", "data_correction"}
+                change.target or change.suggestion or action in {"permission_change", "infra_change", "data_correction"}
             ):
                 action = "escalate"
             check_unavailable = bool(change.patch and change.patch_applies == "not_applicable")
