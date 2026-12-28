@@ -1,0 +1,127 @@
+{
+  "incident_id": "a1-1",
+  "actionable": true,
+  "action_type": "code_change",
+  "summary": "Review reversal of the evidenced transform edit.",
+  "rationale": "Local proof passed. Business intent or patch applicability needs confirmation. patch check unavailable",
+  "target": {
+    "repository": "repo",
+    "file": "pipeline/summarize.py",
+    "setting": null
+  },
+  "patch": "--- a/pipeline/summarize.py\n+++ b/pipeline/summarize.py\n@@ -6,5 +6,5 @@\n     \"INSERT INTO sales_summary (day, total_amount, order_count) \"\n     \"SELECT created_at::date, SUM(amount), COUNT(*) FROM sales_raw \"\n-    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"\n+    \"WHERE created_at::date = %s GROUP BY 1\"\n )\n \n",
+  "patch_applies": "not_applicable",
+  "applied": false,
+  "remediation_confidence": {
+    "level": "medium",
+    "score": 0.65,
+    "reasons": [
+      "Local proof passed. Business intent or patch applicability needs confirmation.",
+      "patch check unavailable"
+    ]
+  },
+  "prerequisites": [
+    "Confirm that the changed behavior was unintended.",
+    "A human must run `git apply --check` before using the patch."
+  ],
+  "expected_impact": "Review the narrow transform correction before replay.",
+  "risks": [
+    {
+      "risk": "Reversal could remove an intended business rule.",
+      "level": "medium",
+      "mitigation": "Confirm that the changed behavior was unintended."
+    }
+  ],
+  "alternatives": [],
+  "affected_components": [
+    "sales_summary"
+  ],
+  "validation": [
+    {
+      "check": "Compare the transformed and raw aggregates for the affected window.",
+      "expected": "The observed result meets the documented operating requirement."
+    }
+  ],
+  "rollback": [
+    "If an operator acts, agree a rollback with the owner and preserve evidence from the original run."
+  ],
+  "ladder": {
+    "contain": "Mark affected aggregates as unverified.",
+    "correct": "Review reversal of the evidenced transform edit.",
+    "prevent": "Add reconciliation for the affected grouping and filter."
+  },
+  "fix_proof": {
+    "result": "passed",
+    "scope": "local_bundle_only",
+    "method": "counterfactual_query",
+    "detail": "Current and corrected aggregates reproduce the observed summary and raw totals."
+  },
+  "evidence": [
+    {
+      "stage": "diagnosis",
+      "call_id": 11,
+      "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\""
+    },
+    {
+      "stage": "diagnosis",
+      "call_id": 9,
+      "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0"
+    },
+    {
+      "stage": "remediation",
+      "call_id": 1,
+      "quote": "    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\""
+    },
+    {
+      "stage": "remediation",
+      "call_id": 2,
+      "quote": "[\n  {\n    \"count\": 0,\n    \"total\": null\n  }\n]"
+    },
+    {
+      "stage": "remediation",
+      "call_id": 3,
+      "quote": "[\n  {\n    \"count\": 67,\n    \"total\": 13852.4\n  }\n]"
+    }
+  ],
+  "remediation_calls": [
+    {
+      "call_id": 1,
+      "tool": "read_file_head",
+      "args": {
+        "path": "repo/pipeline/summarize.py",
+        "n": 500
+      },
+      "ok": true,
+      "output": "import logging\n\nlog = logging.getLogger(\"summarize\")\n\nSQL = (\n    \"INSERT INTO sales_summary (day, total_amount, order_count) \"\n    \"SELECT created_at::date, SUM(amount), COUNT(*) FROM sales_raw \"\n    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"\n)\n\n\ndef summarize(conn, day):\n    cur = conn.cursor()\n    cur.execute(SQL, (day,))\n    cur.execute(\"SELECT total_amount, order_count FROM sales_summary WHERE day = %s\", (day,))\n    total, orders = cur.fetchone()\n    conn.commit()\n    log.info(\"sales_summary updated for day=%s total=%s orders=%d\", day, total, orders)",
+      "truncated": false,
+      "flags": []
+    },
+    {
+      "call_id": 2,
+      "tool": "run_sql",
+      "args": {
+        "query": "SELECT COUNT(*) AS count, SUM(CAST(\"amount\" AS REAL)) AS total FROM \"sales_raw\" WHERE substr(\"created_at\", 1, 10) = '2026-12-22' AND CAST(\"amount\" AS REAL) > 1000"
+      },
+      "ok": true,
+      "output": "[\n  {\n    \"count\": 0,\n    \"total\": null\n  }\n]",
+      "truncated": false,
+      "flags": []
+    },
+    {
+      "call_id": 3,
+      "tool": "run_sql",
+      "args": {
+        "query": "SELECT COUNT(*) AS count, SUM(CAST(\"amount\" AS REAL)) AS total FROM \"sales_raw\" WHERE substr(\"created_at\", 1, 10) = '2026-12-22'"
+      },
+      "ok": true,
+      "output": "[\n  {\n    \"count\": 67,\n    \"total\": 13852.4\n  }\n]",
+      "truncated": false,
+      "flags": []
+    }
+  ],
+  "gate": {
+    "passed": true,
+    "reasons": [],
+    "next_evidence": []
+  }
+}

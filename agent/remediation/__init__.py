@@ -5,7 +5,10 @@ import re
 
 import yaml
 
+from agent.remediation.change import Change, find_change
 from agent.safety.masking import mask_text
+from agent.tools import BundleAdapter, ToolRegistry
+from agent.tools.base import ToolError
 
 
 _PLAYBOOKS = Path(__file__).resolve().parents[2] / "playbooks" / "remediation"
@@ -114,8 +117,38 @@ def propose(diagnosis, trace, bundle_path):
     complete = all(key in diagnosis for key in required) and isinstance(incident_id, str) and bool(incident_id)
     verified = complete and bool(evidence)
     action = book["action"] if reviewed else "investigate"
-    confidence = remediation_confidence(status, action, verified=verified, reviewed=reviewed)
-    gate = fix_gate(diagnosis, action, level=confidence["level"], reviewed=reviewed, target=False, applied=False)
+    calls = []
+    change = Change()
+    check_unavailable = False
+    blocked_change = None
+    if action in _CHANGES and verified and status == "diagnosed":
+        preflight = fix_gate(diagnosis, action, level="medium", reviewed=reviewed, target=True, applied=False)
+        if preflight["passed"]:
+            try:
+                registry = ToolRegistry(BundleAdapter(bundle_path))
+                change = find_change(registry, calls, trace["tool_calls"], evidence, action,
+                                     diagnosis["failure_domain"])
+            except (OSError, TypeError, ValueError, ToolError):
+                blocked_change = "The bundle or change evidence could not be safely read."
+            if change.proof == "failed" or change.patch_applies == "failed":
+                blocked_change = "The local proof or patch check failed."
+            elif change.proof == "not_provable" and (
+                change.target or action in {"permission_change", "infra_change", "data_correction"}
+            ):
+                action = "escalate"
+            check_unavailable = bool(change.patch and change.patch_applies == "not_applicable")
+    confidence = remediation_confidence(
+        status, action, verified=verified, reviewed=reviewed, target=change.target is not None,
+        proof=change.proof, patch=change.patch_applies,
+    )
+    if check_unavailable:
+        confidence["reasons"].append("patch check unavailable")
+    gate = fix_gate(diagnosis, action, level=confidence["level"], reviewed=reviewed,
+                    target=change.target is not None, applied=False)
+    if blocked_change:
+        gate["passed"] = False
+        gate["reasons"].append(blocked_change)
+        gate["next_evidence"].append("Check the current target and resolve the failed local check.")
     if not complete or evidence is None:
         gate["passed"] = False
         gate["reasons"].append("Diagnosis fields or a verifiable trace are missing.")
@@ -126,27 +159,34 @@ def propose(diagnosis, trace, bundle_path):
         gate = {"passed": False, "reasons": ["Verified healthy; no change needed"], "next_evidence": []}
     planned = book if gate["passed"] else None
     book = planned or _book("generic") or {}
+    prerequisites = list(book.get("prerequisites", ())) if not false_alarm else []
+    if gate["passed"] and action in _CHANGES and change.patch_applies != "passed":
+        prerequisites.append("A human must run `git apply --check` before using the patch.")
+    ladder = book.get("ladder", {"contain": "", "correct": "", "prevent": ""})
+    if planned and change.suggestion:
+        ladder = {**ladder, "correct": change.suggestion}
     return {
         "incident_id": mask_text(incident_id) if isinstance(incident_id, str) else None,
         "actionable": gate["passed"],
         "action_type": action if gate["passed"] or false_alarm else "investigate",
-        "summary": "Verified healthy; no change needed" if false_alarm else book.get("summary", "Gather additional evidence."),
+        "summary": ("Verified healthy; no change needed" if false_alarm else
+                    (change.suggestion if planned else None) or book.get("summary", "Gather additional evidence.")),
         "rationale": " ".join(confidence["reasons"] if gate["passed"] else gate["reasons"]),
-        "target": None,
-        "patch": None,
-        "patch_applies": "not_applicable",
+        "target": change.target if not false_alarm else None,
+        "patch": change.patch if planned and action in _CHANGES else None,
+        "patch_applies": change.patch_applies if planned and action in _CHANGES else "not_applicable",
         "applied": False,
         "remediation_confidence": confidence,
-        "prerequisites": book.get("prerequisites", []) if not false_alarm else [],
+        "prerequisites": prerequisites,
         "expected_impact": book.get("expected_impact", "") if not false_alarm else "No change is proposed.",
         "risks": book.get("risks", []) if not false_alarm else [],
         "alternatives": [],
         "affected_components": [mask_text(component)] if isinstance(component, str) and component else [],
         "validation": book.get("validation", []) if not false_alarm else [],
         "rollback": book.get("rollback", []) if not false_alarm else [],
-        "ladder": book.get("ladder", {"contain": "", "correct": "", "prevent": ""}),
-        "fix_proof": {"result": "not_provable", "scope": "local_bundle_only", "method": None, "detail": "No change was checked."},
-        "evidence": evidence or [],
-        "remediation_calls": [],
+        "ladder": ladder,
+        "fix_proof": {"result": change.proof, "scope": "local_bundle_only", "method": change.method, "detail": change.detail},
+        "evidence": [*(evidence or ()), *change.evidence],
+        "remediation_calls": calls,
         "gate": gate,
     }

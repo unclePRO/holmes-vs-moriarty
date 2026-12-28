@@ -95,6 +95,7 @@ def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
     import json
 
     from agent.main import main as diagnose
+    from benchmark.scoring import compute_bundle_manifest
     from benchmark.build_practice_bundles import build_practice_dataset
 
     bundles = tmp_path / "bundles"
@@ -110,12 +111,29 @@ def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
         data = json.loads(diagnosis_path.read_text())
         reads = json.loads((out / f"{data['incident_id']}.json").read_text())
         before = deepcopy((data, reads))
+        manifest = compute_bundle_manifest(bundle)
         proposal = propose(data, reads, bundle)
+        assert compute_bundle_manifest(bundle) == manifest
         assert set(proposal) == expected_keys
         assert proposal["applied"] is False
         assert (data, reads) == before
         assert proposal["action_type"] in {
-            "diagnosed": {"investigate", "wait", "escalate"},
+            "diagnosed": {"investigate", "wait", "escalate", "code_change", "config_change"},
             "false_alarm": {"none"},
             "inconclusive": {"investigate"},
         }[data["status"]]
+        if bundle.name.startswith("practice_03"):
+            assert proposal["target"] == {"repository": None, "file": "config/pipeline.yaml", "setting": "source.bucket"}
+            assert proposal["action_type"] == "escalate"
+            assert proposal["patch"] is None
+        if bundle.name.startswith("practice_10"):
+            assert proposal["target"] == {"repository": "repo", "file": "pipeline/summarize.py", "setting": None}
+            assert proposal["fix_proof"]["result"] == "passed"
+            assert proposal["patch_applies"] == "not_applicable"
+            assert proposal["actionable"]
+            assert proposal["remediation_confidence"]["level"] == "medium"
+            assert "patch check unavailable" in proposal["remediation_confidence"]["reasons"]
+            assert any("git apply --check" in step for step in proposal["prerequisites"])
+        for ref in proposal["evidence"]:
+            envelopes = reads["tool_calls"] if ref["stage"] == "diagnosis" else proposal["remediation_calls"]
+            assert any(ref["call_id"] == call["call_id"] and ref["quote"] in call["output"] for call in envelopes)
