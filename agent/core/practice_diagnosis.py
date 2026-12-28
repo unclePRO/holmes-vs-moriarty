@@ -335,13 +335,20 @@ def _follow_up(review, reads, tools, validate, budget):
     return None
 
 
-def _investigate(alert, client, tools, validate, budget):
+def _investigate(alert, client, tools, validate, budget, supplemental=()):
     reads = Reads(tools.discover())
     reads.layout = tools.scope(alert)
     for result in reads.values():
         validate("tool_envelope", result)
         if tools.budget is None:
             budget.calls += 1
+    for result in supplemental:
+        validate("tool_envelope", result)
+        request = (result["tool"], result["args"])
+        matching = next((slot for slot, approved in tools.reads.items()
+                         if request == approved and slot not in reads), None)
+        slot = matching if matching and usable_result(result) else f"review-{result['call_id']}"
+        reads[slot] = result
     books = [practice_playbook(alert, [])["class"]]
     steps, reviews, hints = [], [], set()
     failure_kind = None
@@ -439,7 +446,7 @@ def _investigate(alert, client, tools, validate, budget):
     return reads, assessment, books, steps, stop, model_review if client.label == "gemini" else None, failure_kind
 
 
-def investigate_practice(alert, client, tools, alert_read, validate, other_alerts=()):
+def investigate_practice(alert, client, tools, alert_read, validate, other_alerts=(), *, supplemental=()):
     started = monotonic()
     validate("alert", alert)
     validate("tool_envelope", alert_read)
@@ -447,7 +454,7 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     budget = tools.budget or Budget(used=1)  # Reading the alert was the first call.
     client.practice_budget = budget
     reads, assessment, books, steps, stop, model_review, failure_kind = _investigate(
-        alert, client, tools, validate, budget)
+        alert, client, tools, validate, budget, supplemental)
     names = reads.layout
     results = list(reads.values())
     (run, observations, evidence_inventory, candidates, unexplained, mechanisms,
