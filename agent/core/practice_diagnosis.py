@@ -17,6 +17,7 @@ from agent.core.diagnostic_evidence import (
 from agent.core.diagnostic_inventory import reason_from_inventory
 from agent.core.evidence_collection import inventory
 from agent.core.explorer import enabled as explorer_enabled, explore
+from agent.core.general_reasoning import prefer_supported, still_useful
 from agent.core.investigation import category_matches, next_read, operations, request_key
 from agent.core.gemini_evidence import build_packet, validate_review
 from agent.core.grounding import evaluate_cause, source_identity
@@ -315,6 +316,11 @@ def _assess(reads, approved, alert, reviews=()):
     candidates.extend(item for item in data_candidates(reads, alert)
                       if item.domain != "sql_transform"
                       or not any((ref["call_id"], ref["quote"]) in transform_refs for ref in item.evidence))
+    # One failed quality report is one finding, however many rules describe it.
+    reports = {ref["call_id"] for item in candidates if str(item.mechanism).startswith("quality:") for ref in item.evidence
+               if ref["call_id"] == (reads.get("quality") or {}).get("call_id")}
+    candidates = [item for item in candidates if item.domain != "data_quality" or str(item.mechanism).startswith("quality:")
+                  or not reports & {ref["call_id"] for ref in item.evidence}]
     unexplained = unexplained_errors(reads, alert) if not candidates else []
     if unexplained:
         candidates = clue_candidates(reads, alert, unexplained)

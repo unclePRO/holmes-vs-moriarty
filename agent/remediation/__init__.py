@@ -157,10 +157,12 @@ def propose(diagnosis, trace, bundle_path):
                 blocked_change = "The bundle or change evidence could not be safely read."
             if change.proof == "failed" or change.patch_applies == "failed":
                 blocked_change = "The local proof or patch check failed."
-            elif change.proof == "not_provable" and (
-                change.target or change.suggestion or action in {"permission_change", "infra_change", "data_correction"}
-            ):
+            elif change.proof == "not_provable":
+                # §3.10: a change that cannot be proven goes to its owner. It is not dropped.
                 action = "escalate"
+                if not change.suggestion:
+                    owner = mask_text(component)
+                    change.suggestion = f"Hand this verified failure to the owner of {owner}, with the evidence below."
             check_unavailable = bool(change.patch and change.patch_applies == "not_applicable")
     confidence = remediation_confidence(
         status, action, verified=verified, reviewed=reviewed, target=change.target is not None,

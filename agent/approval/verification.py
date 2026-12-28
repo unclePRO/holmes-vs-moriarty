@@ -1,15 +1,13 @@
 """Check a remediation proposal against the evidence, the bundle and the fix gate, without trusting its own claims."""
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import re
-import subprocess
-import tempfile
 
 from agent.approval.safety_scan import scan
 from agent.safety.masking import mask_text
 from agent.tools import BundleAdapter, ToolError
+from agent.tools.patch_check import patch_applies, patch_files
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAYBOOKS = ROOT / "playbooks" / "remediation"
@@ -80,8 +78,10 @@ def _link(stage, item, call, adapter, used_by):
 def _evidence(diagnosis, trace, proposal, adapter, issues):
     """Resolve every quote in the stage it names. Returns the links and whether the proposal's own evidence holds."""
     before = len(issues)
-    calls = [trace["alert_read"]] if isinstance(trace.get("alert_read"), dict) else []
-    recorded = {"diagnosis": _index([*calls, *(trace.get("tool_calls") or [])], "diagnosis", issues),
+    calls, alert = list(trace.get("tool_calls") or []), trace.get("alert_read")
+    if isinstance(alert, dict) and alert not in calls:  # A second look lists the same alert read in both places.
+        calls.insert(0, alert)
+    recorded = {"diagnosis": _index(calls, "diagnosis", issues),
                 "remediation": _index(proposal["remediation_calls"], "remediation", issues)}
     links = []
     for item in proposal["evidence"]:
@@ -145,33 +145,6 @@ def _target(proposal, adapter, issues) -> bool:
     return True
 
 
-def _patch_files(patch):
-    names = re.findall(r"^(?:---|\+\+\+) (\S+)", patch, re.M)
-    return {re.sub(r"^[ab]/", "", name) for name in names if name != "/dev/null"}
-
-
-def patch_applies(proposal, adapter) -> bool:
-    """Try the diff on a throwaway copy of the one target file. Nothing in the bundle is touched or run."""
-    path, patch = target_path(proposal), proposal["patch"]
-    files = _patch_files(patch)
-    if not path or len(files) != 1:
-        return False
-    name = next(iter(files))
-    if Path(name).is_absolute() or ".." in Path(name).parts:
-        return False
-    try:
-        content = adapter.resolve(path).read_bytes()
-        with tempfile.TemporaryDirectory(prefix="holmes-patch-") as folder:
-            copy = Path(folder) / name
-            copy.parent.mkdir(parents=True, exist_ok=True)
-            copy.write_bytes(content)
-            done = subprocess.run(["git", "apply", "--check", "-"], input=patch.encode("utf-8"), cwd=folder, capture_output=True,
-                                  timeout=10, check=False, env={**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(folder).parent)})
-            return done.returncode == 0
-    except (ToolError, OSError, subprocess.TimeoutExpired):
-        return False
-
-
 def _patch(proposal, adapter, issues) -> bool:
     patch, before = proposal["patch"], len(issues)
     if patch is None:
@@ -179,12 +152,12 @@ def _patch(proposal, adapter, issues) -> bool:
             issues.append("patch_claim_without_patch")
         return len(issues) == before
     path = target_path(proposal) or ""
-    if any(path != name and not path.endswith(f"/{name}") for name in _patch_files(patch)):
+    if any(path != name and not path.endswith(f"/{name}") for name in patch_files(patch)):
         issues.append("patch_edits_another_file")
     if proposal["patch_applies"] == "skipped_redacted":
         if not _REDACTED.search(patch):
             issues.append("redaction_claim_without_redaction")
-    elif proposal["patch_applies"] != "passed" or not patch_applies(proposal, adapter):
+    elif proposal["patch_applies"] != "passed" or not patch_applies(adapter, target_path(proposal), patch):
         issues.append("patch_does_not_apply")
     return len(issues) == before
 

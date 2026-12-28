@@ -83,12 +83,17 @@ def test_shapes_and_immutability(tmp_path, status, action, actionable):
     (diagnosis(), {}),
     (diagnosis(failure_domain="unreviewed"), trace()),
     (diagnosis(), {"tool_calls": [{"call_id": 1, "ok": True, "output": "different evidence"}]}),
-    (diagnosis(failure_domain="sql_transform"), trace()),
 ])
 def test_unsupported_inputs_investigate(tmp_path, data, reads):
     proposal = propose(data, reads, tmp_path)
     assert proposal["action_type"] == "investigate"
     assert proposal["gate"]["reasons"] and proposal["gate"]["next_evidence"]
+
+
+def test_a_change_that_cannot_be_proven_goes_to_its_owner(tmp_path):
+    proposal = propose(diagnosis(failure_domain="sql_transform"), trace(), tmp_path)
+    assert proposal["action_type"] == "escalate" and proposal["patch"] is None
+    assert proposal["fix_proof"]["result"] == "not_provable"
 
 
 def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
@@ -132,11 +137,10 @@ def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
         if bundle.name.startswith("practice_10"):
             assert proposal["target"] == {"repository": "repo", "file": "pipeline/summarize.py", "setting": None}
             assert proposal["fix_proof"]["result"] == "passed"
-            assert proposal["patch_applies"] == "not_applicable"
+            assert proposal["patch_applies"] == "passed"
             assert proposal["actionable"]
             assert proposal["remediation_confidence"]["level"] == "medium"
-            assert "patch check unavailable" in proposal["remediation_confidence"]["reasons"]
-            assert any("git apply --check" in step for step in proposal["prerequisites"])
+            assert "patch check unavailable" not in proposal["remediation_confidence"]["reasons"]
         for ref in proposal["evidence"]:
             envelopes = reads["tool_calls"] if ref["stage"] == "diagnosis" else proposal["remediation_calls"]
             assert any(ref["call_id"] == call["call_id"] and ref["quote"] in call["output"] for call in envelopes)

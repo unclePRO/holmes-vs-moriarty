@@ -47,6 +47,14 @@ def failing(healthy, tmp_path, step, message, recorded=None):
     ("summarize", "psycopg2.errors.AmbiguousColumn: column reference is ambiguous", "sql_transform"),
     ("validate", "NullRateError: 44% null values in 'amount', limit is 5%", "data_quality"),
     ("load", "No space left on device (cloud_sql_x volume full)", "gcp_service"),
+    ("extract", "LeaseError: stale lock file left by a dead process", "data_pipeline"),
+    ("extract", "ReplicaError: the replication slot fell behind and was dropped", "data_pipeline"),
+    ("extract", "SocketError: peer closed mid-transfer, connection reset", "data_pipeline"),
+    ("validate", "RangeError: 9999999 overflows DECIMAL(6,2)", "schema_contract"),
+    ("load", "NetError: ephemeral ports used up during TCP handshake", "auth_connectivity"),
+    ("enrich", "TLSError: certificate presented by api.rates.example has expired", "api_dependency"),
+    ("summarize", "ParserError: column bay does not exist in handler.py:27", "app_code"),
+    ("summarize", "column bay does not exist", None),
     ("load", "Error: operation failed with code 0x7F3A", None),
     ("extract", "RuntimeError: step aborted", None),
 ])
@@ -124,3 +132,60 @@ def test_the_model_can_name_the_class_of_an_error_that_is_already_verified(healt
 ])
 def test_the_model_cannot_confirm_an_unsupported_class(healthy, tmp_path, message, recorded, settings):
     assert reviewed(failing(healthy, tmp_path, "extract", message, recorded), **settings)["status"] == "inconclusive"
+
+
+# ------------------------------------------------------------------ runs that report success
+
+def succeeding(healthy, tmp_path, signal, *extra, change=None, config=None):
+    """The healthy bundle with another alert, extra log lines before the summary and an optional setting change."""
+    bundle = copy_healthy_bundle(healthy, tmp_path / "bundle")
+    get_catalog_fault("false_alarm").inject(bundle, 1)
+    path = bundle / "logs" / "pipeline.log"
+    rows = path.read_text().splitlines()
+    index = next(i for i, row in enumerate(rows) if row.startswith("2026-12-23") and " INFO summarize " in row)
+    stamp = rows[index].split(" ")[0]
+    path.write_text("\n".join([*rows[:index], *(f"{stamp} {line}" for line in extra), *rows[index:]]) + "\n")
+    alerts = json.loads((bundle / "incident.json").read_text())
+    target = alerts[0] if isinstance(alerts, list) else alerts
+    target["signal"] = signal
+    (bundle / "incident.json").write_text(json.dumps(alerts))
+    if config:
+        settings = bundle / "config" / "pipeline.yaml"
+        settings.write_text(settings.read_text() + config)
+    if change:
+        (bundle / "changes").mkdir(exist_ok=True)
+        (bundle / "changes" / "change_history.json").write_text(json.dumps([{
+            "change_id": "CHG-9", "time": "2026-12-22T20:00:00", "type": "config", "component": "job", "description": change}]))
+    return bundle
+
+
+@pytest.mark.parametrize(("line", "expected"), [
+    ("WARN quality_postcode_check: 30/67 rows hold an impossible postcode", ("diagnosed", "data_quality")),
+    ("WARN quality_postcode_check: 30/67 rows near the limit, within tolerance", ("inconclusive", "other")),
+    ("WARN quality_postcode_check: 1/67 rows hold an impossible postcode", ("inconclusive", "other")),
+    ("WARN quality_postcode_check: 30/90 rows hold an impossible postcode", ("inconclusive", "other")),
+])
+def test_a_quality_warning_counts_only_with_a_real_measured_share(healthy, tmp_path, line, expected):
+    diagnosis, _ = run(succeeding(healthy, tmp_path, "The daily figures look wrong", line))
+    assert (diagnosis["status"], diagnosis["failure_domain"]) == expected
+
+
+def test_a_setting_that_loses_rows_is_blamed_only_when_deployed(healthy, tmp_path):
+    line = "INFO load discarded late rows because configured writer.grace_minutes=3"
+    change = "Set writer.grace_minutes=3"
+    diagnosis, _ = run(succeeding(healthy, tmp_path / "a", "The daily figures look wrong", line, change=change,
+                                  config="\nwriter:\n  grace_minutes: 3\n"))
+    assert diagnosis["failure_domain"] == "infra_config" and "writer.grace_minutes=3" in diagnosis["root_cause"]
+    diagnosis, _ = run(succeeding(healthy, tmp_path / "b", "The daily figures look wrong", line, change=change,
+                                  config="\nwriter:\n  grace_minutes: 45\n"))
+    assert diagnosis["status"] == "inconclusive"
+
+
+@pytest.mark.parametrize(("signal", "status"), [
+    ("Heap compaction notice printed by the job", "false_alarm"),
+    ("Heap compaction notice, and several orders are missing", "inconclusive"),
+    ("The daily figures look wrong", "inconclusive"),
+])
+def test_a_harmless_warning_is_dismissed_only_when_nobody_reports_damage(healthy, tmp_path, signal, status):
+    diagnosis, _ = run(succeeding(healthy, tmp_path, signal, "WARN load heap compaction took 900ms"))
+    assert diagnosis["status"] == status

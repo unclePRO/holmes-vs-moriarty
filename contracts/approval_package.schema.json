@@ -183,7 +183,7 @@
           "properties": {
             "result": {"enum": ["passed", "failed", "not_provable"]},
             "scope": {"const": "local_bundle_only"},
-            "method": {"type": "string"},
+            "method": {"type": ["string", "null"]},
             "detail": {"type": "string"}
           }
         },

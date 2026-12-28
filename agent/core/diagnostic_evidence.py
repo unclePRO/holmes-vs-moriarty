@@ -23,7 +23,7 @@ _SQL_ORIGIN = re.compile(r"\bSQLSTATE\W{0,3}[0-9A-Z]{5}\b|\b(?:DatabaseError|SQL
 _APP_ORIGIN = re.compile(r"\b\w+(?:Error|Exception):.*\.(?:py|rb|js|ts|java)\b")
 _INCOMPLETE_DELIVERY = re.compile(
     r"\b(?:unexpected EOF|(?:premature|unexpected) end[- ]of[- ](?:file|stream)|partial transfer)\b"
-    r"|\b(?:compressed|gzip|zlib|deflate|file|stream|delivery|transfer)\b.*\btruncated\b",
+    r"|\b(?:compressed|gzip|zlib|deflate|file|stream|delivery|transfer)\b.*\b(?:truncated|ended before)\b",
     re.I,
 )
 _DELIVERY_SIZE = re.compile(
@@ -455,9 +455,11 @@ def data_candidates(reads, alert):
         if changed_sql and removed:
             quote = json_fields(reads["totals"], ("raw_total", "summary_total", "raw_count", "summary_count"))
             if quote:
+                from agent.core.general_reasoning import describe_change
+                where, old, new = describe_change(diff)
                 yield Cause("sql_transform", reads.layout.summary,
                             f"A changed SQL transform produced summary total {values['summary_total']} "
-                            f"while the underlying rows total {values['raw_total']}. SQL change: {changed_sql[1:].strip()}",
+                            f"while the underlying rows total {values['raw_total']}. {where} changed from: {old} to: {new}",
                             [citation(diff, changed_sql, "The code change modifies the aggregation or row selection."),
                              citation(reads["totals"], quote, "Independent aggregation disagrees with the materialized summary.")],
                             event_time(summary_row))
@@ -514,6 +516,25 @@ def _asks_for_a_checkup(signal):
         signal, re.I)
 
 
+def _settled_warning(reads, alert):
+    """The warning this alert is about, when it reports no lost work and a later step of the same run went on normally."""
+    signal = alert["signal"]
+    if re.search(r"\b(?:missing|stale|failed|wrong|drop\w*|lost|vanish\w*|collaps\w*|spik\w*|jump\w*|fell|empty|blank|zero|negative|breach\w*|"
+                 r"exceed\w*|duplicat\w*|mismatch\w*|corrupt\w*|incorrect|unavailable|rejected|despite)\b", signal, re.I):
+        return None
+    log = active_pipeline(reads, alert)
+    said = set(re.findall(r"[a-z]{5,}", signal.lower())) - {"during", "warning", "pipeline"}
+    for index, row in enumerate(log):
+        parsed = entry(row)
+        if not parsed or parsed[0] != "WARN" or not said & set(re.findall(r"[a-z]{5,}", re.sub(r"\w*_\w*", " ", parsed[2].lower()))):
+            continue
+        if re.search(r"\b(?:rows?|records?|values?|HTTP [45]\d\d|fail\w*|error|abort\w*|skipp\w+)\b", parsed[2], re.I):
+            continue
+        if any((item := entry(line)) and item[0] == "INFO" and phase(item[1]) in {"load", "summarize"} for line in log[index + 1:]):
+            return row
+    return None
+
+
 def _usual_volume(reads, run):
     """The run handled every row it read, and about as many rows as recent runs."""
     rows = lines(reads.get("metrics"))
@@ -558,7 +579,8 @@ def positive_health(reads, alert, run):
                                 and event_time(line) <= time_of(alert["time"])), None)
     backfill_alert = historical_backfill and re.search(r"\bbackfill\b", signal, re.I)
     checkup = _asks_for_a_checkup(signal) and _usual_volume(reads, run)
-    if not (zero_notice or slow or recovered_warning or backfill_alert or checkup
+    settled = _settled_warning(reads, alert) if _usual_volume(reads, run) else None
+    if not (zero_notice or slow or recovered_warning or backfill_alert or checkup or settled
             or re.search(r"\b(?:fresh|refresh|update|partition|stale)", signal, re.I)):
         return []
     if any((" ERROR " in row and not ((item := entry(row)) and recovered(reads, alert, row, item[1]))) or (" WARN " in row and re.search(r'\bnulls?\b|duplicate|failed|error|anomal|mismatch|violat', row, re.I))
@@ -597,7 +619,9 @@ def positive_health(reads, alert, run):
         refs.append(citation(reads["pipeline"], recovered_warning, "The same stage observed a successful dependency response after the warning."))
     if backfill_alert:
         refs.append(citation(reads["pipeline"], historical_backfill, "The completed backfill concerns an older partition than the current run."))
-    if slow:
+    if settled:
+        refs.append(citation(reads["pipeline"], settled, "The run logged this warning and then finished its load and summary normally."))
+    if slow and not (checkup and re.search(r"\b(?:SLA|freshness)\b", signal, re.I)):  # A slow run may still meet the target it asks about.
         timing = normal_duration(reads, run)
         return [*refs, timing] if timing else []
     if zero_notice:

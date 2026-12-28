@@ -21,28 +21,53 @@ Every answer cites at least two artifacts. An error that does not say what went 
 
 **When a wording rule disagrees:** if that rule rests on the same single log line, the general reading decides, provided its evidence is strong.
 
-## Results (offline)
+## Blind result, Rounds 8 to 12
 
-| Set | Before | After |
+90 new cases written by Member B. The code was already pushed and unchanged when it first ran on them.
+
+| Version | Right | Wrong type of failure named |
 |---|---:|---:|
-| Rounds 3, 4, 5 (revealed) | 48/48 | 48/48 |
-| Round 6 (revealed) | 3/18 | 18/18 |
-| Round 7 (revealed) | 8/18 | 18/18 |
+| `main` before this work | 26/90 (29%) | see note |
+| This work, first run (`0f814fc`) | **56/90 (62%)** | 1 |
+
+A case counts as right only when the status, type and cause details all match. Three more answers named the right type but missed a detail. Most other misses ended as inconclusive.
+
+Note: the scorer counted 7 confirmed but incorrect answers for `main` and 4 for this work, including answers that only missed a detail.
+
+## What the blind rounds changed
+
+The misses were then read and grouped, and these general rules were added:
+
+- More kinds of terminal failure: locks, replication, stream positions, cut-off transfers, network path limits, declared type limits.
+- An error inside a file that was edited just before the run points at the code.
+- **A setting that loses rows in a run that reports success.** The log, the deployed file and the change history must agree.
+- **A quality warning with a measured share of bad rows.** One bad row, or a check that says it is within tolerance, does not count.
+- A query that returns nothing for a day that has input.
+- A harmless warning is dismissed only when the alert reports no damage and every healthy-run check passes.
+
+## All results (offline)
+
+| Set | Before | Now |
+|---|---:|---:|
+| Rounds 3 to 7 (revealed) | 59/84 | 84/84 |
+| Rounds 8 to 12 (revealed after the first run) | 26/90 | 90/90 |
 | Public benchmark, seeds 1 to 3 | 123/123 | 123/123 |
 
-Rounds 6 and 7 were read while building this, so they are regression results. Three more sets were written and locked before each was run. These are the **first-run** scores, before any fix based on them. They check status and class, not the exact component or severity.
+These rounds were read while building, so "Now" is a regression result and not an unseen score.
 
-| Locked set | Before | After, first run | Wrong answers, first run |
+Four more sets were written and locked before each was run. These are **first-run** scores. They check status and type only.
+
+| Locked set | Before | First run | Wrong answers |
 |---|---:|---:|---:|
-| 1: 58 unfamiliar errors | 20/58 | 54/58 | 2 |
-| 2: 42 errors, 14 silent failures, healthy runs and traps | 24/56 | 49/56 | 2 |
-| 3: 36 errors in different words | 7/36 | 26/36 | 0 |
-| **Total** | **51/150 (34%)** | **129/150 (86%)** | **4** |
+| 1 to 3: 150 cases, before Rounds 8 to 12 | 51/150 (34%) | 129/150 (86%) | 4 |
+| 4: 60 cases, after the rules above | 41/60 (68%) | **47/60 (78%)** | 2 |
+
+"Before" for set 4 is the version that ran on the blind rounds.
 
 ## Limits
 
-- The locked sets were written by the author of this change, on two of the Round 6 and 7 pipelines. A fresh blind round from Member B is the real test.
-- The code changed after each set. The final version has not had a first run on unseen cases.
+- The best estimate for unseen cases is 62% from the blind rounds, or 78% on the author's own later set. It is not the 100% on revealed rounds.
+- The code changed after each set, so the final version has not had a first run on unseen cases.
 - The Gemini path is tested with a stand-in client. It has not been run against the live model.
 - Some boundaries are a matter of labelling. A full disk is `gcp_service` when the managed database is named and `data_pipeline` otherwise.
 - Two failures at once, or a cause that only shows in an unread file, still end as inconclusive.

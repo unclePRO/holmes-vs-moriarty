@@ -93,6 +93,9 @@ def next_read(reads, approved, alert, run, domain, candidates, unexplained, hint
         want(110 if disputed_totals else 90, "Find a pre-run change that explains the failing transform", "revision")
     if any(re.search(r"\sERROR\s", ref["quote"]) for item in candidates for ref in item.evidence[:1]):
         want(80, "Check whether a deployed setting explains the terminal error", "config")
+    if successful and any(reads.layout.config in message or re.search(r"\bconfigured\b", message) for _, _, message in entries):
+        want(101, "The run names a deployed setting, so compare it with the configuration", "config")
+        want(98, "Check whether that setting was changed before the run", "changes")
     if unexplained or candidates:
         want(76, "Look for a change associated with the failing operation", "changes")
     hints = tuple(hints)
