@@ -16,6 +16,7 @@ from agent.core.diagnostic_evidence import (
 )
 from agent.core.diagnostic_inventory import reason_from_inventory
 from agent.core.evidence_collection import inventory
+from agent.core.explorer import enabled as explorer_enabled, explore
 from agent.core.investigation import category_matches, next_read, operations, request_key
 from agent.core.gemini_evidence import build_packet, validate_review
 from agent.core.grounding import evaluate_cause, source_identity
@@ -354,7 +355,7 @@ def _follow_up(review, reads, tools, validate, budget):
     return None
 
 
-def _investigate(alert, client, tools, validate, budget, supplemental=()):
+def _investigate(alert, client, tools, validate, budget, supplemental=(), *, hosted_advice=True):
     reads = Reads(tools.discover())
     reads.layout = tools.scope(alert)
     for result in reads.values():
@@ -404,7 +405,7 @@ def _investigate(alert, client, tools, validate, budget, supplemental=()):
         pending_reconciliation = run.get("status") == "success" and any(
             slot in ("tables", "totals") for slot, _, _, _ in operations(reads, tools.reads, alert, run)
         )
-        if (client.label == "gemini" and core and not failure_kind
+        if (hosted_advice and client.label == "gemini" and core and not failure_kind
                 and (not reviews and force or not resolved and (candidates or abnormal or unexplained or run)
                      and (not reviews and window and not pending_reconciliation or second))):
             available = list(operations(reads, tools.reads, alert, run))
@@ -462,7 +463,7 @@ def _investigate(alert, client, tools, validate, budget, supplemental=()):
             model_review.setdefault("follow_up_call_id", result["call_id"])
             hints.clear()
 
-    return reads, assessment, books, steps, stop, model_review if client.label == "gemini" else None, failure_kind
+    return reads, assessment, books, steps, stop, model_review if client.label == "gemini" and hosted_advice else None, failure_kind
 
 
 def investigate_practice(alert, client, tools, alert_read, validate, other_alerts=(), *, supplemental=()):
@@ -472,8 +473,40 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
     client.start(alert)
     budget = tools.budget or Budget(used=1)  # Reading the alert was the first call.
     client.practice_budget = budget
-    reads, assessment, books, steps, stop, model_review, failure_kind = _investigate(
-        alert, client, tools, validate, budget, supplemental)
+    explorer = explorer_enabled(client)
+    investigation = _investigate(alert, client, tools, validate, budget, supplemental, hosted_advice=not explorer)
+    arguments = (alert, client, tools, alert_read, validate, other_alerts, started, budget)
+    diagnosis, trace = _assemble(*arguments, investigation)
+    if not explorer or diagnosis["status"] != "inconclusive":
+        return diagnosis, trace
+
+    reads, _, books, steps, stop, _, _ = investigation
+
+    def assess(current, reviews=()):
+        return _assess(current, tools.reads, alert, reviews)
+
+    exploration = explore(alert, reads, tools, client, validate, budget, assess, FAILURE_CLASSES)
+    if exploration.assessment:
+        proposal, reviewed = _assemble(*arguments, (
+            exploration.reads, exploration.assessment, books, [*steps, *exploration.steps], stop, None, None,
+        ))
+        if proposal["status"] == "diagnosed":
+            diagnosis, trace = proposal, reviewed
+            trace["decision_provenance"] = "locally_verified_explorer"
+        else:
+            exploration.trace["outcome"] = "inconclusive"
+    recorded = {call["call_id"] for call in trace["tool_calls"]}
+    extra_calls = [call for call in exploration.reads.values() if call["call_id"] not in recorded]
+    trace["tool_calls"].extend(extra_calls)
+    trace["security_flags"].extend(flag for call in extra_calls for flag in call["flags"])
+    trace["explorer"] = exploration.trace
+    trace["hosted_requests"] += exploration.trace["requests"]
+    trace["usage_reported"] = client.usage_reported
+    return diagnosis, trace
+
+
+def _assemble(alert, client, tools, alert_read, validate, other_alerts, started, budget, investigation):
+    reads, assessment, books, steps, stop, model_review, failure_kind = investigation
     names = reads.layout
     results = list(reads.values())
     (run, observations, evidence_inventory, candidates, unexplained, mechanisms,
