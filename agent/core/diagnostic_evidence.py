@@ -471,6 +471,25 @@ def normal_duration(reads, run):
                     "Durations for this healthy run are within the normal range of earlier runs.") if timed and within else None
 
 
+def _asks_for_a_checkup(signal):
+    """The alert asks whether something is affected and does not claim that a value is wrong."""
+    return bool(re.search(r"\b(?:verify|confirm|check|whether|probe|canary|heads.up|fyi|informational)\b", signal, re.I)) and not re.search(
+        r"\b(?:duplicat\w*|identical|mismatch\w*|wrong|incorrect|doubled|tripled|jumped|inflated|spik\w*|negative|corrupt\w*|missing|zero|failed|0(?:\.0+)?)\b",
+        signal, re.I)
+
+
+def _usual_volume(reads, run):
+    """The run handled every row it read, and about as many rows as recent runs."""
+    rows = lines(reads.get("metrics"))
+    try:
+        earlier = [float(item["rows_out"]) for item in csv.DictReader(rows[1:]) if item.get("run_id") != run.get("run_id")]
+    except (KeyError, TypeError, ValueError):
+        return False
+    count = run.get("rows_out")
+    return (len(earlier) >= 3 and type(count) is int and count == run.get("rows_in")
+            and 0.6 * min(earlier) <= count <= 1.5 * max(earlier))
+
+
 def positive_health(reads, alert, run):
     """Only dismiss freshness or latency alerts with timely, corroborated positive health."""
     signal = alert["signal"]
@@ -502,10 +521,11 @@ def positive_health(reads, alert, run):
                                 and event_time(line) and time_of(alert["time"])
                                 and event_time(line) <= time_of(alert["time"])), None)
     backfill_alert = historical_backfill and re.search(r"\bbackfill\b", signal, re.I)
-    if not (zero_notice or slow or recovered_warning or backfill_alert
+    checkup = _asks_for_a_checkup(signal) and _usual_volume(reads, run)
+    if not (zero_notice or slow or recovered_warning or backfill_alert or checkup
             or re.search(r"\b(?:fresh|refresh|update|partition|stale)", signal, re.I)):
         return []
-    if any((" ERROR " in row and not ((item := entry(row)) and recovered(reads, alert, row, item[1]))) or (" WARN " in row and re.search(r'null|duplicate|failed|error|anomal|mismatch|violat', row, re.I))
+    if any((" ERROR " in row and not ((item := entry(row)) and recovered(reads, alert, row, item[1]))) or (" WARN " in row and re.search(r'\bnulls?\b|duplicate|failed|error|anomal|mismatch|violat', row, re.I))
            for row in active_pipeline(reads, alert)):
         return []
     quality = payload(reads.get("quality"))
