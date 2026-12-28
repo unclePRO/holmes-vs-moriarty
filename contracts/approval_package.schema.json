@@ -1,0 +1,215 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ApprovalPackage",
+  "description": "What a human reviews. HOLMES never applies a change: a decision is recorded and nothing executes.",
+  "type": "object",
+  "required": ["package_id", "revision", "diagnosis", "proposal", "verification", "objections", "approval", "loops", "seal"],
+  "additionalProperties": false,
+  "properties": {
+    "package_id": {"type": "string", "minLength": 1},
+    "revision": {"type": "integer", "minimum": 1},
+    "diagnosis": {
+      "type": "object",
+      "description": "Level 1 output, see diagnosis.schema.json",
+      "required": ["incident_id", "status"],
+      "properties": {"status": {"enum": ["diagnosed", "inconclusive", "false_alarm"]}}
+    },
+    "proposal": {"$ref": "#/definitions/proposal"},
+    "verification": {
+      "type": "object",
+      "required": ["evidence_ok", "safety_ok", "target_exists", "gate_rechecked", "evidence_links", "issues"],
+      "additionalProperties": false,
+      "properties": {
+        "evidence_ok": {"type": "boolean"},
+        "safety_ok": {"type": "boolean"},
+        "target_exists": {"type": "boolean"},
+        "gate_rechecked": {"type": "boolean"},
+        "evidence_links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stage", "call_id", "tool", "location", "verified"],
+            "additionalProperties": false,
+            "properties": {
+              "stage": {"enum": ["diagnosis", "remediation"]},
+              "call_id": {"type": ["integer", "null"]},
+              "tool": {"type": "string"},
+              "location": {"type": "string"},
+              "line": {"type": ["integer", "null"], "minimum": 1},
+              "quote": {"type": "string"},
+              "used_by": {"type": "string", "description": "proposal, or the id of a diagnosis claim"},
+              "verified": {"type": "boolean"}
+            }
+          }
+        },
+        "issues": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "objections": {"type": "array", "items": {"type": "string"}},
+    "approval": {
+      "type": "object",
+      "required": ["state", "identity_mode", "decisions"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {"enum": ["proposed", "approved", "rejected", "needs_investigation", "not_applicable"]},
+        "identity_mode": {"const": "recorded_name_not_authenticated"},
+        "error": {"type": "string", "description": "why a send back could not produce a new revision"},
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["decision", "reviewer", "comment", "time", "package_sha256", "bundle_sha256", "prev_decision_sha256"],
+            "additionalProperties": false,
+            "properties": {
+              "decision": {"enum": ["approve", "reject", "send_back"]},
+              "reviewer": {"type": "string", "minLength": 1},
+              "comment": {"type": "string"},
+              "question_type": {"enum": ["recent_changes", "config", "data", "dependency", "other"]},
+              "revision": {"type": "integer", "minimum": 1},
+              "time": {"type": "string"},
+              "package_sha256": {"type": "string"},
+              "bundle_sha256": {"type": ["string", "null"]},
+              "prev_decision_sha256": {"type": "string"},
+              "flags": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        }
+      }
+    },
+    "loops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "question_type", "reason", "call_ids", "revision", "outcome"],
+        "additionalProperties": false,
+        "properties": {
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "question_type": {"enum": ["recent_changes", "config", "data", "dependency", "other"]},
+          "reason": {"type": "string"},
+          "call_ids": {"type": "array", "items": {"type": "integer"}},
+          "revision": {"type": "integer", "minimum": 2},
+          "outcome": {"enum": ["changed", "unchanged"]},
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["field", "before", "after"],
+              "additionalProperties": false,
+              "properties": {"field": {"type": "string"}, "before": {"type": "string"}, "after": {"type": "string"}}
+            }
+          }
+        }
+      }
+    },
+    "seal": {
+      "type": "object",
+      "required": ["canonical_fields", "package_sha256", "bundle_sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "canonical_fields": {"const": ["package_id", "revision", "diagnosis", "proposal", "verification", "objections", "loops"]},
+        "package_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bundle_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    }
+  },
+  "definitions": {
+    "strings": {"type": "array", "items": {"type": "string"}},
+    "proposal": {
+      "type": "object",
+      "required": [
+        "incident_id", "actionable", "action_type", "summary", "rationale", "target", "patch", "patch_applies", "applied",
+        "remediation_confidence", "prerequisites", "expected_impact", "risks", "alternatives", "affected_components",
+        "validation", "rollback", "ladder", "fix_proof", "evidence", "remediation_calls", "gate"
+      ],
+      "properties": {
+        "incident_id": {"type": "string"},
+        "actionable": {"type": "boolean"},
+        "action_type": {"enum": [
+          "code_change", "config_change", "infra_change", "permission_change", "data_correction",
+          "wait", "escalate", "investigate", "none"
+        ]},
+        "summary": {"type": "string"},
+        "rationale": {"type": "string"},
+        "target": {
+          "type": ["object", "null"],
+          "required": ["repository", "file", "setting"],
+          "properties": {
+            "repository": {"type": ["string", "null"]},
+            "file": {"type": ["string", "null"]},
+            "setting": {"type": ["string", "null"]}
+          }
+        },
+        "patch": {"type": ["string", "null"]},
+        "patch_applies": {"enum": ["passed", "failed", "not_applicable", "skipped_redacted"]},
+        "applied": {"type": "boolean"},
+        "remediation_confidence": {
+          "type": "object",
+          "required": ["level", "score", "reasons"],
+          "properties": {
+            "level": {"enum": ["low", "medium", "high"]},
+            "score": {"type": "number", "minimum": 0, "maximum": 1},
+            "reasons": {"allOf": [{"$ref": "#/definitions/strings"}, {"minItems": 1}]}
+          }
+        },
+        "prerequisites": {"$ref": "#/definitions/strings"},
+        "expected_impact": {"type": "string"},
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["risk", "level", "mitigation"],
+            "properties": {"risk": {"type": "string"}, "level": {"type": "string"}, "mitigation": {"type": "string"}}
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["action", "why_not"],
+            "properties": {"action": {"type": "string"}, "why_not": {"type": "string"}}
+          }
+        },
+        "affected_components": {"$ref": "#/definitions/strings"},
+        "validation": {
+          "type": "array",
+          "items": {"type": "object", "required": ["check", "expected"], "properties": {"check": {"type": "string"}}}
+        },
+        "rollback": {"$ref": "#/definitions/strings"},
+        "ladder": {"type": ["object", "null"]},
+        "fix_proof": {
+          "type": "object",
+          "required": ["result", "scope", "method", "detail"],
+          "properties": {
+            "result": {"enum": ["passed", "failed", "not_provable"]},
+            "scope": {"const": "local_bundle_only"},
+            "method": {"type": "string"},
+            "detail": {"type": "string"}
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stage", "call_id", "quote"],
+            "properties": {
+              "stage": {"type": "string"},
+              "call_id": {"type": ["integer", "null"]},
+              "quote": {"type": "string"}
+            }
+          }
+        },
+        "remediation_calls": {"type": "array", "items": {"type": "object"}},
+        "gate": {
+          "type": "object",
+          "required": ["passed", "reasons", "next_evidence"],
+          "properties": {
+            "passed": {"type": "boolean"},
+            "reasons": {"$ref": "#/definitions/strings"},
+            "next_evidence": {"$ref": "#/definitions/strings"}
+          }
+        }
+      }
+    }
+  }
+}
