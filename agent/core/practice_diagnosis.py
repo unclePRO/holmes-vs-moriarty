@@ -306,8 +306,14 @@ def _assess(reads, approved, alert, reviews=()):
                          and (known.domain == item.domain or known.domain == "schema_contract" and item.domain == "data_quality")
                          for known in [*runtime, *observations.candidates])]
     candidates = [*observations.candidates, *errors, *runtime, *configuration_candidates(reads, alert)]
-    if not any(item.mechanism == "transform:reconciliation" for item in runtime):
-        candidates.extend(data_candidates(reads, alert))
+    diff_calls = {result["call_id"] for slot, result in reads.items() if slot.startswith("diff-")}
+    transform_refs = {
+        (ref["call_id"], ref["quote"]) for item in runtime if item.mechanism == "transform:reconciliation"
+        for ref in item.evidence if ref["call_id"] in diff_calls
+    }
+    candidates.extend(item for item in data_candidates(reads, alert)
+                      if item.domain != "sql_transform"
+                      or not any((ref["call_id"], ref["quote"]) in transform_refs for ref in item.evidence))
     unexplained = unexplained_errors(reads, alert) if not candidates else []
     if unexplained:
         candidates = clue_candidates(reads, alert, unexplained)

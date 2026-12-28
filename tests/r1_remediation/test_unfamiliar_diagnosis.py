@@ -21,10 +21,10 @@ def envelope(call_id, tool, output, **args):
 
 
 def observe(message="", *, state="failed", stage="validate", level="ERROR", log_at=_LOG,
-            run_error=None, quality=None, source=None, history=(), duration=10, rows=64, extra_log=()):
+            run_error=None, quality=None, source=None, history=(), duration=10, rows=64, extra_log=(), extra_reads=None):
     run = {"run_id": "freight-17", "pipeline": "freight_ledger", "status": state,
            "started_at": _START, "finished_at": _FINISH, "duration_seconds": duration,
-           "rows_in": 64, "rows_out": rows, "error": run_error}
+           "rows_in": 64, "rows_out": rows, "summary_day": "2026-08-16", "error": run_error}
     reads = Reads(runs=envelope(1, "read_runs", json.dumps([*history, run])))
     reads.layout = Layout(source="freight_feed", step="freight_ledger", raw="freight_records",
                           summary="terminal_rollup", input_file="data/incoming/freight.csv")
@@ -38,6 +38,7 @@ def observe(message="", *, state="failed", stage="validate", level="ERROR", log_
             {"name": "route", "type": "TEXT"}, {"name": "axles", "type": "INTEGER"},
         ]}}), table="freight_records")
         reads["sample-0"] = envelope(5, "read_file_head", source, path=reads.layout.input_file, n=16)
+    reads.update(extra_reads or {})
     return _assess(reads, {}, _ALERT)
 
 
@@ -89,6 +90,23 @@ def test_rival_mechanism_requires_retrieved_disconfirmation(extra_log, expected)
     assert outcome(result) == expected
 
 
+def test_transform_evidence_keeps_an_independent_quality_mechanism():
+    result = observe(
+        "terminal_rollup and freight_records show 2x fanout",
+        stage="summarize", state="success", level="WARN",
+        extra_log=("2026-08-17T17:00:04 WARN load Axle eligibility affected 6 records",),
+        quality={"table": "freight_records", "status": "failed", "axle_eligibility_count": 6},
+        extra_reads={
+            "totals": envelope(6, "run_sql", json.dumps([{"day": "2026-08-16", "raw_count": 64,
+                                                         "summary_count": 128, "raw_total": 100,
+                                                         "summary_total": 200}], indent=2)),
+            "diff-0": envelope(7, "git_show", '+JOIN frames ON route_id = matching_id', commit="a" * 40),
+        },
+    )
+    assert outcome(result) == "inconclusive"
+    assert {item.domain for item in result[3]} == {"sql_transform", "data_quality"}
+
+
 @pytest.mark.parametrize(("message", "expected"), [
     ("ParcelParserError: column bay does not exist in handler dispatch.py:27", "app_code"),
     ("DatabaseError: engine rejected expression SQLSTATE 22003", "sql_transform"),
@@ -107,7 +125,7 @@ def test_c_error_origin_during_rollup(message, expected):
     ("route,axles\nnorth", "Record layout rejected by the field contract", "inconclusive"),
 ])
 def test_d_contract_order_and_types(source, message, expected):
-    assert outcome(observe(message, source=source, run_error=message)) == expected
+    assert outcome(observe(message, source=source, run_error="Validator could not complete")) == expected
 
 
 @pytest.mark.parametrize(("skew_time", "same_error", "expected"), [

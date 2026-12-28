@@ -21,6 +21,15 @@ _STAMP = re.compile(r"^\[?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:
 _ENTRY = re.compile(_STAMP.pattern + r"\s+\[?(INFO|WARN|WARNING|ERROR|CRITICAL|FATAL)\]?\s+\[?(\w+)\]?:?\s+(.+)$")
 _SQL_ORIGIN = re.compile(r"\bSQLSTATE\W{0,3}[0-9A-Z]{5}\b|\b(?:DatabaseError|SQLException|SQLSyntaxErrorException)\b", re.I)
 _APP_ORIGIN = re.compile(r"\b\w+(?:Error|Exception):.*\.(?:py|rb|js|ts|java)\b")
+_INCOMPLETE_DELIVERY = re.compile(
+    r"\b(?:unexpected EOF|(?:premature|unexpected) end[- ]of[- ](?:file|stream)|partial transfer)\b"
+    r"|\b(?:compressed|gzip|zlib|deflate|file|stream|delivery|transfer)\b.*\btruncated\b",
+    re.I,
+)
+_DELIVERY_SIZE = re.compile(
+    r"\b(?:read|received|downloaded)\s+(\d{1,18})\s+bytes?\b.*"
+    r"\b(?:expected|declared)\s+(\d{1,18})\s+bytes?\b", re.I,
+)
 
 
 def payload(result):
@@ -132,13 +141,10 @@ def classify_row(reads, step, message):
     from agent.core.runtime_observations import terminal_operation
     if operation := terminal_operation(reads, step, message):
         return operation
-    if phase(step) in {"extract", "validate"} and re.search(
-        r"\bBadGzipFile\b|(?:compressed|gzip|zlib|deflate).*(?:end.of.stream|unexpected EOF|truncat|invalid header)"
-        r"|(?:unexpected EOF|premature end of (?:file|stream)).*(?:record|input|reader|read|header)"
-        r"|(?:file|stream|delivery).*(?:truncated|incomplete).*(?:read|bytes?|record|checksum)",
-        message, re.I,
-    ):
-        return "data_pipeline", names.source
+    if phase(step) in {"extract", "validate"}:
+        size = _DELIVERY_SIZE.search(message)
+        if _INCOMPLETE_DELIVERY.search(message) or size and int(size[1]) < int(size[2]):
+            return "data_pipeline", names.source
     if phase(step) == "summarize" and _SQL_ORIGIN.search(message):
         return "sql_transform", names.summary
     if phase(step) == "summarize" and _APP_ORIGIN.search(message):
@@ -148,16 +154,24 @@ def classify_row(reads, step, message):
     classified = classify_error(step, message, names)
     if classified == ("gcp_service", "unknown") and names.database != "unknown" and phase(step) == "load":
         return "gcp_service", names.database
-    return classified if classified and classified[0] != "other" else None
+    return classified
 
 
 def recovered(reads, alert, row, step):
-    """An error the same step got past, in a run that then succeeded, is not the cause."""
-    if latest_run(reads, alert).get("status") != "success":
-        return False
+    """Require subsequent success for the same operation."""
+    run = latest_run(reads, alert)
     log = active_pipeline(reads, alert)
-    later = [entry(line) for line in log[log.index(row) + 1:]]
-    return any(item and item[0] == "INFO" and phase(item[1]) == phase(step) for item in later)
+    cutoff = min(filter(None, (time_of(run.get("finished_at")), time_of(alert["time"]))), default=None)
+    for line in log[log.index(row) + 1:]:
+        stamp = event_time(line)
+        item = entry(line)
+        if not item or item[0] != "INFO" or not stamp or cutoff and stamp > cutoff:
+            continue
+        if item[1] == step and re.search(r"\bretry\b.*\b(?:succeeded|successful|status=success)\b", item[2], re.I):
+            return True
+        if run.get("status") == "success" and phase(item[1]) == phase(step):
+            return True
+    return False
 
 
 def unexplained_errors(reads, alert):
@@ -244,6 +258,8 @@ def error_candidates(reads, alert):
     result = reads.get("pipeline")
     run = latest_run(reads, alert)
     started = time_of(run.get("started_at"))
+    finished = time_of(run.get("finished_at"))
+    alert_time = time_of(alert["time"])
     for row in active_pipeline(reads, alert):
         parsed = entry(row)
         when = event_time(row)
@@ -251,6 +267,8 @@ def error_candidates(reads, alert):
             continue
         level, step, message = parsed
         if level not in {"ERROR", "WARN"} or (level == "WARN" and not re.search(r"skipped.+lock file", message, re.I)):
+            continue
+        if when and (alert_time and when > alert_time or finished and when > finished and run.get("error") != message):
             continue
         signature = classify_row(reads, step, message)
         if not signature or recovered(reads, alert, row, step):
@@ -266,6 +284,8 @@ def error_candidates(reads, alert):
         evidence = [citation(result, row, "The failing step records this mechanism.")]
         statement = f"The {step} step reported {message}."
         strength = "direct_support"
+        if domain == "other" and run.get("error") != message:
+            strength = "indirect_support"
         if domain in {"app_code", "sql_transform"}:
             change = _code_change(reads, message)
             if change:
@@ -277,10 +297,8 @@ def error_candidates(reads, alert):
                 # A recorded error origin and the matching terminal run can
                 # establish the class without proving a particular code edit.
                 pass
-            elif re.search(r"\b(?:IndexError|NameError|UnboundLocalError|RecursionError|NotImplementedError|RuntimeError)\b", message):
-                strength = "indirect_support"  # A code fault, but no change explains it yet.
             else:
-                continue
+                strength = "indirect_support"  # Keep the competing mechanism until it is resolved.
         if domain == "infra_config":
             clue, note = _config_clue(lines(reads.get("config")), message)
             if clue:
