@@ -1,0 +1,152 @@
+"""Produce evidence-backed remediation proposals without applying a change."""
+
+from pathlib import Path
+import re
+
+import yaml
+
+from agent.safety.masking import mask_text
+
+
+_PLAYBOOKS = Path(__file__).resolve().parents[2] / "playbooks" / "remediation"
+_CHANGES = {"code_change", "config_change", "infra_change", "permission_change", "data_correction"}
+_ADVISORIES = {"wait", "escalate"}
+_ELIGIBLE_LEVELS = {"medium", "high"}
+
+
+def remediation_confidence(status, action, *, verified=False, reviewed=False, target=False,
+                           proof="not_provable", patch="not_applicable", intent=False):
+    """Apply §3.10 in order. Scores are fixed labels."""
+    if status != "diagnosed":
+        level, score, reason = "low", 0.0, "A diagnosed incident is required."
+    elif action in _ADVISORIES and verified and reviewed:
+        level, score, reason = "medium", 0.65, "Verified evidence supports the playbook advisory."
+    elif action in _CHANGES and (proof != "passed" or patch == "failed" or not target):
+        level, score, reason = "low", 0.3, "The change lacks a verified target or a successful local check."
+    elif action in _CHANGES and (not intent or patch != "passed"):
+        level, score, reason = "medium", 0.65, "Local proof passed. Business intent or patch applicability needs confirmation."
+    elif action in _CHANGES:
+        level, score, reason = "high", 0.9, "Local proof, patch applicability, and retrieved business intent agree."
+    else:
+        level, score, reason = "low", 0.3, "The evidence does not support an actionable response."
+    return {"level": level, "score": score, "reasons": [reason]}
+
+
+def fix_gate(diagnosis, action, *, level, reviewed, target, applied):
+    """Evaluate the seven conditions without I/O."""
+    confidence = diagnosis.get("confidence")
+    verifier = diagnosis.get("verifier")
+    dropped = verifier.get("dropped") if isinstance(verifier, dict) else None
+    conditions = (
+        (diagnosis.get("status") == "diagnosed", "Diagnosis is unresolved.", "Confirm the cause with independent current evidence."),
+        (isinstance(confidence, dict) and confidence.get("level") in ("medium", "high"),
+         "Diagnostic confidence is below medium.", "Corroborate the diagnosis with an independent observation."),
+        (level in _ELIGIBLE_LEVELS, "Remediation confidence is below medium.", "Collect evidence that establishes a safe response."),
+        (type(dropped) is int and dropped == 0,
+         "Diagnosis verification dropped claims or is incomplete.", "Rerun verification on the diagnosis and trace."),
+        (reviewed, "No reviewed remediation playbook exists.", "Review a remediation playbook for the diagnosed domain."),
+        (target or action in _ADVISORIES, "No verified change target exists.", "Read the affected setting or source file through the registry."),
+        (applied is False, "The proposal must be unapplied.", "Rebuild the proposal without applying any change."),
+    )
+    failures = [(reason, read) for passed, reason, read in conditions if not passed]
+    return {"passed": not failures,
+            "reasons": [reason for reason, _ in failures],
+            "next_evidence": [read for _, read in failures]}
+
+
+def _book(domain):
+    if not isinstance(domain, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", domain):
+        return None
+    try:
+        with (_PLAYBOOKS / f"{domain}.yaml").open(encoding="utf-8") as source:
+            book = yaml.safe_load(source)
+    except (OSError, UnicodeError, yaml.YAMLError):
+        return None
+    if not isinstance(book, dict) or book.get("action") not in (*_ADVISORIES, *_CHANGES, "investigate"):
+        return None
+    required = {"summary", "expected_impact", "prerequisites", "risks", "validation", "rollback", "ladder"}
+    return book if required <= book.keys() else None
+
+
+def _diagnosis_evidence(diagnosis, calls):
+    if not isinstance(calls, list) or not calls:
+        return None
+    indexed = {}
+    for call in calls:
+        if not isinstance(call, dict) or type(call.get("call_id")) is not int or call["call_id"] in indexed:
+            return None
+        indexed[call["call_id"]] = call
+    evidence = []
+    claims = diagnosis.get("claims")
+    if not isinstance(claims, list):
+        return None
+    for claim in claims:
+        if not isinstance(claim, dict) or not isinstance(claim.get("evidence"), list):
+            return None
+        for citation in claim["evidence"]:
+            if not isinstance(citation, dict) or type(citation.get("call_id")) is not int:
+                return None
+            call_id = citation["call_id"]
+            call = indexed.get(call_id, {})
+            quote = citation.get("quote")
+            output = call.get("output")
+            if (call.get("ok") is not True or not isinstance(output, str) or not isinstance(quote, str)
+                    or not quote.strip() or quote not in output or mask_text(quote) != quote):
+                return None
+            if diagnosis.get("status") != "diagnosed" or claim.get("type") == "cause":
+                ref = {"stage": "diagnosis", "call_id": call_id, "quote": quote}
+                if ref not in evidence:
+                    evidence.append(ref)
+    return evidence
+
+
+def propose(diagnosis, trace, bundle_path):
+    """Return a complete proposal even when a diagnosis or its evidence is incomplete."""
+    diagnosis = diagnosis if isinstance(diagnosis, dict) else {}
+    trace = trace if isinstance(trace, dict) else {}
+    status = diagnosis.get("status")
+    book = _book(diagnosis.get("failure_domain"))
+    reviewed = book is not None and diagnosis.get("failure_domain") != "generic"
+    evidence = _diagnosis_evidence(diagnosis, trace.get("tool_calls"))
+    component = diagnosis.get("first_affected_component")
+    incident_id = diagnosis.get("incident_id")
+    required = ("status", "incident_id", "failure_domain", "first_affected_component", "confidence", "verifier", "claims")
+    complete = all(key in diagnosis for key in required) and isinstance(incident_id, str) and bool(incident_id)
+    verified = complete and bool(evidence)
+    action = book["action"] if reviewed else "investigate"
+    confidence = remediation_confidence(status, action, verified=verified, reviewed=reviewed)
+    gate = fix_gate(diagnosis, action, level=confidence["level"], reviewed=reviewed, target=False, applied=False)
+    if not complete or evidence is None:
+        gate["passed"] = False
+        gate["reasons"].append("Diagnosis fields or a verifiable trace are missing.")
+        gate["next_evidence"].append("Retrieve a complete diagnosis and its tool-call trace.")
+    false_alarm = status == "false_alarm" and complete and evidence is not None
+    if false_alarm:
+        action = "none"
+        gate = {"passed": False, "reasons": ["Verified healthy; no change needed"], "next_evidence": []}
+    planned = book if gate["passed"] else None
+    book = planned or _book("generic") or {}
+    return {
+        "incident_id": mask_text(incident_id) if isinstance(incident_id, str) else None,
+        "actionable": gate["passed"],
+        "action_type": action if gate["passed"] or false_alarm else "investigate",
+        "summary": "Verified healthy; no change needed" if false_alarm else book.get("summary", "Gather additional evidence."),
+        "rationale": " ".join(confidence["reasons"] if gate["passed"] else gate["reasons"]),
+        "target": None,
+        "patch": None,
+        "patch_applies": "not_applicable",
+        "applied": False,
+        "remediation_confidence": confidence,
+        "prerequisites": book.get("prerequisites", []) if not false_alarm else [],
+        "expected_impact": book.get("expected_impact", "") if not false_alarm else "No change is proposed.",
+        "risks": book.get("risks", []) if not false_alarm else [],
+        "alternatives": [],
+        "affected_components": [mask_text(component)] if isinstance(component, str) and component else [],
+        "validation": book.get("validation", []) if not false_alarm else [],
+        "rollback": book.get("rollback", []) if not false_alarm else [],
+        "ladder": book.get("ladder", {"contain": "", "correct": "", "prevent": ""}),
+        "fix_proof": {"result": "not_provable", "scope": "local_bundle_only", "method": None, "detail": "No change was checked."},
+        "evidence": evidence or [],
+        "remediation_calls": [],
+        "gate": gate,
+    }

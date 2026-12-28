@@ -1,0 +1,19 @@
+action: data_correction
+summary: Review isolation of confirmed invalid records.
+expected_impact: Review the smallest correction with the data owner.
+prerequisites:
+- Confirm the failing check and scope with the data owner.
+risks:
+- risk: A broad correction could discard valid records.
+  level: medium
+  mitigation: Confirm the failing check and scope with the data owner.
+validation:
+- check: Recount the measured violations and reconcile unaffected records.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Mark affected output as suspect.
+  correct: Review the smallest correction with the data owner.
+  prevent: Validate the measured quality rule before publishing.

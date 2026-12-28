@@ -1,0 +1,19 @@
+action: escalate
+summary: Ask the source owner to confirm complete delivery.
+expected_impact: Recover a complete delivery and schedule a human-reviewed replay.
+prerequisites:
+- Confirm the correct version of the delivery and review replay safety.
+risks:
+- risk: A repeated run could load records twice.
+  level: medium
+  mitigation: Confirm the correct version of the delivery and review replay safety.
+validation:
+- check: Verify exact source row counts and deduplication before replay.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Keep the affected publication on hold.
+  correct: Recover a complete delivery and schedule a human-reviewed replay.
+  prevent: Require delivery completeness and a replay check.

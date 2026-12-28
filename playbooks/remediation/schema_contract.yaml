@@ -1,0 +1,19 @@
+action: code_change
+summary: Review a column mapping against the declared contract.
+expected_impact: Align producer and consumer mappings after review.
+prerequisites:
+- Confirm the producer intended the source field and its meaning.
+risks:
+- risk: An incorrect mapping could preserve shape while changing meaning.
+  level: medium
+  mitigation: Confirm the producer intended the source field and its meaning.
+validation:
+- check: Check header, types and reconciled totals.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Hold output produced from the incompatible delivery.
+  correct: Align producer and consumer mappings after review.
+  prevent: Test the producer contract before accepting a delivery.

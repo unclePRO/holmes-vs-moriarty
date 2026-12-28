@@ -1,0 +1,121 @@
+from copy import deepcopy
+
+import pytest
+
+from agent.remediation import fix_gate, propose, remediation_confidence
+
+
+def diagnosis(**updates):
+    return {
+        "incident_id": "synthetic-alert",
+        "status": "diagnosed",
+        "failure_domain": "api_dependency",
+        "first_affected_component": "shipment_import",
+        "confidence": {"level": "high"},
+        "verifier": {"dropped": 0},
+        "claims": [{"type": "cause", "evidence": [{"call_id": 1, "quote": "provider unavailable"}]}],
+        **updates,
+    }
+
+
+def trace():
+    return {"tool_calls": [{"call_id": 1, "ok": True, "output": "provider unavailable"}]}
+
+
+@pytest.mark.parametrize(("status", "action", "proof", "patch", "target", "intent", "level", "score"), [
+    ("false_alarm", "none", "not_provable", "not_applicable", False, False, "low", 0.0),
+    ("inconclusive", "investigate", "not_provable", "not_applicable", False, False, "low", 0.0),
+    ("diagnosed", "wait", "not_provable", "not_applicable", False, False, "medium", 0.65),
+    ("diagnosed", "escalate", "not_provable", "not_applicable", False, False, "medium", 0.65),
+    ("diagnosed", "code_change", "failed", "passed", True, True, "low", 0.3),
+    ("diagnosed", "code_change", "not_provable", "passed", True, True, "low", 0.3),
+    ("diagnosed", "code_change", "passed", "failed", True, True, "low", 0.3),
+    ("diagnosed", "code_change", "passed", "passed", False, True, "low", 0.3),
+    ("diagnosed", "code_change", "passed", "passed", True, False, "medium", 0.65),
+    ("diagnosed", "code_change", "passed", "skipped_redacted", True, True, "medium", 0.65),
+    ("diagnosed", "code_change", "passed", "passed", True, True, "high", 0.9),
+])
+def test_confidence_table(status, action, proof, patch, target, intent, level, score):
+    value = remediation_confidence(status, action, verified=True, reviewed=True, target=target,
+                                   proof=proof, patch=patch, intent=intent)
+    assert (value["level"], value["score"]) == (level, score)
+    assert value["reasons"]
+
+
+@pytest.mark.parametrize(("update", "options"), [
+    ({"status": "inconclusive"}, {}),
+    ({"confidence": {"level": "low"}}, {}),
+    ({}, {"level": "low"}),
+    ({"verifier": {"dropped": 1}}, {}),
+    ({}, {"reviewed": False}),
+    ({}, {"target": False}),
+    ({}, {"applied": True}),
+])
+def test_each_gate_condition(update, options):
+    settings = {"level": "medium", "reviewed": True, "target": True, "applied": False}
+    assert fix_gate(diagnosis(), "code_change", **settings)["passed"]
+    assert not fix_gate(diagnosis(**update), "code_change", **(settings | options))["passed"]
+
+
+@pytest.mark.parametrize(("status", "action", "actionable"), [
+    ("diagnosed", "wait", True),
+    ("false_alarm", "none", False),
+    ("inconclusive", "investigate", False),
+])
+def test_shapes_and_immutability(tmp_path, status, action, actionable):
+    inputs = diagnosis(status=status), trace()
+    before = deepcopy(inputs)
+    proposal = propose(*inputs, tmp_path)
+    assert set(proposal) == {
+        "incident_id", "actionable", "action_type", "summary", "rationale", "target", "patch",
+        "patch_applies", "applied", "remediation_confidence", "prerequisites", "expected_impact",
+        "risks", "alternatives", "affected_components", "validation", "rollback", "ladder",
+        "fix_proof", "evidence", "remediation_calls", "gate",
+    }
+    assert proposal["action_type"] == action
+    assert proposal["actionable"] is actionable
+    assert proposal["applied"] is False
+    assert inputs == before
+
+
+@pytest.mark.parametrize(("data", "reads"), [
+    ({}, trace()),
+    (diagnosis(), {}),
+    (diagnosis(failure_domain="unreviewed"), trace()),
+    (diagnosis(), {"tool_calls": [{"call_id": 1, "ok": True, "output": "different evidence"}]}),
+    (diagnosis(failure_domain="sql_transform"), trace()),
+])
+def test_unsupported_inputs_investigate(tmp_path, data, reads):
+    proposal = propose(data, reads, tmp_path)
+    assert proposal["action_type"] == "investigate"
+    assert proposal["gate"]["reasons"] and proposal["gate"]["next_evidence"]
+
+
+def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
+    import json
+
+    from agent.main import main as diagnose
+    from benchmark.build_practice_bundles import build_practice_dataset
+
+    bundles = tmp_path / "bundles"
+    build_practice_dataset(out_dir=bundles, labels_out=tmp_path / "fixture-labels.json")
+    cases = list(bundles.iterdir())
+    assert len(cases) == 10
+    expected_keys = set(propose({}, {}, tmp_path))
+    for bundle in cases:
+        out = tmp_path / "outputs" / bundle.name
+        monkeypatch.setenv("TRACE_DIR", str(out))
+        diagnosis_path = out / "diagnosis.json"
+        assert diagnose(["--offline", "--bundle", str(bundle), "--output", str(diagnosis_path)]) == 0
+        data = json.loads(diagnosis_path.read_text())
+        reads = json.loads((out / f"{data['incident_id']}.json").read_text())
+        before = deepcopy((data, reads))
+        proposal = propose(data, reads, bundle)
+        assert set(proposal) == expected_keys
+        assert proposal["applied"] is False
+        assert (data, reads) == before
+        assert proposal["action_type"] in {
+            "diagnosed": {"investigate", "wait", "escalate"},
+            "false_alarm": {"none"},
+            "inconclusive": {"investigate"},
+        }[data["status"]]
