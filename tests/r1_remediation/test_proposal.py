@@ -111,6 +111,9 @@ def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
         data = json.loads(diagnosis_path.read_text())
         reads = json.loads((out / f"{data['incident_id']}.json").read_text())
         before = deepcopy((data, reads))
+        assert [loop["call_ids"] for loop in data["loops"]] == [
+            [step["call_id"]] for step in reads["investigation"]["steps"]
+        ]
         manifest = compute_bundle_manifest(bundle)
         proposal = propose(data, reads, bundle)
         assert compute_bundle_manifest(bundle) == manifest

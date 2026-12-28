@@ -36,6 +36,19 @@ FAILURE_CLASSES = {
     "infra_config", "api_dependency", "data_quality", "app_code",
 }
 
+_HYPOTHESIS_TESTS = {
+    "data_pipeline": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
+    "schema_contract": "Compare the delivered header, column order, and sampled field types with the declared contract.",
+    "sql_transform": "Reconcile raw and summary totals for the same partition and inspect the active SQL expression.",
+    "gcp_service": "Match the current service error to the affected cloud resource and verify the reported capacity or availability.",
+    "auth_connectivity": "Match the denied operation or connection failure to the active identity, endpoint, and run.",
+    "infra_config": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
+    "api_dependency": "Check the response status and completeness of the dependency request made by this run.",
+    "data_quality": "Measure the reported check violations in the affected records and confirm they belong to this run.",
+    "app_code": "Compare the exception origin and source location with the revision used by the failing run.",
+    "other": "Compare the first abnormal event with the current execution and look for an independent explanation.",
+}
+
 
 def _triage(alert, reads):
     for row in active_pipeline(reads, alert):
@@ -97,7 +110,7 @@ def _hypotheses(candidates, reads, run, focus, alert):
         hypotheses.append({
             "name": domain,
             "status": "survived" if support and not contradict else "ruled_out" if contradict and not support else "unresolved",
-            "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+            "test": _HYPOTHESIS_TESTS[domain],
             "call_ids": sorted({call for item in observations for call in item["call_ids"]}),
             "support_weight": support,
             "contradiction_weight": contradict,
@@ -611,6 +624,8 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
                    "potential": sorted(descendants - set(affected)) if diagnosed else []},
         "timeline": confirmed_events,
         "hypotheses": hypotheses, "claims": claims, "missing_evidence": missing, "confidence": score, "verifier": verification,
+        "loops": [{"from": "assess", "to": "read", "reason": step["reason"], "call_ids": [step["call_id"]]}
+                  for step in steps],
         "budget": {"seconds": round(monotonic() - started, 3), "tokens": client.tokens, "tool_calls": len(results) + 1},
     }
     validate("diagnosis", diagnosis)

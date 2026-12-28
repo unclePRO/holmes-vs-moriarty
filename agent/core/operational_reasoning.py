@@ -3,7 +3,7 @@
 from math import isfinite
 from statistics import median
 
-from agent.core.diagnostic_evidence import Cause, citation, lines, time_of
+from agent.core.diagnostic_evidence import Cause, citation, json_fields, lines, time_of, totals, totals_match
 
 
 def _ref(item):
@@ -32,6 +32,7 @@ def inspect_operations(report, run, observations, reads):
             _reconcile(rule, policy, rows, current, run, observations)
     _executed_relationships(current, contracts, run, observations)
     _operational_health(current, complete, run, observations)
+    _summary_observation(run, observations, reads)
     _runtime_settings(current, complete, run, observations)
     _operation_failures(current, run, observations)
     _application_failures(current, run, observations, reads)
@@ -130,24 +131,51 @@ def _operational_health(current, complete, run, observations):
     state = run.get("status")
     if state in ("success", "failed", "partial", "skipped"):
         observations.record("execution_health", str(run.get("pipeline", "unattributed")), [_ref(execution)], state)
-    duration = run.get("duration_seconds")
-    if not _number(duration) or duration < 0 or not run.get("pipeline"):
+    started = time_of(run.get("started_at"))
+    if not started or not run.get("pipeline"):
         return
     previous = {}
     for row in complete:
         value = row["value"]
-        measured = value.get("duration_seconds")
         when = time_of(row["timestamp"])
-        started = time_of(run.get("started_at"))
         if (row["type"] == "read_runs" and row["run_id"] and row["run_id"] != run["run_id"]
                 and value.get("pipeline") == run["pipeline"] and value.get("status") == "success"
-                and when and started and when < started and _number(measured) and measured >= 0):
-            previous[row["run_id"]] = (measured, row)
-    if previous:
-        midpoint = median(value for value, _ in previous.values())
-        observations.record("duration_baseline",
-                            f"Current {duration}s, median of {len(previous)} prior successful runs {midpoint}s",
-                            [_ref(execution), *[_ref(row) for _, row in previous.values()]], "context")
+                and when and when < started):
+            previous[row["run_id"]] = (when, row)
+    recent = [row for _, row in sorted(previous.values(), key=lambda item: item[0], reverse=True)[:5]]
+    for field, label in (
+        ("duration_seconds", "duration"), ("rows_in", "input_rows"), ("rows_out", "output_rows"),
+        ("freshness_minutes", "freshness"),
+    ):
+        value = run.get(field)
+        baseline = [(item["value"][field], item) for item in recent
+                    if _number(item["value"].get(field)) and item["value"][field] >= 0]
+        if not _number(value) or value < 0 or len(baseline) < 3:
+            continue
+        values = [number for number, _ in baseline]
+        # Compare against the observed range, with a broad margin and an
+        # absolute minimum so small fluctuations do not become incidents.
+        too_high = value > 2 * max(values) and value - max(values) >= 5
+        too_low = label.endswith("_rows") and value < 0.5 * min(values) and min(values) - value >= 5
+        observations.record(
+            f"{label}_baseline", f"Current {value:g}; median of {len(values)} prior successful runs {median(values):g}",
+            [_ref(execution), *[_ref(item) for _, item in baseline]],
+            "violated" if too_high or too_low else "context",
+        )
+
+
+def _summary_observation(run, observations, reads):
+    values = totals(reads)
+    if (not values or run.get("status") != "success" or not run.get("summary_day")
+            or values.get("day") != run["summary_day"] or values.get("raw_count") != run.get("rows_out")
+            or not all(_number(values.get(key)) for key in ("raw_count", "summary_count", "raw_total", "summary_total"))
+            or totals_match(values)):
+        return
+    quote = json_fields(reads["totals"], ("raw_count", "summary_count", "raw_total", "summary_total"))
+    if quote:
+        observations.record("summary_reconciliation", str(run["summary_day"]),
+                            [citation(reads["totals"], quote, "The output and raw aggregates differ for the same partition.")],
+                            "violated")
 
 
 def _runtime_settings(current, complete, run, observations):

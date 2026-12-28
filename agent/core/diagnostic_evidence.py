@@ -19,6 +19,8 @@ class Reads(dict):
 
 _STAMP = re.compile(r"^\[?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\]?")
 _ENTRY = re.compile(_STAMP.pattern + r"\s+\[?(INFO|WARN|WARNING|ERROR|CRITICAL|FATAL)\]?\s+\[?(\w+)\]?:?\s+(.+)$")
+_SQL_ORIGIN = re.compile(r"\bSQLSTATE\W{0,3}[0-9A-Z]{5}\b|\b(?:DatabaseError|SQLException|SQLSyntaxErrorException)\b", re.I)
+_APP_ORIGIN = re.compile(r"\b\w+(?:Error|Exception):.*\.(?:py|rb|js|ts|java)\b")
 
 
 def payload(result):
@@ -130,23 +132,23 @@ def classify_row(reads, step, message):
     from agent.core.runtime_observations import terminal_operation
     if operation := terminal_operation(reads, step, message):
         return operation
-    if phase(step) == "extract" and re.search(
-        r"\bBadGzipFile\b|(?:compressed|gzip|zlib|deflate).*(?:end.of.stream|unexpected EOF|truncat|invalid header)",
+    if phase(step) in {"extract", "validate"} and re.search(
+        r"\bBadGzipFile\b|(?:compressed|gzip|zlib|deflate).*(?:end.of.stream|unexpected EOF|truncat|invalid header)"
+        r"|(?:unexpected EOF|premature end of (?:file|stream)).*(?:record|input|reader|read|header)"
+        r"|(?:file|stream|delivery).*(?:truncated|incomplete).*(?:read|bytes?|record|checksum)",
         message, re.I,
     ):
         return "data_pipeline", names.source
-    if phase(step) == "summarize" and re.search(r"\bSQLSTATE\W{0,3}(?:22012|42\w{3})\b", message, re.I):
+    if phase(step) == "summarize" and _SQL_ORIGIN.search(message):
         return "sql_transform", names.summary
-    if re.search(r"\b\w+(?:Error|Exception):.*\.(?:py|rb|js|ts|java)\b", message):
-        classified = classify_error(step, message, names)
-        if classified and classified[0] == "sql_transform" and not re.search(r"\bSQLSTATE\b", message, re.I):
-            return "app_code", names.step
+    if phase(step) == "summarize" and _APP_ORIGIN.search(message):
+        return "app_code", names.step
     if names.platform and names.database in message:
         message += f" ({names.platform})"  # Say what kind of database the component is.
     classified = classify_error(step, message, names)
     if classified == ("gcp_service", "unknown") and names.database != "unknown" and phase(step) == "load":
         return "gcp_service", names.database
-    return classified
+    return classified if classified and classified[0] != "other" else None
 
 
 def recovered(reads, alert, row, step):
@@ -240,7 +242,8 @@ def _config_clue(config_rows, message):
 
 def error_candidates(reads, alert):
     result = reads.get("pipeline")
-    started = time_of(latest_run(reads, alert).get("started_at"))
+    run = latest_run(reads, alert)
+    started = time_of(run.get("started_at"))
     for row in active_pipeline(reads, alert):
         parsed = entry(row)
         when = event_time(row)
@@ -268,6 +271,12 @@ def error_candidates(reads, alert):
             if change:
                 evidence.append(citation(*change[:2], "The added artifact corroborates the failing code or dependency change."))
                 statement += change[2]
+            elif (run.get("status") == "failed" and run.get("error") == message
+                  and (domain == "sql_transform" and _SQL_ORIGIN.search(message)
+                       or domain == "app_code" and _APP_ORIGIN.search(message))):
+                # A recorded error origin and the matching terminal run can
+                # establish the class without proving a particular code edit.
+                pass
             elif re.search(r"\b(?:IndexError|NameError|UnboundLocalError|RecursionError|NotImplementedError|RuntimeError)\b", message):
                 strength = "indirect_support"  # A code fault, but no change explains it yet.
             else:
@@ -360,12 +369,21 @@ def data_candidates(reads, alert):
     run = latest_run(reads, alert)
     quality = payload(reads.get("quality"))
     values = totals(reads)
-    warning = next((row for row in reversed(log) if " WARN " in row and re.search(
-        r'duplicate|null|scientific notation|sentinel', row, re.I
-    )), None)
-    if isinstance(quality, dict) and quality.get("status") == "failed":
+    if (isinstance(quality, dict) and quality.get("status") == "failed"
+            and quality.get("run_id", run.get("run_id")) == run.get("run_id")
+            and quality.get("summary_day", run.get("summary_day")) == run.get("summary_day")
+            and quality.get("table", reads.layout.raw) == reads.layout.raw):
         counts = {key: value for key, value in quality.items() if type(value) is int and value > 0
-                  and re.search(r'duplicate|null|scientific_notation|sentinel', key)}
+                  and key not in {"row_count", "rows_checked", "sample_count", "total_count"}
+                  and re.search(r"_(?:rows|ids|records|counts?)$|^(?:violations|failures)$", key)}
+        labels = {
+            key.rsplit("_", 1)[0].replace("_", " ") for key in counts
+        }
+        warning = next((row for row in reversed(log) if " WARN " in row and any(
+            re.search(rf"\b{re.escape(label)}\b", row, re.I)
+            or re.search(rf"\b{re.escape(label.split()[0])}\w*\b", row, re.I)
+            for label in labels
+        )), None)
         count_check = quality.get("row_count") in (None, run.get("rows_out"))
         trimmed_duplicates = (
             values.get("raw_count", 0) - values["unique_trimmed_keys"]
@@ -384,7 +402,7 @@ def data_candidates(reads, alert):
                     refs.append(citation(reads["totals"], json_fields(reads["totals"], ("raw_count", "unique_trimmed_keys")),
                                          "Normalizing key whitespace yields fewer unique keys than records."))
                 statement = f"Measured data-quality violations in the loaded data ({detail})."
-                if "trimmed_duplicate_order_ids" in counts and trimmed_duplicates > 0:
+                if any("trim" in key and "duplicate" in key for key in counts) and trimmed_duplicates > 0:
                     statement += " Whitespace-padded keys passed exact deduplication, but trimming exposes duplicates."
                 yield Cause("data_quality", quality.get("table") or reads.layout.raw,
                             statement,

@@ -7,6 +7,7 @@ from agent.core.diagnostic_evidence import (
 )
 from agent.core.layout import phase
 from agent.core.observations import _bad_type
+from agent.core.practice_evidence import header_columns
 from agent.core.runtime_observations import _settings
 
 
@@ -15,6 +16,15 @@ def inspect_contract_failures(reads, run, alert, observations):
     cutoff = time_of(alert["time"])
     if not start or not cutoff:
         return
+    result = reads.get("quality")
+    report = payload(result)
+    if _current_quality(report, run, reads.layout.raw):
+        for check in report.get("checks") or ():
+            if (_scoped_check(check, run, reads.layout.raw)
+                    and check.get("status") == "failed" and any(count > 0 for count in _violation_counts(check).values())):
+                observations.record("quality", check["name"],
+                                    [citation(result, result["output"].strip(), "The current check quantifies violations.")],
+                                    "violated")
     for row in active_pipeline(reads, alert):
         parsed = entry(row)
         when = event_time(row)
@@ -30,23 +40,33 @@ def inspect_contract_failures(reads, run, alert, observations):
                 observations.candidates.append(cause)
 
 
+def _current_quality(report, run, component):
+    return (isinstance(report, dict) and run.get("run_id") and report.get("run_id") == run["run_id"]
+            and component != "unknown" and report.get("table", report.get("component")) == component
+            and isinstance(report.get("checks"), list))
+
+
+def _scoped_check(check, run, component):
+    return (isinstance(check, dict) and isinstance(check.get("name"), str)
+            and check.get("run_id", run["run_id"]) == run["run_id"]
+            and check.get("component", check.get("table", component)) == component)
+
+
+def _violation_counts(check):
+    return {key: value for key, value in check.items()
+            if type(value) is int and key not in {"rows_checked", "row_count", "sample_count", "total_count"}
+            and re.search(r"(?:\bcounts?\b|_counts?$|_rows$|^(?:violations|failures|breaches)$)", key)}
+
+
 def _quality(reads, run, row, message, when, observations):
     result = reads.get("quality")
     report = payload(result)
-    if (not isinstance(report, dict) or not run.get("run_id") or report.get("run_id") != run["run_id"]
-            or reads.layout.raw == "unknown" or report.get("table", report.get("component")) != reads.layout.raw):
+    if not _current_quality(report, run, reads.layout.raw):
         return None
     match = re.match(r"([\w.-]+)\s+(?:failed|violated)\s*:\s*(\S.*)", message, re.I)
     checks = report.get("checks")
-    if not isinstance(checks, list):
-        return None
-
     def matches(check):
-        if not isinstance(check, dict) or not isinstance(check.get("name"), str):
-            return False
-        if check.get("run_id", run["run_id"]) != run["run_id"]:
-            return False
-        if check.get("component", check.get("table", reads.layout.raw)) != reads.layout.raw:
+        if not _scoped_check(check, run, reads.layout.raw):
             return False
         if match:
             return check["name"] == match[1]
@@ -75,8 +95,13 @@ def _quality(reads, run, row, message, when, observations):
         observations.conflicting = True
         observations.record("quality", name, refs, "contradictory")
     elif outcomes == {"failed"}:
-        return Cause("data_quality", reads.layout.raw, f"Data quality check {name} failed: {match[2] if match else message}.",
-                     refs, when, mechanism=f"quality:{name}")
+        counts = [value for check in joined for value in _violation_counts(check).values()]
+        measured = any(value > 0 for value in counts)
+        if not counts and match:
+            measured = bool(re.search(r"\b[1-9]\d*\s+\w+\s+(?:breach|fail|violate|exceed)\w*\b", match[2], re.I))
+        if measured:
+            return Cause("data_quality", reads.layout.raw, f"Data quality check {name} failed: {match[2] if match else message}.",
+                         refs, when, mechanism=f"quality:{name}")
     return None
 
 
@@ -103,19 +128,36 @@ def _input_type(reads, row, message, when):
         if not any(isinstance(col, dict) and col.get("name") == name
                    and (col.get("nullable") is False or col.get("primary_key") is True) for col in table["columns"]):
             return None
-    else:
-        return None
     rows = lines(sample)
+    if not declaration and not required:
+        if not re.search(r"\b(?:contract|schema|column order|field type|header order)\b", message, re.I):
+            return None
+        expected = [col["name"] for col in table["columns"]
+                    if isinstance(col, dict) and isinstance(col.get("name"), str)]
+        header = header_columns(rows[0])
+        if not expected or len(expected) != len(set(expected)) or set(expected) != set(header) or len(expected) != len(header):
+            return None
+        if header != expected:
+            return Cause("schema_contract", reads.layout.source, "The input header order differs from the declared column order.",
+                         [citation(reads["pipeline"], row, "The active validator rejected the input contract."),
+                          citation(schema, schema["output"].strip(), "The schema declares the column order."),
+                          citation(sample, rows[0], "The delivered header shows a different order.")],
+                         when, mechanism="input:column-order")
+        inferred = [(col["name"], str(col.get("type", "")).upper()) for col in table["columns"]]
+    else:
+        inferred = [(name, kind)]
     try:
         delimiter = max(",;\t|", key=rows[0].count)
-        records = csv.DictReader(rows, delimiter=delimiter, strict=True)
-        invalid = next((record for record in records if None not in record
-                        and None not in record.values() and name in record
-                        and (not record[name].strip() if kind == "NOT NULL" else _bad_type(record[name], kind))), None)
+        records = list(csv.DictReader(rows, delimiter=delimiter, strict=True))
     except csv.Error:
         return None
-    if invalid is None:
+    if any(None in record or None in record.values() for record in records):
         return None
+    invalid = next(((field, field_type) for field, field_type in inferred for record in records if field in record
+                    and (not record[field].strip() if field_type == "NOT NULL" else _bad_type(record[field], field_type))), None)
+    if not invalid:
+        return None
+    name, kind = invalid
     return Cause(
         "schema_contract", reads.layout.source, f"The input violates its field type contract. {message}.",
         [citation(reads["pipeline"], row, "Validation identified the field and incompatible values."),

@@ -11,7 +11,7 @@ def approved_reads(layout: Layout, totals: str | None = None) -> dict:
         "lineage": ("lineage", {}),
         "pipeline": ("read_logs", {"file": layout.pipeline_log, "n": 60}),
         "dashboard": ("read_logs", {"file": layout.dashboard_log, "n": 1}),
-        "runs": ("read_runs", {"n": 3}),
+        "runs": ("read_runs", {"n": 6}),
         "config": ("read_config", {"path": layout.config}),
         "revision": ("git_log", {"n": 4}),
         "tables": ("read_file_head", {"path": "tables/schema.json", "n": 400}),
