@@ -57,3 +57,37 @@ def test_real_git_apply_acceptance(tmp_path):
     assert check_patch(registry, "config/threshold.yaml", patch) == "passed"
     assert check_patch(registry, "config/threshold.yaml", patch.replace("threshold: 4", "threshold: 3")) == "failed"
     assert registry.call("read_config", path="config/threshold.yaml")["output"] == "threshold: 4\n"
+
+
+def test_historical_config_uses_time_order_and_cites_the_successful_run():
+    import json
+
+    from agent.remediation.change import _baseline
+
+    history = [
+        {"pipeline": "route_job", "run_id": "prior", "status": "success",
+         "started_at": "2026-02-14T04:00:00", "finished_at": "2026-02-14T04:00:05",
+         "settings": {"capacity": 42}},
+        {"pipeline": "route_job", "run_id": "active", "status": "failed",
+         "started_at": "2026-02-15T04:00:00", "finished_at": "2026-02-15T04:00:05"},
+        {"pipeline": "route_job", "run_id": "future", "status": "success",
+         "started_at": "2026-02-16T04:00:00", "finished_at": "2026-02-16T04:00:05",
+         "settings": {"capacity": 18}},
+    ]
+    call = {"call_id": 3, "tool": "read_runs", "ok": True, "flags": [], "output": json.dumps(history)}
+    assert _baseline([call], ("capacity",), "2026-02-15T04:01:00") == (42, call)
+
+
+def test_only_cited_totals_for_the_edited_source_are_eligible():
+    import json
+
+    from agent.remediation.change import _totals
+
+    totals = {"day": "2026-02-15", "raw_count": 20, "raw_total": 200, "summary_count": 10, "summary_total": 100}
+    actual = {"call_id": 6, "tool": "run_sql", "ok": True, "flags": [],
+              "args": {"query": 'SELECT * FROM "route_metrics"'}, "output": json.dumps([totals])}
+    unrelated = {**actual, "call_id": 7, "args": {"query": 'SELECT * FROM "yard_metrics"'}}
+    refs = [{"call_id": 7, "quote": unrelated["output"]}]
+    assert list(_totals([actual, unrelated], refs, "route_metrics")) == []
+    refs.append({"call_id": 6, "quote": actual["output"]})
+    assert list(_totals([actual, unrelated], refs, "route_metrics")) == [totals]

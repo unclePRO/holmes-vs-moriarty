@@ -1,5 +1,6 @@
 """Produce evidence-backed remediation proposals without applying a change."""
 
+import json
 from pathlib import Path
 import re
 
@@ -94,13 +95,31 @@ def _diagnosis_evidence(diagnosis, calls):
             quote = citation.get("quote")
             output = call.get("output")
             if (call.get("ok") is not True or not isinstance(output, str) or not isinstance(quote, str)
-                    or not quote.strip() or quote not in output or mask_text(quote) != quote):
+                    or not quote.strip() or quote not in output or quote not in mask_text(output)
+                    or mask_text(quote) != quote):
                 return None
             if diagnosis.get("status") != "diagnosed" or claim.get("type") == "cause":
                 ref = {"stage": "diagnosis", "call_id": call_id, "quote": quote}
                 if ref not in evidence:
                     evidence.append(ref)
     return evidence
+
+
+def _alert_time(trace, incident_id):
+    envelope = trace.get("alert_read")
+    if not isinstance(envelope, dict) or envelope.get("ok") is not True or envelope.get("truncated"):
+        return None
+    try:
+        document = json.loads(envelope.get("output"))
+    except (TypeError, ValueError):
+        return None
+    if isinstance(document, dict):
+        document = document.get("alerts", [document])
+    if not isinstance(document, list):
+        return None
+    matches = [item.get("time") for item in document if isinstance(item, dict)
+               and item.get("alert_id") == incident_id]
+    return matches[0] if len(matches) == 1 else None
 
 
 def propose(diagnosis, trace, bundle_path):
@@ -113,8 +132,14 @@ def propose(diagnosis, trace, bundle_path):
     evidence = _diagnosis_evidence(diagnosis, trace.get("tool_calls"))
     component = diagnosis.get("first_affected_component")
     incident_id = diagnosis.get("incident_id")
-    required = ("status", "incident_id", "failure_domain", "first_affected_component", "confidence", "verifier", "claims")
-    complete = all(key in diagnosis for key in required) and isinstance(incident_id, str) and bool(incident_id)
+    verifier = diagnosis.get("verifier")
+    dropped = verifier.get("dropped") if isinstance(verifier, dict) else None
+    diagnostic = diagnosis.get("confidence")
+    complete = (status in ("diagnosed", "false_alarm", "inconclusive")
+                and all(isinstance(value, str) and value.strip()
+                        for value in (incident_id, component, diagnosis.get("failure_domain")))
+                and type(dropped) is int and dropped >= 0
+                and isinstance(diagnostic, dict) and diagnostic.get("level") in ("low", "medium", "high"))
     verified = complete and bool(evidence)
     action = book["action"] if reviewed else "investigate"
     calls = []
@@ -127,7 +152,7 @@ def propose(diagnosis, trace, bundle_path):
             try:
                 registry = ToolRegistry(BundleAdapter(bundle_path))
                 change = find_change(registry, calls, trace["tool_calls"], evidence, action,
-                                     diagnosis["failure_domain"])
+                                     diagnosis["failure_domain"], _alert_time(trace, incident_id))
             except (OSError, TypeError, ValueError, ToolError):
                 blocked_change = "The bundle or change evidence could not be safely read."
             if change.proof == "failed" or change.patch_applies == "failed":
@@ -149,11 +174,11 @@ def propose(diagnosis, trace, bundle_path):
         gate["passed"] = False
         gate["reasons"].append(blocked_change)
         gate["next_evidence"].append("Check the current target and resolve the failed local check.")
-    if not complete or evidence is None:
+    false_alarm = status == "false_alarm" and verified and dropped == 0
+    if not complete or evidence is None or status == "false_alarm" and not false_alarm:
         gate["passed"] = False
         gate["reasons"].append("Diagnosis fields or a verifiable trace are missing.")
         gate["next_evidence"].append("Retrieve a complete diagnosis and its tool-call trace.")
-    false_alarm = status == "false_alarm" and complete and evidence is not None
     if false_alarm:
         action = "none"
         gate = {"passed": False, "reasons": ["Verified healthy; no change needed"], "next_evidence": []}

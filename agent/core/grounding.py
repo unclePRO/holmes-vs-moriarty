@@ -73,6 +73,10 @@ def source_identity(result):
     if tool == "check_schema":
         return "tables/schema.json"
     if tool == "read_metrics":
+        if args.get("name"):
+            first = result["output"].partition("\n")[0]
+            if first.startswith("# "):
+                return f"metrics/{first[2:]}"
         return f"metrics/{args.get('name', '')}"
     if tool == "read_runs":
         return "runs"

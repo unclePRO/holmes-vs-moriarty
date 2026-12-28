@@ -146,3 +146,11 @@ def test_offline_conclusions_and_gemini_entry_gate(tmp_path, monkeypatch):
     assert unresolved["status"] == "inconclusive"
     assert trace["explorer"]["outcome"] == "api_error"
     assert trace["hosted_requests"] == 1
+
+
+def test_metric_name_and_file_path_share_an_evidence_source():
+    from agent.core.grounding import source_identity
+
+    through_metrics = evidence(8, "read_metrics", "# occupancy.json\n{}", name="occupancy")
+    through_path = evidence(9, "read_file_head", "{}", path="metrics/occupancy.json")
+    assert source_identity(through_metrics) == source_identity(through_path)

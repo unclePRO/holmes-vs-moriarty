@@ -9,6 +9,7 @@ import re
 
 import yaml
 
+from agent.core.diagnostic_evidence import time_of
 from agent.core.practice_evidence import header_columns
 from agent.safety.masking import mask_text, mask_value
 from agent.tools.base import ToolError
@@ -45,6 +46,8 @@ class Change:
 def resolve_target(registry, path, setting=None):
     """Check canonical bundle-relative paths without opening the target."""
     if not isinstance(path, str) or mask_text(path) != path or not re.fullmatch(r"[\w./-]+", path, re.ASCII):
+        return None
+    if setting is not None and mask_text(setting) != setting:
         return None
     parts = path.split("/")
     if any(part in {"", ".", "..", ".git"} or part.lower().startswith(".env") for part in parts):
@@ -87,8 +90,8 @@ def check_patch(registry, path, patch):
 
 
 def _read(registry, calls, name, **args):
-    call = registry.call(name, **args)
-    calls.append({**call, "args": mask_value(call["args"]), "output": mask_text(call["output"])})
+    call = mask_value(registry.call(name, **args))
+    calls.append(call)
     return call if call["ok"] and not call["truncated"] and not call["flags"] else None
 
 
@@ -144,8 +147,14 @@ def _match_filter(previous, current, source_lines, index):
     return None
 
 
-def _totals(trace):
+def _totals(trace, evidence, table):
+    cited = {item["call_id"] for item in evidence}
+    source = re.compile(rf'\bFROM\s+(?:"{re.escape(table)}"|{re.escape(table)})(?=\s|[);]|$)', re.I)
     for row in _trace_calls(trace, "run_sql"):
+        args = row.get("args")
+        query = args.get("query") if isinstance(args, dict) else None
+        if row["call_id"] not in cited or not isinstance(query, str) or not source.search(query):
+            continue
         data = _payload(row)
         if isinstance(data, list) and len(data) == 1 and isinstance(data[0], dict):
             report = data[0]
@@ -182,15 +191,17 @@ def _sql_change(registry, calls, trace, evidence):
         return change
     index = before.index(current)
     match = _match_filter(previous, current, before, index)
-    reports = list(_totals(trace))
-    if not match or len(reports) != 1:
+    if not match:
         return change
     select, condition = match
+    date_column, value_column, table = select.groups()
+    reports = list(_totals(trace, evidence, table))
+    if len(reports) != 1:
+        return change
     report = reports[0]
     day = report["day"]
     if not isinstance(day, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
         return change
-    date_column, value_column, table = select.groups()
     column, operator, threshold = condition.group(2, 3, 4)
     base = (f'SELECT COUNT(*) AS count, SUM(CAST("{value_column}" AS REAL)) AS total '
             f'FROM "{table}" WHERE substr("{date_column}", 1, 10) = \'{day}\'')
@@ -248,23 +259,38 @@ def _yaml_setting(text, quote):
     return candidates[0] if len(candidates) == 1 else None
 
 
-def _baseline(trace, setting):
+def _baseline(trace, setting, alert_time):
+    cutoff = time_of(alert_time)
+    if cutoff is None:
+        return None, None
     for call in reversed(_trace_calls(trace, "read_runs")):
-        records = _payload(call)
-        if not isinstance(records, list) or not all(isinstance(item, dict) for item in records) or len(records) < 2:
+        if mask_text(call["output"]) != call["output"]:
             continue
-        current = records[-1]
-        for run in reversed(records[:-1]):
-            if (run.get("status") == "success" and current.get("pipeline")
-                    and run.get("pipeline") == current["pipeline"]):
-                value = run.get("settings")
-                for key in setting:
-                    value = value.get(key) if isinstance(value, dict) else None
-                return value, call
+        records = _payload(call)
+        if not isinstance(records, list):
+            continue
+        by_start = sorted(((started, row) for row in records if isinstance(row, dict)
+                           and (started := time_of(row.get("started_at"))) and started <= cutoff),
+                          key=lambda item: item[0], reverse=True)
+        if len(by_start) < 2 or by_start[0][0] == by_start[1][0]:
+            continue
+        active_time, active = by_start[0]
+        pipeline = active.get("pipeline")
+        if (not isinstance(pipeline, str) or not pipeline
+                or any(row.get("pipeline") != pipeline for started, row in by_start if started.date() == active_time.date())):
+            continue
+        previous = next((row for _, row in by_start[1:]
+                         if row.get("pipeline") == pipeline and row.get("status") == "success"
+                         and (finished := time_of(row.get("finished_at"))) and finished <= active_time), None)
+        if previous:
+            value = previous.get("settings")
+            for key in setting:
+                value = value.get(key) if isinstance(value, dict) else None
+            return value, call
     return None, None
 
 
-def _config_change(registry, calls, trace, evidence):
+def _config_change(registry, calls, trace, evidence, alert_time):
     for seen in _trace_calls(trace, "read_config"):
         args = seen.get("args")
         path = args.get("path") if isinstance(args, dict) else None
@@ -279,8 +305,10 @@ def _config_change(registry, calls, trace, evidence):
             names, position = setting
             label = ".".join(names)
             target = resolve_target(registry, path, label)
+            if target is None:
+                continue
             change = Change(target=target, suggestion=f"Review the evidenced configuration setting {label}.")
-            old, baseline = _baseline(trace, names)
+            old, baseline = _baseline(trace, names, alert_time)
             if type(old) not in (bool, int, float, str):
                 return change
             current = _read(registry, calls, "read_config", path=path)
@@ -348,9 +376,9 @@ def _mapping_change(registry, calls, trace, evidence):
     return _apply_candidate(registry, calls, path, change, "\n".join(before) + "\n", "\n".join(after) + "\n")
 
 
-def find_change(registry, calls, trace, evidence, action, domain):
+def find_change(registry, calls, trace, evidence, action, domain, alert_time=None):
     if action == "config_change":
-        return _config_change(registry, calls, trace, evidence)
+        return _config_change(registry, calls, trace, evidence, alert_time)
     if action == "code_change":
         if domain == "schema_contract":
             return _mapping_change(registry, calls, trace, evidence)

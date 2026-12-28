@@ -140,3 +140,17 @@ def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
         for ref in proposal["evidence"]:
             envelopes = reads["tool_calls"] if ref["stage"] == "diagnosis" else proposal["remediation_calls"]
             assert any(ref["call_id"] == call["call_id"] and ref["quote"] in call["output"] for call in envelopes)
+
+
+@pytest.mark.parametrize("quote", ["fixtureValue728411", "[REDACTED]"])
+def test_proposal_refuses_nonverifiable_quotes_from_an_unmasked_trace(tmp_path, quote):
+    data = diagnosis(claims=[{"type": "cause", "evidence": [{"call_id": 1, "quote": quote}]}])
+    reads = {"tool_calls": [{"call_id": 1, "ok": True, "output": "password: fixtureValue728411"}]}
+    proposal = propose(data, reads, tmp_path)
+    assert proposal["action_type"] == "investigate"
+    assert "fixtureValue728411" not in str(proposal)
+
+
+def test_false_alarm_requires_verified_health_evidence(tmp_path):
+    proposal = propose(diagnosis(status="false_alarm", claims=[]), trace(), tmp_path)
+    assert proposal["action_type"] == "investigate"
