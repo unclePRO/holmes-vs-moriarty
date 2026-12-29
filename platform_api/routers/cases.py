@@ -48,7 +48,7 @@ def list_cases(platform: PlatformDep, view: Literal["in_progress", "high_severit
 
     def matches(case) -> bool:
         run = case.latest_run
-        text = " ".join([case.display_name, case.case_id, *(alert.signal for alert in case.alerts), (run and run.first_affected_component) or "", (run and run.root_cause) or ""]).lower()
+        text = " ".join([case.display_name, case.case_id, *(alert.signal for alert in case.alerts), (run and run.first_affected_component) or "", (run and run.root_cause) or "", (run and run.plain_cause) or ""]).lower()
         return all(word in text for word in words) and (view is None or VIEWS[view](case))
 
     found = [case for case in platform.store.cases() if matches(case)]

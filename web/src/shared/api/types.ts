@@ -74,6 +74,8 @@ export interface RunSummary extends RunManifest {
   first_affected_component: string | null;
   symptom: string | null;
   root_cause: string | null;
+  plain_cause: string | null;
+  plain_next: string | null;
   affected_components: string[];
   approval_state: ApprovalState | null;
   revision: number | null;

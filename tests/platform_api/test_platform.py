@@ -1,12 +1,15 @@
 """The application server: catalog, cases, real runs, failures and what the browser is allowed to see."""
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 from pathlib import Path
 import re
 import shutil
 import sys
 import time
+import zipfile
 
 from fastapi.testclient import TestClient
 import pytest
@@ -18,6 +21,7 @@ from platform_api.app import create_app
 from platform_api.core import models
 from platform_api.core.config import REPO, Settings
 from platform_api.core.errors import PlatformError
+from platform_api.core.plain import plain_cause, plain_next
 
 
 @pytest.fixture(scope="module")
@@ -266,3 +270,37 @@ def test_sample_data_matches_the_shared_format():
     assert len(data["cases"]) > 3 and all(models.CaseDetail(**row) for row in data["cases"])
     assert all(models.Readiness(**row) for row in data["readiness"].values())
     assert "practice_0" not in json.dumps(data) and "/home/" not in json.dumps(data)
+
+
+# -------------------------------------------------------------------- plain words and exports
+
+@pytest.mark.parametrize(("domain", "why", "expected"), [
+    ("sql_transform", "changed from: SELECT SUM(amount) to: SELECT AVG(amount)", "average instead of a sum"),
+    ("sql_transform", "changed from: WHERE day = 1 to: WHERE day = 1 AND amount > 5", "wrong rows"),
+    ("data_pipeline", "source object x.csv not found.", "is missing"), ("data_pipeline", "skipped: lock file already exists", "did not run properly"),
+    ("app_code", "KeyError", "its code"), ("other", "", "usual list"),
+])
+def test_causes_are_said_in_plain_words(domain, why, expected):
+    text = plain_cause({"status": "diagnosed", "failure_domain": domain, "root_cause": why})
+    assert expected in text and "_" not in text
+
+
+def test_next_steps_never_claim_that_something_was_done():
+    found = {"status": "diagnosed", "failure_domain": "app_code", "first_affected_component": "ingest_sales"}
+    assert "whoever looks after ingest sales" in plain_next(found, {"actionable": True, "action_type": "escalate"})
+    assert "exact change" in plain_next(found, {"actionable": True, "action_type": "code_change"})
+    assert "by hand" in plain_next(found, {"actionable": False, "action_type": "code_change"}) and plain_next(found, None) is None
+    assert plain_cause({"status": "inconclusive"}) and plain_cause({}) is None
+
+
+def test_the_download_holds_only_masked_results(client, practice):
+    case = open_case(client)
+    job = run(client, case["case_id"])
+    reply = client.get(f"/api/cases/{case['case_id']}/runs/{job['run_id']}/dossier")
+    archive = zipfile.ZipFile(io.BytesIO(reply.content))
+    files = {name.split("/")[1]: archive.read(name) for name in archive.namelist()}
+    assert set(files) == {"diagnosis.json", "trace.json", "proposal.json", "package.json", "report.html", "l1_report.html", "integrity.json", "run.json", "contents.json"}
+    contents = json.loads(files.pop("contents.json"))
+    assert contents["applied"] is False and contents["sha256"] == {name: hashlib.sha256(body).hexdigest() for name, body in files.items()}
+    assert all(str(practice).encode() not in body and b"schema_column_rename" not in body for body in files.values())
+    assert client.get(f"/api/cases/{case['case_id']}/runs/run_000000000000/dossier").status_code == 404

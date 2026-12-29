@@ -5,7 +5,7 @@ import type { CaseView } from "@shared/api/types";
 import { Button, Empty, ErrorBox, LinkButton, Loading, Page, Status } from "@shared/ui";
 import { caseTitle, component, nextStep, runLabel, SEVERITY, when } from "@shared/words";
 
-const VIEWS: [CaseView | "", string][] = [["", "All"], ["waiting_review", "Waiting for a decision"], ["high_severity", "High severity"], ["inconclusive", "Not sure"], ["no_action", "False alarms"],
+const VIEWS: [CaseView | "", string][] = [["", "All"], ["waiting_review", "Needs your decision"], ["high_severity", "High severity"], ["inconclusive", "Not sure"], ["no_action", "False alarms"],
   ["in_progress", "Being investigated"], ["failed", "Run failed"], ["not_started", "Not started"]];
 const SIZE = 25;
 
@@ -34,13 +34,13 @@ export function Inbox() {
         <>
           <div className="table-box">
             <table className="table">
-              <thead><tr><th>Incident</th><th>What HOLMES found</th><th>Decision</th><th>Severity</th><th>Started at</th><th>Last run</th></tr></thead>
+              <thead><tr><th>Incident</th><th>Result</th><th>Decision</th><th>How serious</th><th>Where it started</th><th>Last run</th></tr></thead>
               <tbody>
                 {data.items.map(item => {
                   const run = item.latest_run, next = nextStep(run), level = run?.severity && run.severity !== "none" ? SEVERITY[run.severity] : null;
                   return (
                     <tr key={item.case_id}>
-                      <td><Link to={`/incidents/${item.case_id}`}>{caseTitle(item)}</Link></td>
+                      <td><Link to={`/incidents/${item.case_id}`}>{caseTitle(item)}</Link>{run?.plain_cause && <div className="soft small">{run.plain_cause}</div>}</td>
                       <td><Status label={runLabel(run)} /></td><td>{next ? <Status label={next} /> : <span className="soft">None</span>}</td>
                       <td>{level ? <Status label={level} /> : <span className="soft">{run?.severity === "none" ? "None" : "Unknown"}</span>}</td>
                       <td>{component(run?.first_affected_component ?? null) ?? <span className="soft">Unknown</span>}</td><td className="soft">{when(run?.created_at ?? item.created_at)}</td>

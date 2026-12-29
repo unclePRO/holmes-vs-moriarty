@@ -31,6 +31,8 @@ Nobody has to edit a shared file. Create a file with the right name and the app 
 | D | `remediation` | `remediation` | `/incidents/<case>/remediation` |
 | D | `trust` | `trust` | `/incidents/<case>/trust` |
 
+The tabs inside a case are called Summary, How HOLMES knows (investigation), The fix (remediation) and Safety checks (trust). Start each page with the answer in plain words, and put the technical detail below it. A run already has `plain_cause` and `plain_next` for this.
+
 A page inside a case:
 
 ```tsx
@@ -81,7 +83,7 @@ A page outside a case (`moriarty`, `reliability`, `memory`) starts with `<Page t
 
 - `@shared/api/client`: `useApi`, `request`, `useArtifact(run, "trace")`, `createCase`, `startRun`.
 - `@shared/ui`: `Page`, `Panel`, `Button`, `LinkButton`, `Status`, `Facts`, `Code`, `Dialog`, `Empty`, `ErrorBox`, `Loading`, `Notice`.
-- `@shared/words`: one set of words and colours for every state. Colours are CSS names from `shared/ui/tokens.css`, such as `var(--good)`.
+- `@shared/words`: one set of words and colours for every state. Colours are CSS names from `shared/ui/tokens.css`, such as `var(--good)`. With those names, dark colours work by themselves.
 - `@xyflow/react` (graph) and `recharts` (charts) are already installed. Ask role A before you add another package.
 
 ## Rules
@@ -101,6 +103,7 @@ A page outside a case (`moriarty`, `reliability`, `memory`) starts with `<Page t
 | `POST /api/cases`, `GET /api/cases`, `GET /api/cases/{id}` | Open, search (`view`, `search`, `limit`, `offset`) and read a case with all its runs |
 | `POST /api/cases/{id}/runs`, `GET /api/cases/{id}/runs/{run}` | Start HOLMES (`mode`, `level`), read one run |
 | `GET /api/jobs/{id}`, `POST /api/jobs/{id}/cancel` | Follow or stop a run |
+| `GET /api/cases/{id}/runs/{run}/dossier` | All masked results of a run in one ZIP, with checksums |
 | `GET /api/cases/{id}/runs/{run}/artifacts/{kind}` | A masked result; add `?download=true` to save it |
 
 The exact fields are in `platform_api/core/models.py` and `web/src/shared/api/types.ts`. A test fails when the two differ. After a change, run `python -m platform_api.make_sample`.

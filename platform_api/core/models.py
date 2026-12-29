@@ -84,6 +84,8 @@ class RunSummary(RunManifest):
     first_affected_component: str | None = None
     symptom: str | None = None
     root_cause: str | None = None
+    plain_cause: str | None = None
+    plain_next: str | None = None
     affected_components: list[str] = []
     approval_state: ApprovalState | None = None
     revision: int | None = None

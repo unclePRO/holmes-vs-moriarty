@@ -1,24 +1,34 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { ApiError, cancelJob, downloadUrl, SAMPLE_MODE, startRun } from "@shared/api/client";
-import type { RunSummary } from "@shared/api/types";
+import { ApiError, cancelJob, dossierUrl, downloadUrl, SAMPLE_MODE, startRun } from "@shared/api/client";
+import type { Alert, RunSummary } from "@shared/api/types";
 import { useCase } from "@shared/case";
-import { Button, Empty, ErrorBox, Facts, LinkButton, Notice, Panel, Status } from "@shared/ui";
-import { component, duration, nextStep, problem, runLabel, SEVERITY, when } from "@shared/words";
+import { Button, Empty, ErrorBox, LinkButton, Notice, Panel, Status } from "@shared/ui";
+import { component, duration, nextStep, runLabel, SEVERITY, titled, when } from "@shared/words";
 
-function Result({ run, to }: { run: RunSummary; to: (tab: string) => string }) {
-  const next = nextStep(run), decide = run.approval_state === "proposed" || run.approval_state === "needs_investigation";
-  if (run.diagnosis_status === "false_alarm") return <Panel title="It is a false alarm"><p>HOLMES checked the evidence and found nothing broken. {run.root_cause}</p><div className="row"><LinkButton to={to("investigation")}>See what it checked</LinkButton></div></Panel>;
-  if (run.diagnosis_status === "inconclusive") return <Panel title="HOLMES is not sure"><p>The evidence does not point to one cause, so HOLMES does not guess.</p><div className="row"><LinkButton to={to("investigation")}>See what is missing</LinkButton></div></Panel>;
-  if (run.diagnosis_status !== "diagnosed") return <Notice tone="wait">This run finished, but its result could not be read.</Notice>;
-  const severity = run.severity && SEVERITY[run.severity];
+/** The whole case as three short answers. The exact wording is one click away. */
+function Result({ run, alerts, to }: { run: RunSummary; alerts: Alert[]; to: (tab: string) => string }) {
+  const next = nextStep(run), decide = run.approval_state === "proposed" || run.approval_state === "needs_investigation", found = run.diagnosis_status === "diagnosed";
+  if (!run.diagnosis_status) return <Notice tone="wait">This run finished, but its result could not be read.</Notice>;
+  const severity = run.severity && run.severity !== "none" ? SEVERITY[run.severity] : null, start = component(run.first_affected_component);
+  const others = run.affected_components.filter(name => name !== run.first_affected_component).map(component).join(", ");
   return (
-    <Panel title={`Cause found: ${problem(run.failure_domain).toLowerCase()}`}>
-      <p className="wrap">{run.root_cause}</p>
-      <Facts items={[["It started at", component(run.first_affected_component)], ["Also affected", run.affected_components.filter(name => name !== run.first_affected_component).map(component).join(", ") || "Nothing else"],
-        ["Severity", severity ? <Status label={severity} /> : null], ["Decision", next ? <Status label={next} /> : "This run stops at the cause"]]} />
-      <div className="row"><LinkButton to={to("investigation")} look={next && decide ? "" : "main"}>See how HOLMES knows</LinkButton>{next && <LinkButton to={to("remediation")} look={decide ? "main" : ""}>{decide ? "Look at the fix and decide" : "See the fix"}</LinkButton>}</div>
-    </Panel>
+    <section className="story">
+      <div><h2>What was reported</h2>{alerts.map(alert => <p key={alert.alert_id} className="answer">{titled(alert.signal)}</p>)}</div>
+      <div>
+        <h2>{found ? "What went wrong" : "What HOLMES found"}</h2>
+        <p className="answer strong">{run.plain_cause}</p>
+        {found && start && <p className="soft">It started at the {start}{others ? ` and also affects: ${others}` : ""}.</p>}
+        <div className="row">{found && severity && <Status label={{ ...severity, text: `${severity.text} severity` }} />}<LinkButton to={to("investigation")}>{found ? "See how HOLMES knows" : run.diagnosis_status === "false_alarm" ? "See what it checked" : "See what is missing"}</LinkButton></div>
+        {run.root_cause && run.root_cause !== "Undetermined" && <details><summary>Exact wording</summary><p className="wrap">{run.root_cause}</p></details>}
+      </div>
+      <div>
+        <h2>{run.approval_state === "approved" ? "What you approved" : "What to do now"}</h2>
+        <p className="answer">{run.plain_next ?? "This run looked only for the cause. Run it again to get a suggested fix."}</p>
+        {run.approval_state === "approved" && <p className="soft">HOLMES has not changed anything. A person has to do this.</p>}
+        {next && <div className="row"><Status label={next} /><LinkButton to={to("remediation")} look={decide ? "main" : ""}>{decide ? "Look at the fix and decide" : "See the fix"}</LinkButton></div>}
+      </div>
+    </section>
   );
 }
 
@@ -41,18 +51,16 @@ export function CaseOverview() {
             : run.state === "queued" || run.state === "running" ? (
               <section className="panel working" role="status"><h2>{run.state === "queued" ? "Waiting for another run to finish" : "HOLMES is reading the evidence"}</h2>
                 <p className="soft">This usually takes a few seconds. You can leave this page.</p><div><Button disabled={busy} onClick={() => act(() => cancelJob(run.job_id))}>Cancel</Button></div></section>
-            ) : run.state === "completed" ? <Result run={run} to={to} />
+            ) : run.state === "completed" ? <Result run={run} alerts={item.alerts} to={to} />
             : <Empty title={run.state === "cancelled" ? "This run was cancelled" : "This run did not finish"} action={again("Try again")}><p className="soft">{run.error?.message ?? "There is no result to show."}</p></Empty>}
-          <Panel title={item.alerts.length === 1 ? "The alert" : "The alerts"}>
-            <ul className="plain stack tight">{item.alerts.map(alert => <li key={alert.alert_id} className="wrap">{alert.signal} <span className="soft small">{alert.source && `From ${component(alert.source)}, `}{when(alert.time)}</span></li>)}</ul>
-          </Panel>
+          {run?.state !== "completed" && <Panel title="What was reported"><ul className="plain stack tight">{item.alerts.map(alert => <li key={alert.alert_id}>{titled(alert.signal)}</li>)}</ul></Panel>}
         </div>
         <div className="stack loose">
           <Panel title="Runs">
             {!item.runs.length && <p className="soft">None yet.</p>}
             <ol className="runs plain">{item.runs.map((one, index) => (
               <li key={one.run_id} aria-current={one.run_id === run?.run_id || undefined}><Link to={index ? `?run=${one.run_id}` : "?"}>{when(one.created_at)}</Link><Status label={runLabel(one)} />
-                <span className="soft small">{[one.level === 1 ? "Cause only" : "Cause and fix", one.mode === "offline" ? "no AI model used" : "with Gemini", duration(one)].filter(Boolean).join(", ")}</span></li>
+                <span className="soft small">{[one.level === 1 ? "Cause only" : "", one.mode === "offline" ? "no AI model used" : "with Gemini", duration(one)].filter(Boolean).join(", ")}</span></li>
             ))}</ol>
             {item.runs.length > 0 && <div>{again("Run again")}</div>}
           </Panel>
@@ -61,7 +69,7 @@ export function CaseOverview() {
               <ul className="plain stack tight">
                 {run.artifacts.includes("report") && <li><a href={downloadUrl(run.case_id, run.run_id, "report")}>Decision report</a></li>}
                 {run.artifacts.includes("l1_report") && <li><a href={downloadUrl(run.case_id, run.run_id, "l1_report")}>Investigation report</a></li>}
-                <li><a href={downloadUrl(run.case_id, run.run_id, "manifest")}>Run record</a></li>
+                <li><a href={dossierUrl(run.case_id, run.run_id)}>Everything, as a ZIP</a></li>
               </ul>
             </Panel>
           )}

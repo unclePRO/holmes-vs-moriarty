@@ -7,6 +7,7 @@ import "@shared/ui/base.css";
 import "./app/shell.css";
 import { FeaturePage } from "./app/features";
 import { Shell } from "./app/Shell";
+import { applySavedTheme } from "./app/theme";
 import { CaseLayout } from "./features/command-center/CaseLayout";
 import { CaseOverview } from "./features/command-center/CaseOverview";
 import { CommandCenter } from "./features/command-center/CommandCenter";
@@ -16,6 +17,7 @@ import { Empty, LinkButton } from "@shared/ui";
 
 const Lost = () => <div className="page"><Empty title="There is no page here" action={<LinkButton to="/">Go to the Command Center</LinkButton>} /></div>;
 
+applySavedTheme();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
@@ -26,9 +28,9 @@ createRoot(document.getElementById("root")!).render(
           <Route path="incidents/new" element={<NewIncident />} />
           <Route path="incidents/:caseId" element={<CaseLayout />}>
             <Route index element={<CaseOverview />} />
-            <Route path="investigation" element={<FeaturePage name="investigation" title="Investigation" />} />
-            <Route path="remediation" element={<FeaturePage name="remediation" title="Remediation" />} />
-            <Route path="trust" element={<FeaturePage name="trust" title="Trust" />} />
+            <Route path="investigation" element={<FeaturePage name="investigation" title="How HOLMES knows" />} />
+            <Route path="remediation" element={<FeaturePage name="remediation" title="The fix" />} />
+            <Route path="trust" element={<FeaturePage name="trust" title="Safety checks" />} />
             <Route path="*" element={<Lost />} />
           </Route>
           <Route path="lab" element={<FeaturePage name="moriarty" title="MORIARTY Lab" />} />

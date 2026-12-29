@@ -17,6 +17,7 @@ from platform_api.core.catalog import Catalog
 from platform_api.core.errors import PlatformError, not_found
 from platform_api.core.files import is_id, new_id, now, read_json, write_json
 from platform_api.core.models import ApprovalState, BundleSummary, CaseDetail, CaseSummary, DiagnosisStatus, RunManifest, RunSummary, Severity
+from platform_api.core.plain import plain_cause, plain_next
 
 FILES = {"diagnosis": "diagnosis.json", "trace": "trace.json", "proposal": "proposal.json", "package": "package.json",
          "report": "report.html", "l1_report": "l1_report.html", "integrity": "integrity.json"}
@@ -138,7 +139,8 @@ class CaseStore:
             diagnosis = package.get("diagnosis") or read_json(out / FILES["diagnosis"])  # A later revision lives in the package.
             if isinstance(diagnosis, dict):
                 affected = (diagnosis.get("impact") or {}).get("affected") or []
-                facts = {"diagnosis_status": _one_of(DiagnosisStatus, diagnosis.get("status")), "severity": _one_of(Severity, diagnosis.get("severity")),
+                proposal = package.get("proposal") if isinstance(package.get("proposal"), dict) else None
+                facts = {"plain_cause": plain_cause(diagnosis), "plain_next": plain_next(diagnosis, proposal), "diagnosis_status": _one_of(DiagnosisStatus, diagnosis.get("status")), "severity": _one_of(Severity, diagnosis.get("severity")),
                          "affected_components": [item for item in affected if isinstance(item, str)],
                          **{key: _text(diagnosis.get(key)) for key in ("failure_domain", "first_affected_component", "symptom", "root_cause")}}
             approval = package.get("approval") or {}

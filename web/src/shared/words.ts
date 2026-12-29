@@ -13,7 +13,7 @@ export const DIAGNOSIS: Record<DiagnosisStatus, Label> = {
 };
 // "Approved" is not green on purpose: a person still has to apply the fix.
 export const APPROVAL: Record<ApprovalState, Label> = {
-  proposed: { text: "Waiting for a decision", tone: "wait" }, approved: { text: "Approved, not applied", tone: "calm" }, rejected: { text: "Rejected", tone: "calm" },
+  proposed: { text: "Needs your decision", tone: "wait" }, approved: { text: "Approved, not applied", tone: "calm" }, rejected: { text: "Rejected", tone: "calm" },
   needs_investigation: { text: "Sent back", tone: "wait" }, not_applicable: { text: "Nothing to approve", tone: "calm" },
 };
 export const SEVERITY: Record<Severity, Label> = {
@@ -28,7 +28,7 @@ const PROBLEM: Record<string, string> = {
 };
 export const problem = (name: string | null) => (name && PROBLEM[name]) || "Unknown";
 /** sales_summary becomes "sales summary". */
-export const component = (name: string | null) => (!name || ["unknown", "none"].includes(name) ? null : name.replaceAll("_", " "));
+export const component = (name: string | null) => (!name || ["unknown", "none"].includes(name) ? null : name.replaceAll("_", " ").replace(/\b(csv|api|sql|gcp|gcs)\b/g, short => short.toUpperCase()));
 
 /** The one thing worth knowing about a run right now. */
 export function runLabel(run: RunSummary | null): Label {
@@ -39,7 +39,11 @@ export function runLabel(run: RunSummary | null): Label {
 export const nextStep = (run: RunSummary | null): Label | null =>
   run?.diagnosis_status === "diagnosed" && run.approval_state ? APPROVAL[run.approval_state] : null;
 export const caseTitle = (item: Pick<CaseSummary, "display_name">) => titled(item.display_name);
-export const titled = (name: string) => name.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, name => name.replaceAll("_", " ")).replace(/^./, first => first.toUpperCase());
+/** Alerts are written for machines. This drops run numbers, writes dates the usual way and keeps every other word. */
+export const titled = (name: string) => name
+  .replace(/\s*\(run-\d+\)|\brun run-\d+\s*/g, "")
+  .replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, (all, year, month, day) => { const date = new Date(+year, +month - 1, +day); return Number.isNaN(date.valueOf()) ? all : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); })
+  .replace(/\b[a-z]+(?:_[a-z]+)+\b/g, word => word.replaceAll("_", " ")).replace(/^./, first => first.toUpperCase());
 
 export function when(time: string | null): string {
   const date = time ? new Date(time) : null;

@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { SAMPLE_MODE } from "@shared/api/client";
+import { ThemeButton } from "./theme";
 
 const LINKS = [
-  ["/", "Command Center"], ["/incidents", "Incidents"], ["/lab", "MORIARTY Lab"], ["/memory", "Incident Memory"], ["/reliability", "Reliability"],
+  ["/", "Command Center", "What needs a person now"], ["/incidents", "Incidents", "Everything HOLMES looked at"], ["/lab", "MORIARTY Lab", "Break something on purpose"],
+  ["/memory", "Incident Memory", "Similar problems from before"], ["/reliability", "Reliability", "How often HOLMES is right"],
 ] as const;
 
 export function Shell() {
@@ -18,8 +20,8 @@ export function Shell() {
       <a className="skip" href="#main">Skip to the page</a>
       <nav className="side" aria-label="Main">
         <NavLink to="/" className="brand">HOLMES</NavLink>
-        <ul className="plain">{LINKS.map(([to, text]) => <li key={to}><NavLink to={to} end={to === "/"}>{text}</NavLink></li>)}</ul>
-        <p className="small">Runs on this computer. HOLMES only reads evidence and never applies a fix.</p>
+        <ul className="plain">{LINKS.map(([to, text, about]) => <li key={to}><NavLink to={to} end={to === "/"}><span>{text}</span><span className="about">{about}</span></NavLink></li>)}</ul>
+        <ThemeButton />
       </nav>
       <main id="main" ref={main} tabIndex={-1}>
         {SAMPLE_MODE && <div className="sample">Sample data, saved from earlier runs</div>}

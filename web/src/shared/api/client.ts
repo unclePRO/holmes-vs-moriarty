@@ -40,6 +40,8 @@ export const paths = {
 };
 export const downloadUrl = (caseId: string, runId: string, kind: ArtifactKind) => `/api${paths.artifact(caseId, runId, kind)}?download=true`;
 
+export const dossierUrl = (caseId: string, runId: string) => `/api${paths.run(caseId, runId)}/dossier`;
+
 export const createCase = (body: NewCase) => request<CaseDetail>("/cases", { body });
 export const startRun = (caseId: string, body: NewRun = {}) => request<JobStatus>(`${paths.case(caseId)}/runs`, { body });
 export const cancelJob = (jobId: string) => request<JobStatus>(`/jobs/${id(jobId)}/cancel`, { body: {} });

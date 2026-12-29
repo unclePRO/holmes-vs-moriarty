@@ -7,7 +7,7 @@ import { Empty, ErrorBox, LinkButton, Loading } from "@shared/ui";
 import { caseTitle, when } from "@shared/words";
 import "./command-center.css";
 
-const TABS = [["", "Overview"], ["investigation", "Investigation"], ["remediation", "Remediation"], ["trust", "Trust"]];
+const TABS = [["", "Summary"], ["investigation", "How HOLMES knows"], ["remediation", "The fix"], ["trust", "Safety checks"]];
 
 export function CaseLayout() {
   const { caseId = "" } = useParams(), [params] = useSearchParams();

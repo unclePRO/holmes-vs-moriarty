@@ -19,6 +19,6 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
 /** One broken page must not take the whole app down. */
 export function FeaturePage({ name, title }: { name: Feature; title: string }) {
   const Page = pages[name];
-  if (!Page) return <div className="page"><Empty title={`${title} is not connected yet`}><p className="soft">Add web/src/features/{name}/index.tsx and it appears here.</p></Empty></div>;
+  if (!Page) return <div className="page"><Empty title={`${title} is not connected yet`}><p className="soft">{import.meta.env.DEV ? `Add web/src/features/${name}/index.tsx and it appears here.` : "This part of the app is still being built."}</p></Empty></div>;
   return <Guard key={name}><Suspense fallback={<div className="page"><Loading /></div>}><Page /></Suspense></Guard>;
 }
