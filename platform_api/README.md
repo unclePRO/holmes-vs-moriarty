@@ -34,7 +34,7 @@ Nobody has to edit a shared file. Create a file with the right name and the app 
 | D | `remediation` | `remediation` | `/incidents/<case>/remediation` |
 | D | `trust` | `trust` | `/incidents/<case>/trust` |
 
-Role C is connected. `routers/investigation.py` holds the routes, `core/investigations.py` gives the engine our saved cases, and `routers/studio.py` mounts them. The pages are `web/src/features/details/` and `web/src/features/memory/`.
+Role C is connected. `routers/investigation.py` holds the routes, `core/investigations.py` gives the engine our saved cases, and `routers/studio.py` mounts them. The pages are `web/src/features/details/` and, for similar incidents and guides, `web/src/features/command-center/`.
 
 The tabs inside a case are called Summary, How HOLMES knows (investigation), The fix (remediation) and Safety checks (trust). Start each page with the answer in plain words, and put the technical detail below it. A run already has `plain_cause` and `plain_next` for this.
 
@@ -73,7 +73,7 @@ def trust(case_id: str, run_id: str, platform: PlatformDep) -> dict:
     return {"unchanged": files.json("integrity")["unchanged"]}
 ```
 
-A page outside a case (`moriarty`, `reliability`, `memory`) starts with `<Page title="…" about="…">` from `@shared/ui`.
+A page outside a case (`moriarty`, `reliability`) starts with `<Page title="…" about="…">` from `@shared/ui`.
 
 ## What you can use
 

@@ -8,9 +8,11 @@ from platform_api.core.models import AppInfo, BundleSummary, CaseDetail, CasePag
 from platform_api.core.overview import is_high, is_waiting, overview
 from platform_api.core.platform import PlatformDep
 from platform_api.routers.jobs import job_status
+from showcase.engine import GROUPS
 
 router = APIRouter(prefix="/api", tags=["cases"])
 VIEWS = {"attacks": lambda case: case.attack, "in_progress": lambda case: case.active_run_id is not None, "high_severity": is_high, "waiting_review": is_waiting,
+         "diagnosed": lambda case: bool(case.latest_run and case.latest_run.diagnosis_status == "diagnosed"),
          "inconclusive": lambda case: bool(case.latest_run and case.latest_run.diagnosis_status == "inconclusive"),
          "no_action": lambda case: bool(case.latest_run and case.latest_run.diagnosis_status == "false_alarm"),
          "failed": lambda case: bool(case.latest_run and case.latest_run.state == "failed"), "not_started": lambda case: case.latest_run is None}
@@ -42,14 +44,15 @@ def create_case(body: NewCase, platform: PlatformDep) -> CaseDetail:
 
 
 @router.get("/cases")
-def list_cases(platform: PlatformDep, view: Literal["attacks", "in_progress", "high_severity", "waiting_review", "inconclusive", "no_action", "failed", "not_started"] | None = None,
-               search: Annotated[str, Query(max_length=100)] = "", limit: Annotated[int, Query(ge=1, le=200)] = 50, offset: Annotated[int, Query(ge=0)] = 0) -> CasePage:
-    words = search.lower().split()
+def list_cases(platform: PlatformDep, view: Literal["attacks", "in_progress", "high_severity", "waiting_review", "diagnosed", "inconclusive", "no_action", "failed", "not_started"] | None = None,
+               search: Annotated[str, Query(max_length=100)] = "", kind: Annotated[str, Query(max_length=40)] = "", limit: Annotated[int, Query(ge=1, le=200)] = 50, offset: Annotated[int, Query(ge=0)] = 0) -> CasePage:
+    words = search.lower().replace("_", " ").split()
 
     def matches(case) -> bool:
         run = case.latest_run
-        text = " ".join([case.display_name, case.case_id, *(alert.signal for alert in case.alerts), (run and run.first_affected_component) or "", (run and run.root_cause) or "", (run and run.plain_cause) or ""]).lower()
-        return all(word in text for word in words) and (view is None or VIEWS[view](case))
+        text = " ".join([case.display_name, case.case_id, *(alert.signal for alert in case.alerts), *filter(None, (run.first_affected_component, run.root_cause, run.plain_cause, GROUPS.get(run.failure_domain) if run.diagnosis_status == "diagnosed" else None) if run else ())])
+        text = text.lower().replace("_", " ")
+        return all(word in text for word in words) and (view is None or VIEWS[view](case)) and (not kind or bool(run and run.diagnosis_status == "diagnosed" and run.failure_domain == kind))
 
     found = [case for case in platform.store.cases() if matches(case)]
     items = [CaseSummary(**case.model_dump(exclude={"runs"})) for case in found[offset:offset + limit]]

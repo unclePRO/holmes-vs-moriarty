@@ -4,16 +4,14 @@ The engine stays as it is. It gets a store that reads our runs, and a view is bu
 """
 from __future__ import annotations
 
-import json
 import re
 import sys
 import threading
-from typing import Literal
 
 from platform_api.core.errors import PlatformError
 from platform_api.core.files import read_json
-from platform_api.core.models import ApprovalState
-from platform_api.core.store import FILES, CaseStore
+from platform_api.core.models import ApprovalState, Verdict
+from platform_api.core.store import FILES, CaseStore, verdict
 from platform_api.services.investigation.case_store import LoadedRunArtifacts
 from platform_api.services.investigation.memory import view_to_memory_record
 from platform_api.services.investigation.models import IncidentMemoryRecord
@@ -27,16 +25,7 @@ class Remembered(IncidentMemoryRecord):
     looked_at: str | None = None  # When HOLMES finished.
     attack: bool = False
     approval_state: ApprovalState | None = None
-    checked: Literal["right", "wrong"] | None = None  # Only for an attack whose answer somebody has opened.
-
-
-def _checked(attack: dict | None, diagnosis: dict) -> str | None:
-    """Was HOLMES right? The sealed answer is used only after a person has opened it."""
-    if not isinstance(attack, dict) or not attack.get("opened"):
-        return None
-    answer = json.loads(attack["answer"])
-    right = (diagnosis["failure_domain"], diagnosis["status"]) == (answer["type"], answer["result"]) and diagnosis["first_affected_component"] in {answer["starts_at"], *attack["accepted"]}
-    return "right" if right else None if diagnosis["status"] == "inconclusive" else "wrong"
+    checked: Verdict | None = None
 
 
 class SavedCases:
@@ -115,9 +104,8 @@ class Investigations(InvestigationService):
     def _with_words(self, record: IncidentMemoryRecord) -> Remembered:
         store = self.case_store.store
         case, run = store.case(record.case_id), store.summary(store.manifest(record.case_id, record.run_id))
-        facts = {"failure_domain": record.failure_domain, "status": record.status, "first_affected_component": record.first_affected_component}
         return Remembered(**record.model_dump(), plain_cause=run.plain_cause, looked_at=run.finished_at, attack=case.attack,
-                          approval_state=run.approval_state, checked=_checked(read_json(store.folder(record.case_id) / "attack.json"), facts))
+                          approval_state=run.approval_state, checked=verdict(store.attack(record.case_id), record.status, record.failure_domain, record.first_affected_component))
 
     def search_memory(self, *, q: str | None = None, limit: int = 50, **wanted) -> list[Remembered]:
         """The engine finds and explains similar incidents. Typed words also match the plain wording on screen, and all of them have to match."""

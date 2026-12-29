@@ -73,12 +73,16 @@ def test_similar_incidents_leave_out_the_incident_itself(client):  # noqa: F811
 def test_memory_says_when_holmes_was_wrong_but_only_after_the_answer_is_open(client):  # noqa: F811
     case, _ = studied(client)
     path = client.app.state.platform.store.folder(case) / "attack.json"
+    write_json(path.with_name("case.json"), {**read_json(path.with_name("case.json")), "attack": True})
     other = {"type": "sql_transform", "result": "diagnosed", "starts_at": "sales_summary", "problem": "x"}
     item = lambda: client.get("/api/memory/incidents").json()["items"][0]  # noqa: E731
     write_json(path, {"answer": json.dumps(other), "accepted": [], "opened": False})
     assert item()["checked"] is None and "sql_transform" not in json.dumps(item())
     write_json(path, {**read_json(path), "opened": True})
     assert item()["checked"] == "wrong"
+    assert client.get("/api/cases").json()["items"][0]["checked"] == client.get(f"/api/cases/{case}").json()["checked"] == "wrong"
+    write_json(path, {**read_json(path), "answer": json.dumps({**other, "type": item()["failure_domain"]})})
+    assert item()["checked"] == "half"
     right = {**other, "type": item()["failure_domain"], "starts_at": item()["first_affected_component"]}
     write_json(path, {**read_json(path), "answer": json.dumps(right)})
     assert item()["checked"] == "right"
@@ -97,3 +101,18 @@ def test_the_guides_can_only_be_read(client):  # noqa: F811
     guides = client.get("/api/memory/playbooks").json()["items"]
     assert {item["kind"] for item in guides} == {"diagnostic", "remediation"}
     assert client.post("/api/memory/playbooks").status_code in {404, 405}
+
+
+def test_incidents_can_be_found_by_kind_of_problem(client):  # noqa: F811
+    case, alarm = studied(client)[0], studied(client, 1)[0]
+    find = lambda **wanted: [item["case_id"] for item in client.get("/api/cases", params=wanted).json()["items"]]  # noqa: E731
+    assert find(kind="schema_contract") == find(search="changed columns") == find(view="diagnosed") == find(search="source_csv") == [case]
+    assert find(kind="sql_transform") == [] and set(find()) == {case, alarm}
+
+
+def test_a_damaged_attack_record_does_not_hide_the_incident(client):  # noqa: F811
+    case, _ = studied(client)
+    folder = client.app.state.platform.store.folder(case)
+    write_json(folder / "case.json", {**read_json(folder / "case.json"), "attack": True})
+    write_json(folder / "attack.json", {"opened": True, "answer": "not json"})
+    assert client.get("/api/cases").json()["items"][0]["checked"] is None

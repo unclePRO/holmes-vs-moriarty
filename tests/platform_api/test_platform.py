@@ -103,6 +103,7 @@ def test_search_and_pages(client):
     first, second = open_case(client, 0), open_case(client, 1)
     assert client.get("/api/cases?limit=1").json()["total"] == 2 and client.get("/api/cases?limit=1").json()["items"][0]["case_id"] == second["case_id"]
     assert client.get("/api/cases", params={"search": first["case_id"]}).json()["total"] == 1
+    assert client.get("/api/cases", params={"search": "sales_summary total"}).json()["total"] == client.get("/api/cases", params={"search": "sales summary total"}).json()["total"]
     assert client.get("/api/cases?view=not_started").json()["total"] == 2 and client.get("/api/cases?view=nonsense").status_code == 422
 
 
