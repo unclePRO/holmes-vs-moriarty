@@ -27,10 +27,9 @@ cd web && npm install && npm run dev     # terminal 2
 
 Nobody has to edit a shared file. Create a file with the right name and the app finds it. Restart `platform_api` after you add a router.
 
-| Role | Web page, default export of `web/src/features/<name>/index.tsx` | Server routes, `router` in `platform_api/routers/<name>.py` | Address |
-|---|---|---|---|
-| D | `remediation` | `remediation` | `/incidents/<case>/remediation` |
-| D | `trust` | `trust` | `/incidents/<case>/trust` |
+The names are `moriarty`, `reliability`, `remediation` and `trust`: `web/src/features/<name>/index.tsx` for a page and `platform_api/routers/<name>.py` with a `router` for its routes. Such a page replaces the built-in one, so check first what is there already.
+
+Role D is connected. `routers/remediation.py` and `routers/trust.py` hold the routes, `services/remediation/` the views and the check of a fix. The pages are `Fix.tsx` and `Safety.tsx` in `web/src/features/details/`.
 
 Role B is connected. `routers/moriarty.py` and `routers/reliability.py` hold the routes, `services/moriarty/` the engine. The pages are `web/src/features/moriarty/` (tabs of the Lab) and `web/src/features/reliability/`.
 

@@ -86,3 +86,21 @@ def test_role_d_remediation_trust_and_simulation(tmp_path):
                 found_false = True
                 break
         assert found_false
+
+
+def test_checking_the_fix_again_is_a_fresh_check(tmp_path):
+    practice, healthy = tmp_path / "practice", tmp_path / "healthy"
+    build(healthy, 1)
+    get_catalog_fault("bad_sql_commit").inject(copy_healthy_bundle(healthy, practice / "one"), 1)
+    with TestClient(create_app(Settings(data=tmp_path / "data", practice=practice, web=tmp_path / "web")), base_url="http://127.0.0.1:8000") as client:
+        case = client.post("/api/cases", json={"bundle_id": client.get("/api/bundles").json()[0]["bundle_id"]}).json()["case_id"]
+        job = client.post(f"/api/cases/{case}/runs", json={"level": 2}).json()
+        while client.get(f"/api/jobs/{job['job_id']}").json()["state"] in {"queued", "running"}:
+            time.sleep(0.05)
+        base = f"/api/cases/{case}/runs/{job['run_id']}"
+        check = lambda: {row["kind"]: row["status"] for row in client.post(f"{base}/simulate", json={}).json()["checks"]}  # noqa: E731
+        assert check()["package_integrity"] == check()["patch_applicability"] == "pass"
+        evidence = client.app.state.platform.store.files(case, job["run_id"]).bundle / "logs" / "pipeline.log"
+        evidence.write_text(evidence.read_text(encoding="utf-8") + "changed later\n", encoding="utf-8")
+        assert check()["package_integrity"] == "fail"
+        assert client.get(f"{base}/revisions/compare-fix?base=1&target=1").json()["proposal_changes"] == {}

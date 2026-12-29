@@ -87,7 +87,7 @@ def revisions(case_id: str, run_id: str, platform: PlatformDep) -> dict:
             "applied": False}
 
 
-@router.get("/cases/{case_id}/runs/{run_id}/revisions/compare")
+@router.get("/cases/{case_id}/runs/{run_id}/revisions/compare-fix")  # revisions/compare is in investigation.py and compares the answers.
 def compare_revisions(case_id: str, run_id: str, base: int, target: int, platform: PlatformDep) -> dict:
     import json
     files = platform.store.files(case_id, run_id)

@@ -33,20 +33,6 @@ def test_masks_json_passwords_aws_keys_and_private_keys():
     assert mask_value({"password": "correct-horse"}) == {"password": "[REDACTED]"}
 
 
-def test_masks_json_passwords_aws_keys_and_private_keys():
-    raw_json = '{"password": "correct-horse", "aws_secret_access_key": "a"}'
-    assert "correct-horse" not in mask_text(raw_json)
-    assert "\"[REDACTED]\"" in mask_text(raw_json)
-
-    access_key = "AKIAIOSFODNN7EXAMPLE"
-    assert access_key not in mask_text(access_key)
-    assert "[AWS_ACCESS_KEY]" in mask_text(access_key)
-
-    private_key = "-----BEGIN PRIVATE KEY-----\nsecret-material\n-----END PRIVATE KEY-----"
-    assert mask_text(private_key) == "[PRIVATE_KEY]"
-    assert mask_value({"password": "correct-horse"}) == {"password": "[REDACTED]"}
-
-
 def test_preserves_dates_and_unlabelled_numeric_identifiers():
     symptom = "sales_summary total is 0 for 2026-12-22"
     assert mask_text(symptom) == symptom

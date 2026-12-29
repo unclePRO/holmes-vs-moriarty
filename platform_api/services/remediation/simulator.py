@@ -73,9 +73,5 @@ def simulate(files, requested_checks=None) -> dict:
     }
     target = files.out / "revisions" / f"r{revision}" / "simulation.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    if target.is_file():
-        existing = json.loads(target.read_text(encoding="utf-8"))
-        if existing.get("proposal_digest") == proposal_digest:
-            return existing
     target.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return result
