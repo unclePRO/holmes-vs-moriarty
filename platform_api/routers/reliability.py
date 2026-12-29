@@ -80,5 +80,5 @@ def failure_analyses(platform: PlatformDep) -> list[FailureAnalysisRecord]:
     for ev in store.list_evaluations():
         fa = ev.get("failure_analysis")
         if isinstance(fa, dict):
-            items.append(FailureAnalysisRecord(**fa))
+            items.append(FailureAnalysisRecord(**{**fa, "label": (ev.get("expected") or {}).get("scenario_title")}))
     return items

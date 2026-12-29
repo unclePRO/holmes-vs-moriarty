@@ -130,8 +130,8 @@ def _apply_evidence_coverage(bundle_dir: Path, coverage: EvidenceCoverage, seed:
 def _healthy_expected(seed: int) -> dict[str, Any]:
     return {
         "domain": "none",
-        "component": "daily_sales_ingest",
-        "acceptable_components": ["daily_sales_ingest", "sales_raw", "sales_summary", "revenue_dashboard"],
+        "component": "none",  # Nothing is broken, so nothing is the starting place.
+        "acceptable_components": ["none", "sales_raw", "sales_summary", "revenue_dashboard"],
         "severity": "none",
         "cause_keywords": ["healthy", "normal", "no fault", "false alarm"],
         "is_real": False,
@@ -271,9 +271,8 @@ def create_challenge(
     bundle_id = platform.catalog.register(bundle_dir)
     readiness = platform.catalog.readiness(bundle_id)
 
-    # Create a standard platform case using Member A's CaseStore — neutral opaque display name!
-    neutral_name = f"Synthetic Challenge {challenge_id[-6:].upper()}"
-    case = platform.store.create(platform.catalog.get(bundle_id), neutral_name)
+    # Named after its alert, like every other incident. HOLMES sees the same alert, so this gives nothing away.
+    case = platform.store.create(platform.catalog.get(bundle_id), None, attack=True, challenge_id=challenge_id)
 
     created_at = now()
     sealed_manifest: dict[str, Any] = {

@@ -29,10 +29,10 @@ Nobody has to edit a shared file. Create a file with the right name and the app 
 
 | Role | Web page, default export of `web/src/features/<name>/index.tsx` | Server routes, `router` in `platform_api/routers/<name>.py` | Address |
 |---|---|---|---|
-| B | `moriarty` | `moriarty` | `/lab` |
-| B | `reliability` | `reliability` | `/reliability` |
 | D | `remediation` | `remediation` | `/incidents/<case>/remediation` |
 | D | `trust` | `trust` | `/incidents/<case>/trust` |
+
+Role B is connected. `routers/moriarty.py` and `routers/reliability.py` hold the routes, `services/moriarty/` the engine. The pages are `web/src/features/moriarty/` (tabs of the Lab) and `web/src/features/reliability/`.
 
 Role C is connected. `routers/investigation.py` holds the routes, `core/investigations.py` gives the engine our saved cases, and `routers/studio.py` mounts them. The pages are `web/src/features/details/` and, for similar incidents and guides, `web/src/features/command-center/`.
 

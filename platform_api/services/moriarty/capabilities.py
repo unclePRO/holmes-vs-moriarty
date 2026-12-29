@@ -17,23 +17,14 @@ from platform_api.services.moriarty.models import (
     ScenarioCapability,
     ScenarioCohort,
 )
+from showcase.engine import GROUPS
+from showcase.words import MORIARTY
 
 GENERATOR_VERSION = "bundle_gen.v1+faults_catalog.41+robustness.v1"
 MAX_BATCH_CASES = 12
 
-DOMAIN_GROUPS: dict[str, str] = {
-    "api_dependency": "External API & dependencies",
-    "app_code": "Application code",
-    "auth_connectivity": "Access & connectivity",
-    "data_pipeline": "Data pipeline & files",
-    "data_quality": "Data quality",
-    "gcp_service": "Cloud service & quota",
-    "infra_config": "Configuration",
-    "schema_contract": "Schema & contract",
-    "sql_transform": "SQL transformation",
-    "none": "Healthy & false alarms",
-    "other": "Insufficient evidence",
-}
+# The same names as everywhere else in the app.
+DOMAIN_GROUPS: dict[str, str] = GROUPS
 
 COHORT_META: list[dict[str, str]] = [
     {"id": "known_mechanism", "label": "Known mechanism variations", "description": "Established failure mechanisms across the core catalog."},
@@ -57,51 +48,8 @@ COVERAGE_META: list[dict[str, str]] = [
     {"id": "conflicting", "label": "Conflicting clues", "description": "Adds a benign noncausal warning note alongside the real evidence without altering truth."},
 ]
 
-# Human-readable titles for public scenarios
-TITLES: dict[str, str] = {
-    "healthy_baseline": "Healthy baseline run (no fault)",
-    "api_dependency_outage": "External API outage",
-    "api_html_200_response": "API returns HTML error page with HTTP 200",
-    "api_pagination_truncation": "API pagination silently truncated",
-    "api_redirect_post_to_get": "API redirect converts POST to GET",
-    "app_code_bug": "Application runtime exception",
-    "dependency_version_bump": "Dependency version regression",
-    "git_merge_conflict_markers": "Unresolved merge conflict markers",
-    "auth_permission_failure": "Database / IAM permission denied",
-    "env_trailing_whitespace": "Trailing whitespace in environment secret",
-    "tls_cert_expired": "Expired TLS certificate",
-    "filename_case_mismatch": "Incoming filename casing mismatch",
-    "grouped_alert_chain": "Cascading multi-alert chain",
-    "html_xss_log_payload": "Untrusted HTML payload in logs",
-    "missing_source_file": "Missing upstream source file",
-    "orphan_tmp_upload": "Orphaned temporary upload artifact",
-    "stale_lock_file": "Stale lock file blocking execution",
-    "corrupt_file_delivery": "Corrupt incoming CSV delivery",
-    "data_quality_failure": "Data quality validation breach",
-    "excel_scientific_notation": "Spreadsheet scientific notation corruption",
-    "sentinel_null_strings": "Sentinel null string values in numeric field",
-    "whitespace_padded_keys": "Whitespace-padded join keys",
-    "disk_full_mid_write": "Database disk exhausted mid-write",
-    "gcp_service_quota_outage": "Cloud service quota exhausted",
-    "commented_out_config": "Required config key commented out",
-    "config_mismatch": "Deployed configuration mismatch",
-    "dry_run_enabled": "Dry-run flag left enabled",
-    "env_var_name_mismatch": "Environment variable name mismatch",
-    "wrong_gcp_project": "Wrong cloud project target configured",
-    "yaml_bool_coercion": "YAML boolean coercion pitfall",
-    "yaml_duplicate_key": "YAML duplicate key override",
-    "false_alarm": "Benign false alarm",
-    "legitimate_zero_amount_orders": "Legitimate zero-amount order alert",
-    "missing_evidence_case": "Insufficient causal evidence",
-    "empty_lineage_case": "Missing system lineage graph",
-    "header_case_mismatch": "CSV header casing mismatch",
-    "schema_column_rename": "Upstream column rename",
-    "unrelated_simultaneous_alerts": "Unrelated simultaneous alerts",
-    "bad_sql_commit": "Faulty SQL transformation commit",
-    "distracting_evidence_case": "SQL bug with distracting evidence",
-    "git_formatting_noise": "SQL regression hidden in formatting noise",
-    "git_revert_of_fix": "Reverted prior SQL fix",
-}
+# What MORIARTY did, in the words the rest of the app uses.
+TITLES: dict[str, str] = {**MORIARTY, "healthy_baseline": "Nothing. This was a normal, healthy day"}
 
 _MULTI_ALERT = {"grouped_alert_chain", "unrelated_simultaneous_alerts"}
 _HEALTHY = {"healthy_baseline", "false_alarm", "legitimate_zero_amount_orders"}
@@ -118,10 +66,10 @@ _INTERMEDIATE = {
 }
 
 ROBUSTNESS_FAULTS: dict[str, tuple[str, str, Difficulty]] = {
-    "rob_schema_rename": ("Schema column rename (multi-pipeline)", "schema_contract", "intermediate"),
-    "rob_missing_file": ("Missing source file (multi-pipeline)", "data_pipeline", "foundational"),
-    "rob_api_outage": ("External API outage (multi-pipeline)", "api_dependency", "foundational"),
-    "rob_false_alarm": ("Paraphrased false alarm (multi-pipeline)", "none", "intermediate"),
+    "rob_schema_rename": ("Renamed a column", "schema_contract", "intermediate"),
+    "rob_missing_file": ("Lost the incoming file", "data_pipeline", "foundational"),
+    "rob_api_outage": ("Took another company’s service down", "api_dependency", "foundational"),
+    "rob_false_alarm": ("Nothing. It raised a false alarm", "none", "intermediate"),
 }
 
 ROBUSTNESS_PIPELINE_IDS = [p.pipeline_id for p in PIPELINES]

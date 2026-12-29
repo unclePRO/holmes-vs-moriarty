@@ -37,6 +37,22 @@ FINAL_SCORECARDS_DIR = REPO / "benchmark" / "scorecards" / "final"
 COHORT_LABELS = {c["id"]: c["label"] for c in COHORT_META}
 
 _COMMITTED_META: dict[str, dict[str, Any]] = {
+    "dev_offline_current_aggregate.json": {
+        "id": "sc_dev_offline_current",
+        "title": "Public Development Catalog, current version (41 faults × 3 seeds)",
+        "split": "public_development",
+        "exposure": "development",
+        "is_unseen": False,
+        "mode": "offline",
+    },
+    "variations_offline_current_aggregate.json": {
+        "id": "sc_variations_offline_current",
+        "title": "Public Development Catalog, current version (41 faults × 8 further seeds)",
+        "split": "public_development",
+        "exposure": "development",
+        "is_unseen": False,
+        "mode": "offline",
+    },
     "unseen_offline_3904bb5_aggregate.json": {
         "id": "sc_unseen_first_offline_3904bb5",
         "title": "Unseen Holdout — First Run (Offline)",
@@ -175,11 +191,11 @@ def _build_committed_scorecard(path: Path) -> ScorecardDetail | None:
     eff["runner_errors"] = raw.get("runner_errors")
 
     limitations = [
-        "Aggregate-only committed scorecard; individual private case artifacts are not included.",
-        "Evidence citation validity verifies masked quote authenticity, not semantic entailment.",
+        "Only the totals were saved, not the single problems.",
+        "“Every quote is real” checks that a quote exists, not that it proves the cause.",
     ]
     if meta["split"] == "public_development":
-        limitations.append("Development/regression suites measure stability on known templates, NOT unseen generalization.")
+        limitations.append("These are known kinds of problems. This does not show how HOLMES does on new ones.")
     if raw.get("note"):
         limitations.append(str(raw["note"]))
 
@@ -351,7 +367,7 @@ def _build_local_live_scorecard(store: MoriartyStore) -> ScorecardDetail | None:
 
     return ScorecardDetail(
         scorecard_id="sc_local_revealed_live",
-        title="Local Chaos Arena Evaluations (Revealed)",
+        title="Your own attacks",
         source="local_live_evaluations",
         candidate_commit=evals[0].get("code_revision") or "local",
         evaluation_split="local_synthetic",
@@ -390,8 +406,8 @@ def _build_local_live_scorecard(store: MoriartyStore) -> ScorecardDetail | None:
         cases=cases,
         cases_available=True,
         limitations=[
-            "Locally generated synthetic challenges with withheld truth are distinct from an independently authored unseen blind benchmark.",
-            "Tokens are reported only when recorded by the runner; partial totals are flagged honestly.",
+            "These attacks come from our own generator. A test written by somebody else is harder.",
+            "AI tokens are counted only when they were recorded.",
         ],
         note="Live aggregate computed dynamically from all revealed local Arena evaluations.",
     )

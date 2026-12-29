@@ -9,9 +9,10 @@ from benchmark.level2_scoring import score_level2_case
 from benchmark.run_benchmark import _extract_tool_outputs_from_trace, get_lineage_components
 from benchmark.scoring import score_case
 from platform_api.core.errors import PlatformError
-from platform_api.core.files import now, read_json
+from platform_api.core.files import now, read_json, write_json
 from platform_api.core.platform import Platform
 from platform_api.core.store import FILES
+from showcase.engine import GROUPS
 from platform_api.services.moriarty.models import (
     ActualOutcomeView,
     ChallengeRevealView,
@@ -173,11 +174,10 @@ def _classify_failure(
 
     primary = contributing[0]
     suggestion, fixture = IMPROVEMENT_GUIDANCE[primary]
-    explanation = (
-        f"Expected status '{exp_status}' (domain '{expected.get('domain')}') but run produced "
-        f"status '{act_status}' (domain '{diagnosis.get('failure_domain')}'). "
-        + ("HOLMES abstained on a diagnosable scenario." if is_avoidable_abstention else "Recorded scoring criteria were not all satisfied.")
-    )
+    said = lambda status, kind: {"inconclusive": "Not sure", "false_alarm": "False alarm"}.get(status) or GROUPS.get(kind, "Unknown")  # noqa: E731
+    explanation = f"The real problem: {said(exp_status, expected.get('domain'))}. HOLMES said: {said(act_status, diagnosis.get('failure_domain'))}. " + (
+        "The cause could be found, but HOLMES was not sure." if is_avoidable_abstention
+        else "" if (dom_dim and dom_dim.passed is False) else "The starting place was wrong." if (comp_dim and comp_dim.passed is False) else "The kind of problem was right, but the explanation missed part of the cause.")
     return FailureAnalysisRecord(
         challenge_id=challenge_id,
         case_id=case_id,
@@ -526,7 +526,20 @@ def reveal_challenge(
     )
 
     store.save_evaluation(challenge_id, run_id, view.model_dump())
+    # The incident list and the similar incidents show the same verdict.
+    note = platform.store.folder(case_id) / "attack.json"
+    with platform.store.lock(case_id):
+        verdicts = (read_json(note) or {}).get("verdicts") or {}
+        write_json(note, {"opened": True, "verdicts": {**verdicts, run_id: _verdict(view)}})
     return view
+
+
+def _verdict(view: ChallengeRevealView) -> str | None:
+    if view.root_cause_passed and view.domain_passed and view.component_passed is not False:
+        return "right"
+    if view.actual.status == "inconclusive":
+        return None  # "Not sure" is not a wrong answer.
+    return "half" if view.domain_passed else "wrong"
 
 
 def save_failure_override(

@@ -281,6 +281,7 @@ class ActualOutcomeView(BaseModel):
 
 
 class FailureAnalysisRecord(BaseModel):
+    label: str | None = None  # What MORIARTY did. Filled in for the list of mistakes.
     challenge_id: str | None = None
     case_id: str
     run_id: str

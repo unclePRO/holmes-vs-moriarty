@@ -1,5 +1,7 @@
 # HOLMES × MORIARTY — Lab & Reliability Integration Guide
 
+> **In the final app:** the server routes and scoring below are unchanged. The pages use the shared design and plain words. `/lab` has four tabs: Quick attack (`web/src/features/attack/`), Custom attack (Chaos Arena), Many at once (Batch Suites) and Past attacks (Challenge History), all three in `web/src/features/moriarty/`. A challenge is also a normal incident marked as a MORIARTY attack.
+
 ## Overview
 
 MORIARTY Lab (`/lab`) and Diagnostic Reliability (`/reliability`) plug directly into the shared `platform_api` FastAPI server and the shared `web/` React/TypeScript shell without modifying `platform_api/app.py`, `web/src/main.tsx`, or `web/src/app/features.tsx`.

@@ -62,7 +62,7 @@ def _file(platform: Platform, case_id: str) -> Path:
 
 def _saved(platform: Platform, case_id: str) -> dict:
     data = read_json(_file(platform, case_id))
-    if not isinstance(data, dict):
+    if not isinstance(data, dict) or "seal" not in data:  # An attack from the other Lab tabs has its own page.
         raise not_found("attack")
     return data
 

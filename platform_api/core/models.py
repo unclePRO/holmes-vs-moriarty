@@ -102,6 +102,7 @@ class CaseSummary(BaseModel):
     created_at: str
     alerts: list[Alert]
     attack: bool = False  # MORIARTY broke this one on purpose, from the Attack page.
+    challenge_id: str | None = None  # Made on the "Custom attack" or "Many at once" tab. Its details are in the Lab.
     checked: Verdict | None = None  # Was HOLMES right? Only for an attack whose answer somebody has opened.
     run_count: int = 0
     active_run_id: str | None = None
