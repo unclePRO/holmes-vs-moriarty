@@ -30,7 +30,7 @@ const id = encodeURIComponent;
 export const paths = {
   app: "/app", overview: "/overview", bundles: "/bundles",
   readiness: (bundleId: string) => `/bundles/${id(bundleId)}/readiness`,
-  cases: (query: { view?: CaseView | ""; search?: string; limit?: number; offset?: number } = {}) => {
+  cases: (query: { view?: CaseView | ""; search?: string; kind?: string; limit?: number; offset?: number } = {}) => {
     const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined && value !== "").map(([key, value]) => [key, String(value)]));
     return `/cases${params.size ? `?${params}` : ""}`;
   },

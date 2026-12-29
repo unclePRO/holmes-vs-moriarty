@@ -5,7 +5,7 @@ import { Logo } from "./Logo";
 import { useMode, type Mode } from "./mode";
 import { ThemeButton } from "./theme";
 
-const LINKS = [["/center", "Dashboard"], ["/incidents", "Incidents"], ["/lab", "MORIARTY Lab"], ["/memory", "Memory"], ["/reliability", "Reliability"]];
+const LINKS = [["/center", "Dashboard"], ["/incidents", "Incidents"], ["/lab", "MORIARTY Lab"], ["/reliability", "Reliability"]];
 
 /** The same bar on the landing page and in the app. */
 export const TopBar = ({ mode = "holmes", children }: { mode?: Mode; children?: ReactNode }) => (

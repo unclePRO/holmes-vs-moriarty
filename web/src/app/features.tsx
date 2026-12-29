@@ -3,7 +3,7 @@ import { Empty, LinkButton, Loading, Page as Frame } from "@shared/ui";
 
 // A feature is a folder with an index.tsx whose default export is the page. It is found by its folder name.
 const found = import.meta.glob<{ default: ComponentType }>("../features/*/index.tsx");
-export type Feature = "moriarty" | "reliability" | "investigation" | "memory" | "remediation" | "trust";
+export type Feature = "moriarty" | "reliability" | "investigation" | "remediation" | "trust";
 const pages = Object.fromEntries(Object.entries(found).map(([path, load]) => [path.split("/").at(-2)!, lazy(load)]));
 
 class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {

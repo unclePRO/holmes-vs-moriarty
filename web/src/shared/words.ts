@@ -1,4 +1,4 @@
-import type { ApprovalState, CaseSummary, DiagnosisStatus, EvidenceState, JobState, RunSummary, Severity } from "./api/types";
+import type { ApprovalState, CaseSummary, DiagnosisStatus, EvidenceState, JobState, RunSummary, Severity, Verdict } from "./api/types";
 
 /** Colours have one meaning everywhere: good = checked and healthy, wait = needs a person or is unsure, bad = broken or blocked, calm = everything else. */
 export type Tone = "good" | "wait" | "bad" | "calm";
@@ -22,10 +22,13 @@ export const SEVERITY: Record<Severity, Label> = {
 export const EVIDENCE: Record<EvidenceState, Label> = {
   present: { text: "Present", tone: "good" }, partial: { text: "Partly", tone: "wait" }, missing: { text: "Missing", tone: "bad" },
 };
+/** Known only for an attack, after somebody has opened MORIARTY's answer. */
+export const VERDICT: Record<Verdict, Label> = { right: { text: "HOLMES was right", tone: "good" }, half: { text: "HOLMES was only half right", tone: "wait" }, wrong: { text: "HOLMES was wrong", tone: "bad" } };
 const PROBLEM: Record<string, string> = {
   sql_transform: "Wrong query", app_code: "Broken code", infra_config: "Wrong setting", schema_contract: "Changed columns", data_pipeline: "Files and jobs",
   data_quality: "Bad data", api_dependency: "Outside service", gcp_service: "Google Cloud", auth_connectivity: "Access and connection", none: "Nothing is wrong", other: "Unknown",
 };
+export const PROBLEMS = Object.keys(PROBLEM).filter(name => name.includes("_"));
 export const problem = (name: string | null) => (name && PROBLEM[name]) || "Unknown";
 /** sales_summary becomes "sales summary". */
 export const component = (name: string | null) => (!name || ["unknown", "none"].includes(name) ? null : name.replaceAll("_", " ").replace(/\b(csv|api|sql|gcp|gcs)\b/g, short => short.toUpperCase()));

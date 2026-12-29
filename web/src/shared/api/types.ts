@@ -9,7 +9,8 @@ export type SourceKind = "synthetic" | "authorized_local";
 export type Mode = "offline" | "gemini";
 export type ArtifactKind = "diagnosis" | "trace" | "proposal" | "package" | "report" | "l1_report" | "integrity" | "manifest";
 export type EvidenceState = "present" | "partial" | "missing";
-export type CaseView = "in_progress" | "high_severity" | "waiting_review" | "inconclusive" | "no_action" | "failed" | "not_started" | "attacks";
+export type Verdict = "right" | "half" | "wrong";
+export type CaseView = "in_progress" | "high_severity" | "waiting_review" | "diagnosed" | "inconclusive" | "no_action" | "failed" | "not_started" | "attacks";
 
 export interface Alert {
   alert_id: string;
@@ -91,6 +92,7 @@ export interface CaseSummary {
   created_at: string;
   alerts: Alert[];
   attack: boolean;
+  checked: Verdict | null;
   run_count: number;
   active_run_id: string | null;
   latest_run: RunSummary | null;

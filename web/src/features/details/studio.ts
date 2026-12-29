@@ -1,5 +1,5 @@
 import { paths, useApi } from "@shared/api/client";
-import type { ApprovalState, DiagnosisStatus, RunSummary } from "@shared/api/types";
+import type { ApprovalState, DiagnosisStatus, RunSummary, Verdict } from "@shared/api/types";
 import { component, problem } from "@shared/words";
 import { READS } from "./data";
 
@@ -28,8 +28,8 @@ export interface Comparison {
   evidence_added: { call_id: number; tool: string; locator: string }[]; evidence_removed: { call_id: number; tool: string; locator: string }[]; review_questions: { question_type?: string; revision?: number }[];
 }
 export interface Remembered {
-  memory_id: string; case_id: string; run_id: string; title: string; plain_cause: string | null; looked_at: string | null; status: DiagnosisStatus; failure_domain: string; first_affected_component: string;
-  approval_state: ApprovalState | null; attack: boolean; checked: "right" | "wrong" | null; match_explanations: { feature: string }[];
+  memory_id: string; case_id: string; run_id: string; title: string; plain_cause: string | null; status: DiagnosisStatus; failure_domain: string; first_affected_component: string;
+  approval_state: ApprovalState | null; attack: boolean; checked: Verdict | null; match_explanations: { feature: string }[];
 }
 export interface Guide {
   playbook_id: string; name: string; kind: "diagnostic" | "remediation"; description: string; first_evidence_to_gather: string[];
@@ -40,10 +40,7 @@ const base = (run: RunSummary) => paths.run(run.case_id, run.run_id);
 /** The version changes after a decision, so the address changes too and the view loads again. */
 export const useStudio = (run: RunSummary | null) => useApi<Studio>(run?.state === "completed" ? `${base(run)}/investigation?version=${run.revision}-${run.approval_state}` : null);
 export const useComparison = (run: RunSummary, from: number, to: number) => useApi<Comparison>(from < to ? `${base(run)}/revisions/compare?base=${from}&target=${to}` : null);
-export const useMemory = (query: { q?: string; domain?: string; status?: string; similar_to?: string }) => {
-  const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value) as [string, string][]);
-  return useApi<{ items: Remembered[] }>(`/memory/incidents${params.size ? `?${params}` : ""}`);
-};
+export const useSimilar = (caseId: string) => useApi<{ items: Remembered[] }>(`/memory/incidents?similar_to=${encodeURIComponent(caseId)}`);
 export const useGuides = () => useApi<{ items: Guide[] }>("/memory/playbooks");
 
 const REASON: Record<string, string> = { failure_domain: "same kind of problem", first_affected_component: "started in the same place", component_role: "started in the same type of part", mechanism_markers: "similar signs in the evidence" };
