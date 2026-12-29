@@ -126,14 +126,14 @@ def test_all_practice_diagnoses_have_complete_proposals(tmp_path, monkeypatch):
         assert proposal["applied"] is False
         assert (data, reads) == before
         assert proposal["action_type"] in {
-            "diagnosed": {"investigate", "wait", "escalate", "code_change", "config_change"},
+            "diagnosed": {"investigate", "wait", "escalate", "code_change", "config_change", "data_correction"},
             "false_alarm": {"none"},
             "inconclusive": {"investigate"},
         }[data["status"]]
         if bundle.name.startswith("practice_03"):
             assert proposal["target"] == {"repository": None, "file": "config/pipeline.yaml", "setting": "source.bucket"}
-            assert proposal["action_type"] == "escalate"
-            assert proposal["patch"] is None
+            assert proposal["action_type"] == "config_change" and proposal["patch_applies"] == "passed"
+            assert "+  bucket: gs://acme-sales-drop/daily/" in proposal["patch"]
         if bundle.name.startswith("practice_10"):
             assert proposal["target"] == {"repository": "repo", "file": "pipeline/summarize.py", "setting": None}
             assert proposal["fix_proof"]["result"] == "passed"
