@@ -258,7 +258,7 @@ def test_a_feature_without_a_router_does_not_stop_the_app(monkeypatch, tmp_path)
     monkeypatch.setitem(sys.modules, "platform_api.routers.moriarty", ready)
     monkeypatch.setattr("platform_api.app.OPTIONAL", ["trust", "moriarty"])
     monkeypatch.setattr("importlib.util.find_spec", lambda _path: True)
-    assert create_app(Settings(data=tmp_path / "data", practice=tmp_path / "none")).state.platform.features == ["moriarty"]
+    assert create_app(Settings(data=tmp_path / "data", practice=tmp_path / "none")).state.platform.features == ["investigation", "memory", "moriarty"]
 
 
 def test_the_tab_icons_are_real_pictures(practice, tmp_path):

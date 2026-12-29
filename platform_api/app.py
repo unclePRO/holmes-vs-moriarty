@@ -14,9 +14,9 @@ from starlette.exceptions import HTTPException
 from platform_api.core.config import Settings
 from platform_api.core.errors import PlatformError
 from platform_api.core.platform import Platform
-from platform_api.routers import attack, cases, decisions, exports, jobs
+from platform_api.routers import attack, cases, decisions, exports, jobs, studio
 
-OPTIONAL = ["moriarty", "reliability", "investigation", "memory", "remediation", "trust"]  # platform_api/routers/<name>.py
+OPTIONAL = ["moriarty", "reliability", "remediation", "trust"]  # platform_api/routers/<name>.py
 HOSTS = {"127.0.0.1", "localhost"}
 HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store", "Content-Security-Policy":
            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}
@@ -69,6 +69,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for module in (cases, jobs, exports, decisions, attack):
         app.include_router(module.router)
+    app.include_router(studio.connect(platform.store))
+    platform.features += ["investigation", "memory"]
     for name in OPTIONAL:
         path = f"platform_api.routers.{name}"
         router = getattr(importlib.import_module(path), "router", None) if importlib.util.find_spec(path) else None
