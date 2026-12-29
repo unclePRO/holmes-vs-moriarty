@@ -1,0 +1,19 @@
+action: wait
+summary: Wait for the provider to recover before a controlled retry.
+expected_impact: Review provider recovery before scheduling a retry.
+prerequisites:
+- Confirm provider recovery and the completeness of the next response.
+risks:
+- risk: Partial responses could be published as complete data.
+  level: medium
+  mitigation: Confirm provider recovery and the completeness of the next response.
+validation:
+- check: Verify successful responses and complete pagination.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Hold downstream publication of partial results.
+  correct: Review provider recovery before scheduling a retry.
+  prevent: Require completeness checks on responses.

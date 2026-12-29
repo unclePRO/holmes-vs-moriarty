@@ -1,0 +1,19 @@
+action: code_change
+summary: Review reversal of the evidenced transform change.
+expected_impact: Review the narrow transform correction before replay.
+prerequisites:
+- Confirm that the changed behavior was unintended.
+risks:
+- risk: Reversal could remove an intended business rule.
+  level: medium
+  mitigation: Confirm that the changed behavior was unintended.
+validation:
+- check: Compare the transformed and raw aggregates for the affected window.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Mark affected aggregates as unverified.
+  correct: Review the narrow transform correction before replay.
+  prevent: Add reconciliation for the affected grouping and filter.

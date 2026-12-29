@@ -1,0 +1,19 @@
+action: config_change
+summary: Review restoration of the last verified working setting.
+expected_impact: Review the smallest evidenced setting correction.
+prerequisites:
+- Identify a retrieved, successful baseline and confirm change intent.
+risks:
+- risk: Restoring an old setting could undo an intentional rollout.
+  level: medium
+  mitigation: Identify a retrieved, successful baseline and confirm change intent.
+validation:
+- check: Verify the setting and a successful run under the restored configuration.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Hold the affected output for review.
+  correct: Review the smallest evidenced setting correction.
+  prevent: Check the effective deployed settings before each release.

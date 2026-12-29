@@ -16,6 +16,7 @@ from agent.safety.masking import mask_text, mask_value
 from agent.safety.tripwire import sanitize_untrusted
 from .base import ToolError, ToolOutput
 from .bundle import BundleAdapter
+from .patch_check import patch_applies
 
 
 class ToolRegistry:
@@ -42,6 +43,10 @@ class ToolRegistry:
     @property
     def tool_names(self) -> tuple[str, ...]:
         return tuple(self._tools)
+
+    def check_patch(self, *, path: str, patch: str) -> str:
+        """Whether a proposed diff applies to the original file. Not an investigation tool: it returns no content."""
+        return "passed" if patch_applies(self.adapter, path, patch) else "failed"
 
     def get_audit_record(self, call_id: int) -> dict[str, Any] | None:
         return self.audit.get(call_id)

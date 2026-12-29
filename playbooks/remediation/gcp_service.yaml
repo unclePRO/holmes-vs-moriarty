@@ -1,0 +1,19 @@
+action: wait
+summary: Wait for recovery and seek operator confirmation before retrying.
+expected_impact: Have an operator schedule a bounded retry after recovery.
+prerequisites:
+- Confirm service recovery and a safe retry window.
+risks:
+- risk: Many retries could prolong resource pressure.
+  level: medium
+  mitigation: Confirm service recovery and a safe retry window.
+validation:
+- check: Verify service recovery and a complete subsequent run.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Pause automatic retries during the outage.
+  correct: Have an operator schedule a bounded retry after recovery.
+  prevent: Review retry limits and dependency health alerts.

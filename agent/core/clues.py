@@ -42,7 +42,7 @@ def clue_candidates(reads, alert, unexplained) -> list[Cause]:
                               f"The {step} step failed on a delivered file whose header lacks the required column {lost}.",
                               [citation(check.header, check.header["output"].splitlines()[0], "The delivered header lacks the column."),
                                citation(result, row, "The step failed while handling this file.")], when)]
-        if clue["when"] == "input_missing" and usable_result(reads["listing"]):
+        if clue["when"] == "input_missing" and reads.get("listing") and usable_result(reads["listing"]):
             header = reads.get("header")
             empty = header and header["ok"] and not header["output"].strip()
             if names.input_file is None or empty:

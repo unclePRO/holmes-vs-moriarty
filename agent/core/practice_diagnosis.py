@@ -16,6 +16,8 @@ from agent.core.diagnostic_evidence import (
 )
 from agent.core.diagnostic_inventory import reason_from_inventory
 from agent.core.evidence_collection import inventory
+from agent.core.explorer import enabled as explorer_enabled, explore
+from agent.core.general_reasoning import prefer_supported, still_useful
 from agent.core.investigation import category_matches, next_read, operations, request_key
 from agent.core.gemini_evidence import build_packet, validate_review
 from agent.core.grounding import evaluate_cause, source_identity
@@ -34,6 +36,19 @@ from agent.core.practice_evidence import column_check, usable_result
 FAILURE_CLASSES = {
     "data_pipeline", "schema_contract", "sql_transform", "gcp_service", "auth_connectivity",
     "infra_config", "api_dependency", "data_quality", "app_code",
+}
+
+_HYPOTHESIS_TESTS = {
+    "data_pipeline": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
+    "schema_contract": "Compare the delivered header, column order, and sampled field types with the declared contract.",
+    "sql_transform": "Reconcile raw and summary totals for the same partition and inspect the active SQL expression.",
+    "gcp_service": "Match the current service error to the affected cloud resource and verify the reported capacity or availability.",
+    "auth_connectivity": "Match the denied operation or connection failure to the active identity, endpoint, and run.",
+    "infra_config": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
+    "api_dependency": "Check the response status and completeness of the dependency request made by this run.",
+    "data_quality": "Measure the reported check violations in the affected records and confirm they belong to this run.",
+    "app_code": "Compare the exception origin and source location with the revision used by the failing run.",
+    "other": "Compare the first abnormal event with the current execution and look for an independent explanation.",
 }
 
 
@@ -97,7 +112,7 @@ def _hypotheses(candidates, reads, run, focus, alert):
         hypotheses.append({
             "name": domain,
             "status": "survived" if support and not contradict else "ruled_out" if contradict and not support else "unresolved",
-            "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+            "test": _HYPOTHESIS_TESTS[domain],
             "call_ids": sorted({call for item in observations for call in item["call_ids"]}),
             "support_weight": support,
             "contradiction_weight": contradict,
@@ -293,14 +308,27 @@ def _assess(reads, approved, alert, reviews=()):
                          and (known.domain == item.domain or known.domain == "schema_contract" and item.domain == "data_quality")
                          for known in [*runtime, *observations.candidates])]
     candidates = [*observations.candidates, *errors, *runtime, *configuration_candidates(reads, alert)]
-    if not any(item.mechanism == "transform:reconciliation" for item in runtime):
-        candidates.extend(data_candidates(reads, alert))
+    diff_calls = {result["call_id"] for slot, result in reads.items() if slot.startswith("diff-")}
+    transform_refs = {
+        (ref["call_id"], ref["quote"]) for item in runtime if item.mechanism == "transform:reconciliation"
+        for ref in item.evidence if ref["call_id"] in diff_calls
+    }
+    candidates.extend(item for item in data_candidates(reads, alert)
+                      if item.domain != "sql_transform"
+                      or not any((ref["call_id"], ref["quote"]) in transform_refs for ref in item.evidence))
+    # One failed quality report is one finding, however many rules describe it.
+    reports = {ref["call_id"] for item in candidates if str(item.mechanism).startswith("quality:") for ref in item.evidence
+               if ref["call_id"] == (reads.get("quality") or {}).get("call_id")}
+    candidates = [item for item in candidates if item.domain != "data_quality" or str(item.mechanism).startswith("quality:")
+                  or not reports & {ref["call_id"] for ref in item.evidence}]
     unexplained = unexplained_errors(reads, alert) if not candidates else []
     if unexplained:
         candidates = clue_candidates(reads, alert, unexplained)
         unexplained = [] if candidates else unexplained
     verified, proofs = verify_hypotheses(evidence_inventory, reads, alert, run, reviews)
-    candidates, mechanisms = assess_mechanisms([*candidates, *verified], evidence_inventory, reads, alert, run)
+    candidates = prefer_supported([*candidates, *verified], reads, alert, run, reviews)
+    unexplained = [] if candidates else unexplained
+    candidates, mechanisms = assess_mechanisms(candidates, evidence_inventory, reads, alert, run)
     observations.conflicting |= any(item.status == "conflicting" for item in proofs)
     evidence_inventory["causal_hypotheses"] = [item.trace() for item in proofs]
     observations.conflicting |= any(item["status"] == "conflicting" for item in mechanisms)
@@ -335,13 +363,20 @@ def _follow_up(review, reads, tools, validate, budget):
     return None
 
 
-def _investigate(alert, client, tools, validate, budget):
+def _investigate(alert, client, tools, validate, budget, supplemental=(), *, hosted_advice=True):
     reads = Reads(tools.discover())
     reads.layout = tools.scope(alert)
     for result in reads.values():
         validate("tool_envelope", result)
         if tools.budget is None:
             budget.calls += 1
+    for result in supplemental:
+        validate("tool_envelope", result)
+        request = (result["tool"], result["args"])
+        matching = next((slot for slot, approved in tools.reads.items()
+                         if request == approved and slot not in reads), None)
+        slot = matching if matching and usable_result(result) else f"review-{result['call_id']}"
+        reads[slot] = result
     books = [practice_playbook(alert, [])["class"]]
     steps, reviews, hints = [], [], set()
     failure_kind = None
@@ -378,7 +413,7 @@ def _investigate(alert, client, tools, validate, budget):
         pending_reconciliation = run.get("status") == "success" and any(
             slot in ("tables", "totals") for slot, _, _, _ in operations(reads, tools.reads, alert, run)
         )
-        if (client.label == "gemini" and core and not failure_kind
+        if (hosted_advice and client.label == "gemini" and core and not failure_kind
                 and (not reviews and force or not resolved and (candidates or abnormal or unexplained or run)
                      and (not reviews and window and not pending_reconciliation or second))):
             available = list(operations(reads, tools.reads, alert, run))
@@ -408,6 +443,7 @@ def _investigate(alert, client, tools, validate, budget):
                 ("measure-", "log-", "metrics-file-", "state-", "settings-"))
                 or item[1].startswith("history-") and abnormal and not any(slot.startswith("history-") for slot in reads)
                 or item[1] == "config" and cause and cause.domain == "infra_config"
+                or cause and still_useful(cause, item[1])
                 or item[1] in {"quality", "tables", "totals"} and run.get("status") == "success"
                 or item[1] in {"schema", "header", "config", "tables"} and any(
                     (parsed := entry(row)) and parsed[0] == "ERROR" and phase(parsed[1]) == "validate"
@@ -436,18 +472,50 @@ def _investigate(alert, client, tools, validate, budget):
             model_review.setdefault("follow_up_call_id", result["call_id"])
             hints.clear()
 
-    return reads, assessment, books, steps, stop, model_review if client.label == "gemini" else None, failure_kind
+    return reads, assessment, books, steps, stop, model_review if client.label == "gemini" and hosted_advice else None, failure_kind
 
 
-def investigate_practice(alert, client, tools, alert_read, validate, other_alerts=()):
+def investigate_practice(alert, client, tools, alert_read, validate, other_alerts=(), *, supplemental=()):
     started = monotonic()
     validate("alert", alert)
     validate("tool_envelope", alert_read)
     client.start(alert)
     budget = tools.budget or Budget(used=1)  # Reading the alert was the first call.
     client.practice_budget = budget
-    reads, assessment, books, steps, stop, model_review, failure_kind = _investigate(
-        alert, client, tools, validate, budget)
+    explorer = explorer_enabled(client)
+    investigation = _investigate(alert, client, tools, validate, budget, supplemental, hosted_advice=not explorer)
+    arguments = (alert, client, tools, alert_read, validate, other_alerts, started, budget)
+    diagnosis, trace = _assemble(*arguments, investigation)
+    if not explorer or diagnosis["status"] != "inconclusive":
+        return diagnosis, trace
+
+    reads, _, books, steps, stop, _, _ = investigation
+
+    def assess(current, reviews=()):
+        return _assess(current, tools.reads, alert, reviews)
+
+    exploration = explore(alert, reads, tools, client, validate, budget, assess, FAILURE_CLASSES)
+    if exploration.assessment:
+        proposal, reviewed = _assemble(*arguments, (
+            exploration.reads, exploration.assessment, books, [*steps, *exploration.steps], stop, None, None,
+        ))
+        if proposal["status"] == "diagnosed":
+            diagnosis, trace = proposal, reviewed
+            trace["decision_provenance"] = "locally_verified_explorer"
+        else:
+            exploration.trace["outcome"] = "inconclusive"
+    recorded = {call["call_id"] for call in trace["tool_calls"]}
+    extra_calls = [call for call in exploration.reads.values() if call["call_id"] not in recorded]
+    trace["tool_calls"].extend(extra_calls)
+    trace["security_flags"].extend(flag for call in extra_calls for flag in call["flags"])
+    trace["explorer"] = exploration.trace
+    trace["hosted_requests"] += exploration.trace["requests"]
+    trace["usage_reported"] = client.usage_reported
+    return diagnosis, trace
+
+
+def _assemble(alert, client, tools, alert_read, validate, other_alerts, started, budget, investigation):
+    reads, assessment, books, steps, stop, model_review, failure_kind = investigation
     names = reads.layout
     results = list(reads.values())
     (run, observations, evidence_inventory, candidates, unexplained, mechanisms,
@@ -516,6 +584,8 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
         timeline=bool(event and symptom and event <= symptom and not contradiction),
         direct=(cause_ok and cause.strength == "direct_support") or health_ok, contradiction=contradiction, dropped=bool(verification["dropped"]),
     )
+    if cause_ok and str(cause.mechanism).startswith("reviewed:"):
+        score.update(score=min(score["score"], 0.70), level="medium" if score["score"] >= 0.50 else "low")
     score["breakdown"]["mode"] = client.label
     score["breakdown"]["usage_reported"] = client.usage_reported
     diagnosed = cause_ok and score["score"] >= 0.50 and not contradiction
@@ -604,6 +674,8 @@ def investigate_practice(alert, client, tools, alert_read, validate, other_alert
                    "potential": sorted(descendants - set(affected)) if diagnosed else []},
         "timeline": confirmed_events,
         "hypotheses": hypotheses, "claims": claims, "missing_evidence": missing, "confidence": score, "verifier": verification,
+        "loops": [{"from": "assess", "to": "read", "reason": step["reason"], "call_ids": [step["call_id"]]}
+                  for step in steps],
         "budget": {"seconds": round(monotonic() - started, 3), "tokens": client.tokens, "tool_calls": len(results) + 1},
     }
     validate("diagnosis", diagnosis)

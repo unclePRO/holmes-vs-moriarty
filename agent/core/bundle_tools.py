@@ -14,12 +14,12 @@ def _repair_quarantined(text: str):
 
 
 class RoleDTools:
-    def __init__(self, bundle, budget=None):
+    def __init__(self, bundle, budget=None, *, start_call_id=1):
         from agent import tools
 
         if not hasattr(tools, "BundleAdapter") or not hasattr(tools, "ToolRegistry"):
             raise ValueError("Member D's BundleAdapter and ToolRegistry are missing. Use a checkout with origin/role-d's tools.")
-        self.registry = tools.ToolRegistry(tools.BundleAdapter(bundle))
+        self.registry = tools.ToolRegistry(tools.BundleAdapter(bundle), start_call_id=start_call_id)
         self._observed_revisions = set()
         self._discovered = None
         self.budget = budget

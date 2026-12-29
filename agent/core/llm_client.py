@@ -234,6 +234,13 @@ class GeminiClient:
             "Use only supplied observations and distinguish inference. Do not invent evidence, impact, or facts. "
             "Return an empty list if no plausible mechanism can be supported."
         )
+        if packet.get("explorer") is True:
+            instruction += (
+                " Compare at least two distinct mechanisms when the evidence permits. "
+                "Select a listed operation only by placing its identifier in missing.operation. "
+                "If no operations are listed, evaluate the new evidence using the supplied excerpt IDs. "
+                "Use missing for any remaining gaps and contradicts for actual counterevidence."
+            )
         contents = json.dumps(packet, separators=(",", ":"))
         schema = review_schema(packet)
         schema_text = json.dumps(schema)

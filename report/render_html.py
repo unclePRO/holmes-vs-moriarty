@@ -49,7 +49,7 @@ def ids(call_ids) -> str:
 def node_states(diag: dict, lineage: dict | None):
     first = diag.get("first_affected_component", "")
     impact = diag.get("impact") or {}
-    affected = set(impact.get("affected") or []) | set(diag.get("severity_justification", {}).get("downstream") or [])
+    affected = set(impact.get("affected") or []) | set((diag.get("severity_justification") or {}).get("downstream") or [])
     unaffected = set(impact.get("unaffected") or [])
     return first, affected, unaffected
 
