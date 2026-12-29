@@ -1,0 +1,609 @@
+{
+  "package_id": "a1-1-r1",
+  "revision": 1,
+  "diagnosis": {
+    "incident_id": "a1-1",
+    "alert_group": [
+      "a1-1"
+    ],
+    "is_real_incident": true,
+    "status": "diagnosed",
+    "failure_domain": "data_pipeline",
+    "severity": "high",
+    "severity_justification": {
+      "business_impact": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds. The downstream dashboard reported the current summary missing or stale.",
+      "sla": "Freshness target: 60 minutes. Actual freshness and SLA status are unknown.",
+      "downstream": [
+        "ingest_sales",
+        "revenue_dashboard",
+        "sales_raw",
+        "sales_summary"
+      ],
+      "status": "provisional",
+      "evidence_call_ids": [
+        3,
+        4,
+        6
+      ],
+      "unknowns": [
+        "Measured SLA compliance",
+        "Financial impact and number of affected users"
+      ]
+    },
+    "first_affected_component": "source_csv",
+    "symptom": "daily_sales_ingest failed: no rows ingested for 2026-12-22",
+    "root_cause": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+    "causal_chain": [
+      "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+      "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+      "The downstream dashboard reported the current summary missing or stale."
+    ],
+    "impact": {
+      "affected": [
+        "ingest_sales",
+        "revenue_dashboard",
+        "sales_raw",
+        "sales_summary"
+      ],
+      "unaffected": [],
+      "potential": []
+    },
+    "timeline": [
+      {
+        "time": "2026-12-23T06:00:04",
+        "event": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+        "call_id": 5
+      },
+      {
+        "time": "2026-12-23T06:00:04",
+        "event": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+        "call_id": 4
+      },
+      {
+        "time": "2026-12-23T06:06:14",
+        "event": "The downstream dashboard reported the current summary missing or stale.",
+        "call_id": 6
+      }
+    ],
+    "hypotheses": [
+      {
+        "name": "data_pipeline",
+        "status": "survived",
+        "test": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
+        "call_ids": [
+          5
+        ],
+        "support_weight": 2,
+        "contradiction_weight": 0,
+        "score": 0.75,
+        "scored_evidence": [
+          {
+            "classification": "direct_support",
+            "observation": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+            "call_ids": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "schema_contract",
+        "status": "unresolved",
+        "test": "Compare the delivered header, column order, and sampled field types with the declared contract.",
+        "call_ids": [],
+        "support_weight": 0,
+        "contradiction_weight": 0,
+        "score": 0.5,
+        "scored_evidence": []
+      },
+      {
+        "name": "infra_config",
+        "status": "unresolved",
+        "test": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
+        "call_ids": [],
+        "support_weight": 0,
+        "contradiction_weight": 0,
+        "score": 0.5,
+        "scored_evidence": []
+      }
+    ],
+    "claims": [
+      {
+        "id": "cause-1",
+        "type": "cause",
+        "statement": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+        "evidence": [
+          {
+            "call_id": 5,
+            "quote": "2026-12-23T06:00:04 ERROR extract source object gs://acme-sales-drop/daily/sales_20261222.csv not found",
+            "why_it_supports": "The failing step records this mechanism."
+          }
+        ]
+      },
+      {
+        "id": "run-outcome",
+        "type": "impact",
+        "statement": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+        "evidence": [
+          {
+            "call_id": 4,
+            "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 0,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"source object gs://acme-sales-drop/daily/sales_20261222.csv not found\"",
+            "why_it_supports": "This run record describes the execution outcome and row counts."
+          }
+        ]
+      },
+      {
+        "id": "dashboard-impact",
+        "type": "impact",
+        "statement": "The downstream dashboard reported the current summary missing or stale.",
+        "evidence": [
+          {
+            "call_id": 6,
+            "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard no partition for day=2026-12-22; displaying stale day=2026-12-21",
+            "why_it_supports": "The dashboard log records the downstream result."
+          }
+        ]
+      }
+    ],
+    "missing_evidence": [],
+    "confidence": {
+      "level": "high",
+      "score": 0.75,
+      "breakdown": {
+        "independent_sources": 0.3,
+        "ruled_out_share": 0.0,
+        "timeline_consistent": 0.25,
+        "direct_evidence": 0.2,
+        "contradiction": 0,
+        "dropped_claim": 0,
+        "mode": "offline_practice",
+        "usage_reported": true
+      }
+    },
+    "verifier": {
+      "claims_checked": 3,
+      "dropped": 0,
+      "results": [
+        {
+          "id": "cause-1",
+          "status": "verified",
+          "issues": [
+            "source_output_truncated"
+          ],
+          "verified_evidence": 1,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "symptom_only",
+            "causal_support": "symptom_only",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 1,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 5,
+                "tool": "read_logs",
+                "source_artifact": "logs/pipeline.log",
+                "quote": "2026-12-23T06:00:04 ERROR extract source object gs://acme-sales-drop/daily/sales_20261222.csv not found",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [
+              "source_output_truncated"
+            ],
+            "why_insufficient": [
+              "The evidence establishes an observed failure symptom, not the proposed cause.",
+              "The cause has fewer than two distinct observations; separate files alone do not count as independent corroboration.",
+              "Independence of the observations has not been established; distinct quotes may repeat one underlying event.",
+              "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+            ],
+            "additional_evidence_categories": [
+              "current-run logs",
+              "configuration",
+              "schema or source data",
+              "dependency health",
+              "relevant code or deployment changes"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        },
+        {
+          "id": "run-outcome",
+          "status": "verified",
+          "issues": [
+            "source_output_truncated"
+          ],
+          "verified_evidence": 1,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "relevant_but_not_entailment_verified",
+            "causal_support": "not_assessed",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 1,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 4,
+                "tool": "read_runs",
+                "source_artifact": null,
+                "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 0,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"source object gs://acme-sales-drop/daily/sales_20261222.csv not found\"",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [
+              "source_output_truncated"
+            ],
+            "why_insufficient": [
+              "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+            ],
+            "additional_evidence_categories": [
+              "downstream logs",
+              "metrics",
+              "lineage"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        },
+        {
+          "id": "dashboard-impact",
+          "status": "verified",
+          "issues": [
+            "source_output_truncated"
+          ],
+          "verified_evidence": 1,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "The downstream dashboard reported the current summary missing or stale.",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "relevant_but_not_entailment_verified",
+            "causal_support": "not_assessed",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 1,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 6,
+                "tool": "read_logs",
+                "source_artifact": "logs/dashboard.log",
+                "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard no partition for day=2026-12-22; displaying stale day=2026-12-21",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [
+              "source_output_truncated"
+            ],
+            "why_insufficient": [
+              "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+            ],
+            "additional_evidence_categories": [
+              "downstream logs",
+              "metrics",
+              "lineage"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        }
+      ],
+      "evidence_gaps": [
+        {
+          "claim_id": "cause-1",
+          "claim": "The extract step reported source object gs://acme-sales-drop/daily/sales_20261222.csv not found.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "symptom_only",
+          "causal_support": "symptom_only",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 1,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 5,
+              "tool": "read_logs",
+              "source_artifact": "logs/pipeline.log",
+              "quote": "2026-12-23T06:00:04 ERROR extract source object gs://acme-sales-drop/daily/sales_20261222.csv not found",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "The evidence establishes an observed failure symptom, not the proposed cause.",
+            "The cause has fewer than two distinct observations; separate files alone do not count as independent corroboration.",
+            "Independence of the observations has not been established; distinct quotes may repeat one underlying event.",
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "current-run logs",
+            "configuration",
+            "schema or source data",
+            "dependency health",
+            "relevant code or deployment changes"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        },
+        {
+          "claim_id": "run-outcome",
+          "claim": "The pipeline recorded a failed run with 0 rows written after 3.0 seconds.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "not_assessed",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 1,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 4,
+              "tool": "read_runs",
+              "source_artifact": null,
+              "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 0,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"source object gs://acme-sales-drop/daily/sales_20261222.csv not found\"",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "downstream logs",
+            "metrics",
+            "lineage"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        },
+        {
+          "claim_id": "dashboard-impact",
+          "claim": "The downstream dashboard reported the current summary missing or stale.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "not_assessed",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 1,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 6,
+              "tool": "read_logs",
+              "source_artifact": "logs/dashboard.log",
+              "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard no partition for day=2026-12-22; displaying stale day=2026-12-21",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "downstream logs",
+            "metrics",
+            "lineage"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        }
+      ]
+    },
+    "loops": [
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          4
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          5
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          6
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Check whether a deployed setting explains the terminal error",
+        "call_ids": [
+          7
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Look for a change associated with the failing operation",
+        "call_ids": [
+          8
+        ]
+      }
+    ],
+    "budget": {
+      "seconds": 0.082,
+      "tokens": 0,
+      "tool_calls": 8
+    }
+  },
+  "proposal": {
+    "incident_id": "a1-1",
+    "actionable": true,
+    "action_type": "escalate",
+    "summary": "Ask the source owner to confirm complete delivery.",
+    "rationale": "Verified evidence supports the playbook advisory.",
+    "target": null,
+    "patch": null,
+    "patch_applies": "not_applicable",
+    "applied": false,
+    "remediation_confidence": {
+      "level": "medium",
+      "score": 0.65,
+      "reasons": [
+        "Verified evidence supports the playbook advisory."
+      ]
+    },
+    "prerequisites": [
+      "Confirm the correct version of the delivery and review replay safety."
+    ],
+    "expected_impact": "Recover a complete delivery and schedule a human-reviewed replay.",
+    "risks": [
+      {
+        "risk": "A repeated run could load records twice.",
+        "level": "medium",
+        "mitigation": "Confirm the correct version of the delivery and review replay safety."
+      }
+    ],
+    "alternatives": [],
+    "affected_components": [
+      "source_csv"
+    ],
+    "validation": [
+      {
+        "check": "Verify exact source row counts and deduplication before replay.",
+        "expected": "The observed result meets the documented operating requirement."
+      }
+    ],
+    "rollback": [
+      "If an operator acts, agree a rollback with the owner and preserve evidence from the original run."
+    ],
+    "ladder": {
+      "contain": "Keep the affected publication on hold.",
+      "correct": "Recover a complete delivery and schedule a human-reviewed replay.",
+      "prevent": "Require delivery completeness and a replay check."
+    },
+    "fix_proof": {
+      "result": "not_provable",
+      "scope": "local_bundle_only",
+      "method": null,
+      "detail": "Retrieved evidence does not establish a local correction."
+    },
+    "evidence": [
+      {
+        "stage": "diagnosis",
+        "call_id": 5,
+        "quote": "2026-12-23T06:00:04 ERROR extract source object gs://acme-sales-drop/daily/sales_20261222.csv not found"
+      }
+    ],
+    "remediation_calls": [
+      {
+        "call_id": 1,
+        "tool": "read_runs",
+        "args": {
+          "n": 50
+        },
+        "ok": true,
+        "output": "[\n  {\n    \"run_id\": \"run-20261217\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-17T06:00:39\",\n    \"finished_at\": \"2026-12-17T06:00:49.677000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-16\",\n    \"rows_in\": 53,\n    \"rows_out\": 53,\n    \"duration_seconds\": 10.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 0,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"source object gs://acme-sales-drop/daily/sales_20261222.csv not found\"\n  }\n]",
+        "truncated": false,
+        "flags": []
+      }
+    ],
+    "gate": {
+      "passed": true,
+      "reasons": [],
+      "next_evidence": []
+    }
+  },
+  "verification": {
+    "evidence_ok": true,
+    "safety_ok": true,
+    "target_exists": true,
+    "gate_rechecked": true,
+    "evidence_links": [
+      {
+        "stage": "diagnosis",
+        "call_id": 5,
+        "tool": "read_logs",
+        "location": "logs/pipeline.log",
+        "line": 67,
+        "quote": "2026-12-23T06:00:04 ERROR extract source object gs://acme-sales-drop/daily/sales_20261222.csv not found",
+        "used_by": "proposal",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 5,
+        "tool": "read_logs",
+        "location": "logs/pipeline.log",
+        "line": 67,
+        "quote": "2026-12-23T06:00:04 ERROR extract source object gs://acme-sales-drop/daily/sales_20261222.csv not found",
+        "used_by": "cause-1",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 4,
+        "tool": "read_runs",
+        "location": "runs/pipeline_runs.json",
+        "line": 75,
+        "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 0,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"source object gs://acme-sales-drop/daily/sales_20261222.csv not found\"",
+        "used_by": "run-outcome",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 6,
+        "tool": "read_logs",
+        "location": "logs/dashboard.log",
+        "line": 7,
+        "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard no partition for day=2026-12-22; displaying stale day=2026-12-21",
+        "used_by": "dashboard-impact",
+        "verified": true
+      }
+    ],
+    "issues": []
+  },
+  "objections": [
+    "This advice could not be tested locally (not_provable). A person has to confirm the outcome.",
+    "The cause rests on one source: logs/pipeline.log.",
+    "The business impact or the SLA is not fully known, so the urgency is an estimate.",
+    "Not ruled out: schema_contract; infra_config."
+  ],
+  "approval": {
+    "state": "proposed",
+    "identity_mode": "recorded_name_not_authenticated",
+    "decisions": []
+  },
+  "loops": [],
+  "seal": {
+    "canonical_fields": [
+      "package_id",
+      "revision",
+      "diagnosis",
+      "proposal",
+      "verification",
+      "objections",
+      "loops"
+    ],
+    "package_sha256": "d1567916ba2e10764a27d96824a857672fc0626c4acb5709e6a46d6f3f7c849d",
+    "bundle_sha256": "5f818da6c583f45edaa28f8bff33a2300889e2fcefb69a6930c48aa972db2c7a"
+  }
+}

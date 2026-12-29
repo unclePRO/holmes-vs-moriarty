@@ -1,0 +1,626 @@
+{
+  "package_id": "a1-1-r1",
+  "revision": 1,
+  "diagnosis": {
+    "incident_id": "a1-1",
+    "alert_group": [
+      "a1-1"
+    ],
+    "is_real_incident": true,
+    "status": "diagnosed",
+    "failure_domain": "api_dependency",
+    "severity": "high",
+    "severity_justification": {
+      "business_impact": "The pipeline recorded a failed run with 0 rows written from 67 input rows after 9.0 seconds. The downstream dashboard reported the current summary missing or stale.",
+      "sla": "Freshness target: 60 minutes. Actual freshness and SLA status are unknown.",
+      "downstream": [
+        "ingest_sales",
+        "revenue_dashboard",
+        "sales_raw",
+        "sales_summary"
+      ],
+      "status": "provisional",
+      "evidence_call_ids": [
+        3,
+        4,
+        6
+      ],
+      "unknowns": [
+        "Measured SLA compliance",
+        "Financial impact and number of affected users",
+        "Source retention and recoverability of unwritten rows"
+      ]
+    },
+    "first_affected_component": "email_verify_api",
+    "symptom": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+    "root_cause": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+    "causal_chain": [
+      "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+      "The pipeline recorded a failed run with 0 rows written from 67 input rows after 9.0 seconds.",
+      "The downstream dashboard reported the current summary missing or stale."
+    ],
+    "impact": {
+      "affected": [
+        "ingest_sales",
+        "revenue_dashboard",
+        "sales_raw",
+        "sales_summary"
+      ],
+      "unaffected": [],
+      "potential": []
+    },
+    "timeline": [
+      {
+        "time": "2026-12-23T06:00:10",
+        "event": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+        "call_id": 5
+      },
+      {
+        "time": "2026-12-23T06:00:10",
+        "event": "The pipeline recorded a failed run with 0 rows written from 67 input rows after 9.0 seconds.",
+        "call_id": 4
+      },
+      {
+        "time": "2026-12-23T06:06:14",
+        "event": "The downstream dashboard reported the current summary missing or stale.",
+        "call_id": 6
+      }
+    ],
+    "hypotheses": [
+      {
+        "name": "api_dependency",
+        "status": "survived",
+        "test": "Check the response status and completeness of the dependency request made by this run.",
+        "call_ids": [
+          5
+        ],
+        "support_weight": 2,
+        "contradiction_weight": 0,
+        "score": 0.75,
+        "scored_evidence": [
+          {
+            "classification": "direct_support",
+            "observation": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+            "call_ids": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "data_pipeline",
+        "status": "ruled_out",
+        "test": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
+        "call_ids": [
+          5
+        ],
+        "support_weight": 0,
+        "contradiction_weight": 2,
+        "score": 0.25,
+        "scored_evidence": [
+          {
+            "classification": "direct_contradiction",
+            "observation": "The source delivery arrived and its rows were read.",
+            "call_ids": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "schema_contract",
+        "status": "ruled_out",
+        "test": "Compare the delivered header, column order, and sampled field types with the declared contract.",
+        "call_ids": [
+          5
+        ],
+        "support_weight": 0,
+        "contradiction_weight": 2,
+        "score": 0.25,
+        "scored_evidence": [
+          {
+            "classification": "direct_contradiction",
+            "observation": "The run's own header check passed.",
+            "call_ids": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "infra_config",
+        "status": "unresolved",
+        "test": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
+        "call_ids": [],
+        "support_weight": 0,
+        "contradiction_weight": 0,
+        "score": 0.5,
+        "scored_evidence": []
+      }
+    ],
+    "claims": [
+      {
+        "id": "cause-1",
+        "type": "cause",
+        "statement": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+        "evidence": [
+          {
+            "call_id": 5,
+            "quote": "2026-12-23T06:00:10 ERROR enrich 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify",
+            "why_it_supports": "The failing step records this mechanism."
+          }
+        ]
+      },
+      {
+        "id": "run-outcome",
+        "type": "impact",
+        "statement": "The pipeline recorded a failed run with 0 rows written from 67 input rows after 9.0 seconds.",
+        "evidence": [
+          {
+            "call_id": 4,
+            "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:10\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 9.0,\n    \"error\": \"502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify\"",
+            "why_it_supports": "This run record describes the execution outcome and row counts."
+          }
+        ]
+      },
+      {
+        "id": "dashboard-impact",
+        "type": "impact",
+        "statement": "The downstream dashboard reported the current summary missing or stale.",
+        "evidence": [
+          {
+            "call_id": 6,
+            "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard missing sales_summary day=2026-12-22; displaying stale day=2026-12-21",
+            "why_it_supports": "The dashboard log records the downstream result."
+          }
+        ]
+      }
+    ],
+    "missing_evidence": [],
+    "confidence": {
+      "level": "high",
+      "score": 0.917,
+      "breakdown": {
+        "independent_sources": 0.3,
+        "ruled_out_share": 0.16666666666666666,
+        "timeline_consistent": 0.25,
+        "direct_evidence": 0.2,
+        "contradiction": 0,
+        "dropped_claim": 0,
+        "mode": "offline_practice",
+        "usage_reported": true
+      }
+    },
+    "verifier": {
+      "claims_checked": 3,
+      "dropped": 0,
+      "results": [
+        {
+          "id": "cause-1",
+          "status": "verified",
+          "issues": [
+            "source_output_truncated"
+          ],
+          "verified_evidence": 1,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "relevant_but_not_entailment_verified",
+            "causal_support": "mechanism_observed_but_causality_unverified",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 1,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 5,
+                "tool": "read_logs",
+                "source_artifact": "logs/pipeline.log",
+                "quote": "2026-12-23T06:00:10 ERROR enrich 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [
+              "source_output_truncated"
+            ],
+            "why_insufficient": [
+              "The cause has fewer than two distinct observations; separate files alone do not count as independent corroboration.",
+              "Independence of the observations has not been established; distinct quotes may repeat one underlying event.",
+              "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+            ],
+            "additional_evidence_categories": [
+              "current-run logs",
+              "configuration",
+              "schema or source data",
+              "dependency health",
+              "relevant code or deployment changes"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        },
+        {
+          "id": "run-outcome",
+          "status": "verified",
+          "issues": [
+            "source_output_truncated"
+          ],
+          "verified_evidence": 1,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "The pipeline recorded a failed run with 0 rows written from 67 input rows after 9.0 seconds.",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "relevant_but_not_entailment_verified",
+            "causal_support": "not_assessed",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 1,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 4,
+                "tool": "read_runs",
+                "source_artifact": null,
+                "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:10\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 9.0,\n    \"error\": \"502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify\"",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [
+              "source_output_truncated"
+            ],
+            "why_insufficient": [
+              "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+            ],
+            "additional_evidence_categories": [
+              "downstream logs",
+              "metrics",
+              "lineage"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        },
+        {
+          "id": "dashboard-impact",
+          "status": "verified",
+          "issues": [
+            "source_output_truncated"
+          ],
+          "verified_evidence": 1,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "The downstream dashboard reported the current summary missing or stale.",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "relevant_but_not_entailment_verified",
+            "causal_support": "not_assessed",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 1,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 6,
+                "tool": "read_logs",
+                "source_artifact": "logs/dashboard.log",
+                "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard missing sales_summary day=2026-12-22; displaying stale day=2026-12-21",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [
+              "source_output_truncated"
+            ],
+            "why_insufficient": [
+              "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+            ],
+            "additional_evidence_categories": [
+              "downstream logs",
+              "metrics",
+              "lineage"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        }
+      ],
+      "evidence_gaps": [
+        {
+          "claim_id": "cause-1",
+          "claim": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "mechanism_observed_but_causality_unverified",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 1,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 5,
+              "tool": "read_logs",
+              "source_artifact": "logs/pipeline.log",
+              "quote": "2026-12-23T06:00:10 ERROR enrich 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "The cause has fewer than two distinct observations; separate files alone do not count as independent corroboration.",
+            "Independence of the observations has not been established; distinct quotes may repeat one underlying event.",
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "current-run logs",
+            "configuration",
+            "schema or source data",
+            "dependency health",
+            "relevant code or deployment changes"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        },
+        {
+          "claim_id": "run-outcome",
+          "claim": "The pipeline recorded a failed run with 0 rows written from 67 input rows after 9.0 seconds.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "not_assessed",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 1,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 4,
+              "tool": "read_runs",
+              "source_artifact": null,
+              "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:10\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 9.0,\n    \"error\": \"502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify\"",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "downstream logs",
+            "metrics",
+            "lineage"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        },
+        {
+          "claim_id": "dashboard-impact",
+          "claim": "The downstream dashboard reported the current summary missing or stale.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "not_assessed",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 1,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 6,
+              "tool": "read_logs",
+              "source_artifact": "logs/dashboard.log",
+              "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard missing sales_summary day=2026-12-22; displaying stale day=2026-12-21",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "downstream logs",
+            "metrics",
+            "lineage"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        }
+      ]
+    },
+    "loops": [
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          4
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          5
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          6
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Check whether a deployed setting explains the terminal error",
+        "call_ids": [
+          7
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Look for a change associated with the failing operation",
+        "call_ids": [
+          8
+        ]
+      }
+    ],
+    "budget": {
+      "seconds": 0.071,
+      "tokens": 0,
+      "tool_calls": 8
+    }
+  },
+  "proposal": {
+    "incident_id": "a1-1",
+    "actionable": true,
+    "action_type": "wait",
+    "summary": "Wait for the provider to recover before a controlled retry.",
+    "rationale": "Verified evidence supports the playbook advisory.",
+    "target": null,
+    "patch": null,
+    "patch_applies": "not_applicable",
+    "applied": false,
+    "remediation_confidence": {
+      "level": "medium",
+      "score": 0.65,
+      "reasons": [
+        "Verified evidence supports the playbook advisory."
+      ]
+    },
+    "prerequisites": [
+      "Confirm provider recovery and the completeness of the next response."
+    ],
+    "expected_impact": "Review provider recovery before scheduling a retry.",
+    "risks": [
+      {
+        "risk": "Partial responses could be published as complete data.",
+        "level": "medium",
+        "mitigation": "Confirm provider recovery and the completeness of the next response."
+      }
+    ],
+    "alternatives": [],
+    "affected_components": [
+      "email_verify_api"
+    ],
+    "validation": [
+      {
+        "check": "Verify successful responses and complete pagination.",
+        "expected": "The observed result meets the documented operating requirement."
+      }
+    ],
+    "rollback": [
+      "If an operator acts, agree a rollback with the owner and preserve evidence from the original run."
+    ],
+    "ladder": {
+      "contain": "Hold downstream publication of partial results.",
+      "correct": "Review provider recovery before scheduling a retry.",
+      "prevent": "Require completeness checks on responses."
+    },
+    "fix_proof": {
+      "result": "not_provable",
+      "scope": "local_bundle_only",
+      "method": null,
+      "detail": "Retrieved evidence does not establish a local correction."
+    },
+    "evidence": [
+      {
+        "stage": "diagnosis",
+        "call_id": 5,
+        "quote": "2026-12-23T06:00:10 ERROR enrich 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify"
+      }
+    ],
+    "remediation_calls": [],
+    "gate": {
+      "passed": true,
+      "reasons": [],
+      "next_evidence": []
+    }
+  },
+  "verification": {
+    "evidence_ok": true,
+    "safety_ok": true,
+    "target_exists": true,
+    "gate_rechecked": true,
+    "evidence_links": [
+      {
+        "stage": "diagnosis",
+        "call_id": 5,
+        "tool": "read_logs",
+        "location": "logs/pipeline.log",
+        "line": 73,
+        "quote": "2026-12-23T06:00:10 ERROR enrich 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify",
+        "used_by": "proposal",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 5,
+        "tool": "read_logs",
+        "location": "logs/pipeline.log",
+        "line": 73,
+        "quote": "2026-12-23T06:00:10 ERROR enrich 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify",
+        "used_by": "cause-1",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 4,
+        "tool": "read_runs",
+        "location": "runs/pipeline_runs.json",
+        "line": 75,
+        "quote": "\"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:10\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 9.0,\n    \"error\": \"502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify\"",
+        "used_by": "run-outcome",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 6,
+        "tool": "read_logs",
+        "location": "logs/dashboard.log",
+        "line": 7,
+        "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard missing sales_summary day=2026-12-22; displaying stale day=2026-12-21",
+        "used_by": "dashboard-impact",
+        "verified": true
+      }
+    ],
+    "issues": []
+  },
+  "objections": [
+    "This advice could not be tested locally (not_provable). A person has to confirm the outcome.",
+    "The cause rests on one source: logs/pipeline.log.",
+    "The business impact or the SLA is not fully known, so the urgency is an estimate.",
+    "Not ruled out: infra_config."
+  ],
+  "approval": {
+    "state": "proposed",
+    "identity_mode": "recorded_name_not_authenticated",
+    "decisions": []
+  },
+  "loops": [],
+  "seal": {
+    "canonical_fields": [
+      "package_id",
+      "revision",
+      "diagnosis",
+      "proposal",
+      "verification",
+      "objections",
+      "loops"
+    ],
+    "package_sha256": "9f8bb3ff0da2d09df5f5d668c0e9e3c86ddb0719cce7301fc77ef35adfcf4dec",
+    "bundle_sha256": "82d1f00ef08ad95eb620045206fc9581f14294cd83ae3f2f624eb12abad30993"
+  }
+}

@@ -37,7 +37,7 @@
     {
       "name": "other",
       "status": "unresolved",
-      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "test": "Compare the first abnormal event with the current execution and look for an independent explanation.",
       "call_ids": [],
       "support_weight": 0,
       "contradiction_weight": 0,
@@ -47,7 +47,7 @@
     {
       "name": "schema_contract",
       "status": "unresolved",
-      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "test": "Compare the delivered header, column order, and sampled field types with the declared contract.",
       "call_ids": [],
       "support_weight": 0,
       "contradiction_weight": 0,
@@ -57,7 +57,7 @@
     {
       "name": "data_pipeline",
       "status": "unresolved",
-      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "test": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
       "call_ids": [],
       "support_weight": 0,
       "contradiction_weight": 0,
@@ -67,7 +67,7 @@
     {
       "name": "infra_config",
       "status": "unresolved",
-      "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+      "test": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
       "call_ids": [],
       "support_weight": 0,
       "contradiction_weight": 0,
@@ -97,7 +97,6 @@
   "missing_evidence": [
     "Current-run evidence does not establish a cause or confirm the alert was false.",
     "A completed run record for the alert time.",
-    "More evidence. Reached the 12-call limit.",
     "Run metrics for corroborating row counts or data freshness."
   ],
   "confidence": {
@@ -121,15 +120,166 @@
       {
         "id": "publication-observation",
         "status": "verified",
-        "issues": [],
+        "issues": [
+          "source_output_truncated"
+        ],
         "verified_evidence": 2,
-        "note": "Quote existence is verified; causal relevance remains a human/agent judgement."
+        "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+        "assessment": {
+          "claim": "The run started, but dashboard verification remained pending and no matching run record was available.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "not_assessed",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 2,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 5,
+              "tool": "read_logs",
+              "source_artifact": "logs/pipeline.log",
+              "quote": "2026-12-23T06:00:01 INFO run start run_id=run-20261223 schedule='0 6 * * *'",
+              "historical": false
+            },
+            {
+              "call_id": 6,
+              "tool": "read_logs",
+              "source_artifact": "logs/dashboard.log",
+              "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard verification pending for day=2026-12-22",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "downstream logs",
+            "metrics",
+            "lineage"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        }
+      }
+    ],
+    "evidence_gaps": [
+      {
+        "claim_id": "publication-observation",
+        "claim": "The run started, but dashboard verification remained pending and no matching run record was available.",
+        "authenticity": "verified",
+        "relevance": "relevant",
+        "support_assessment": "relevant_but_not_entailment_verified",
+        "causal_support": "not_assessed",
+        "sufficiency": "insufficient",
+        "distinct_observation_count": 2,
+        "independence_assessment": "unverified",
+        "supporting_evidence": [
+          {
+            "call_id": 5,
+            "tool": "read_logs",
+            "source_artifact": "logs/pipeline.log",
+            "quote": "2026-12-23T06:00:01 INFO run start run_id=run-20261223 schedule='0 6 * * *'",
+            "historical": false
+          },
+          {
+            "call_id": 6,
+            "tool": "read_logs",
+            "source_artifact": "logs/dashboard.log",
+            "quote": "2026-12-23T06:06:14 WARN dashboard revenue_dashboard verification pending for day=2026-12-22",
+            "historical": false
+          }
+        ],
+        "contradictory_evidence": [],
+        "unverified": [
+          "source_output_truncated"
+        ],
+        "why_insufficient": [
+          "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+        ],
+        "additional_evidence_categories": [
+          "downstream logs",
+          "metrics",
+          "lineage"
+        ],
+        "temporal_scope": "current_scope_unconfirmed",
+        "component_scope": "not_resolved_by_quote_authenticity_check"
       }
     ]
   },
+  "loops": [
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Establish the current execution and downstream outcome",
+      "call_ids": [
+        4
+      ]
+    },
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Establish the current execution and downstream outcome",
+      "call_ids": [
+        5
+      ]
+    },
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Establish the current execution and downstream outcome",
+      "call_ids": [
+        6
+      ]
+    },
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Look for independent scoped observations",
+      "call_ids": [
+        7
+      ]
+    },
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Look for independent scoped observations",
+      "call_ids": [
+        8
+      ]
+    },
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Inspect a bounded sample of the delivered input",
+      "call_ids": [
+        9
+      ]
+    },
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Check historical context after current evidence routes",
+      "call_ids": [
+        10
+      ]
+    },
+    {
+      "from": "assess",
+      "to": "read",
+      "reason": "Check historical context after current evidence routes",
+      "call_ids": [
+        11
+      ]
+    }
+  ],
   "budget": {
-    "seconds": 0.034,
+    "seconds": 0.055,
     "tokens": 0,
-    "tool_calls": 12
+    "tool_calls": 11
   }
 }

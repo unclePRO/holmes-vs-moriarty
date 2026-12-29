@@ -1,0 +1,723 @@
+{
+  "package_id": "a1-1-r1",
+  "revision": 1,
+  "diagnosis": {
+    "incident_id": "a1-1",
+    "alert_group": [
+      "a1-1"
+    ],
+    "is_real_incident": true,
+    "status": "diagnosed",
+    "failure_domain": "sql_transform",
+    "severity": "high",
+    "severity_justification": {
+      "business_impact": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+      "sla": "Freshness target: 60 minutes. Actual freshness and SLA status are unknown.",
+      "downstream": [
+        "revenue_dashboard",
+        "sales_summary"
+      ],
+      "status": "provisional",
+      "evidence_call_ids": [
+        3,
+        6
+      ],
+      "unknowns": [
+        "Measured SLA compliance",
+        "Financial impact and number of affected users"
+      ]
+    },
+    "first_affected_component": "sales_summary",
+    "symptom": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+    "root_cause": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+    "causal_chain": [
+      "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+      "The downstream dashboard displayed a total of 0.00 after the affected run."
+    ],
+    "impact": {
+      "affected": [
+        "revenue_dashboard",
+        "sales_summary"
+      ],
+      "unaffected": [],
+      "potential": []
+    },
+    "timeline": [
+      {
+        "time": "2026-12-23T06:00:10",
+        "event": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+        "call_id": 11
+      },
+      {
+        "time": "2026-12-23T06:06:14",
+        "event": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+        "call_id": 6
+      }
+    ],
+    "hypotheses": [
+      {
+        "name": "sql_transform",
+        "status": "survived",
+        "test": "Reconcile raw and summary totals for the same partition and inspect the active SQL expression.",
+        "call_ids": [
+          9,
+          11
+        ],
+        "support_weight": 2,
+        "contradiction_weight": 0,
+        "score": 0.75,
+        "scored_evidence": [
+          {
+            "classification": "direct_support",
+            "observation": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+            "call_ids": [
+              9,
+              11
+            ]
+          }
+        ]
+      },
+      {
+        "name": "other",
+        "status": "unresolved",
+        "test": "Compare the first abnormal event with the current execution and look for an independent explanation.",
+        "call_ids": [],
+        "support_weight": 0,
+        "contradiction_weight": 0,
+        "score": 0.5,
+        "scored_evidence": []
+      },
+      {
+        "name": "data_pipeline",
+        "status": "ruled_out",
+        "test": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
+        "call_ids": [
+          4
+        ],
+        "support_weight": 0,
+        "contradiction_weight": 2,
+        "score": 0.25,
+        "scored_evidence": [
+          {
+            "classification": "direct_contradiction",
+            "observation": "The current pipeline run completed and loaded rows.",
+            "call_ids": [
+              4
+            ]
+          }
+        ]
+      },
+      {
+        "name": "schema_contract",
+        "status": "ruled_out",
+        "test": "Compare the delivered header, column order, and sampled field types with the declared contract.",
+        "call_ids": [
+          5
+        ],
+        "support_weight": 0,
+        "contradiction_weight": 2,
+        "score": 0.25,
+        "scored_evidence": [
+          {
+            "classification": "direct_contradiction",
+            "observation": "The run's own header check passed.",
+            "call_ids": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "api_dependency",
+        "status": "ruled_out",
+        "test": "Check the response status and completeness of the dependency request made by this run.",
+        "call_ids": [
+          5
+        ],
+        "support_weight": 0,
+        "contradiction_weight": 2,
+        "score": 0.25,
+        "scored_evidence": [
+          {
+            "classification": "direct_contradiction",
+            "observation": "The external API answered successfully in this run.",
+            "call_ids": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "auth_connectivity",
+        "status": "ruled_out",
+        "test": "Match the denied operation or connection failure to the active identity, endpoint, and run.",
+        "call_ids": [
+          5
+        ],
+        "support_weight": 0,
+        "contradiction_weight": 2,
+        "score": 0.25,
+        "scored_evidence": [
+          {
+            "classification": "direct_contradiction",
+            "observation": "The database accepted the connection in this run.",
+            "call_ids": [
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "name": "infra_config",
+        "status": "unresolved",
+        "test": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
+        "call_ids": [],
+        "support_weight": 0,
+        "contradiction_weight": 0,
+        "score": 0.5,
+        "scored_evidence": []
+      }
+    ],
+    "claims": [
+      {
+        "id": "cause-1",
+        "type": "cause",
+        "statement": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+        "evidence": [
+          {
+            "call_id": 11,
+            "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+            "why_it_supports": "The code change modifies the aggregation or row selection."
+          },
+          {
+            "call_id": 9,
+            "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0",
+            "why_it_supports": "Independent aggregation disagrees with the materialized summary."
+          }
+        ]
+      },
+      {
+        "id": "dashboard-impact",
+        "type": "impact",
+        "statement": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+        "evidence": [
+          {
+            "call_id": 6,
+            "quote": "2026-12-23T06:06:14 INFO dashboard revenue_dashboard refreshed using sales_summary day=2026-12-22 total=0.00",
+            "why_it_supports": "The dashboard log records the downstream result."
+          }
+        ]
+      }
+    ],
+    "missing_evidence": [],
+    "confidence": {
+      "level": "high",
+      "score": 0.917,
+      "breakdown": {
+        "independent_sources": 0.3,
+        "ruled_out_share": 0.16666666666666666,
+        "timeline_consistent": 0.25,
+        "direct_evidence": 0.2,
+        "contradiction": 0,
+        "dropped_claim": 0,
+        "mode": "offline_practice",
+        "usage_reported": true
+      }
+    },
+    "verifier": {
+      "claims_checked": 2,
+      "dropped": 0,
+      "results": [
+        {
+          "id": "cause-1",
+          "status": "verified",
+          "issues": [],
+          "verified_evidence": 2,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "relevant_but_not_entailment_verified",
+            "causal_support": "mechanism_observed_but_causality_unverified",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 2,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 11,
+                "tool": "git_show",
+                "source_artifact": null,
+                "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+                "historical": false
+              },
+              {
+                "call_id": 9,
+                "tool": "run_sql",
+                "source_artifact": null,
+                "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [],
+            "why_insufficient": [
+              "Independence of the observations has not been established; distinct quotes may repeat one underlying event."
+            ],
+            "additional_evidence_categories": [
+              "current-run logs",
+              "configuration",
+              "schema or source data",
+              "dependency health",
+              "relevant code or deployment changes"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        },
+        {
+          "id": "dashboard-impact",
+          "status": "verified",
+          "issues": [
+            "source_output_truncated"
+          ],
+          "verified_evidence": 1,
+          "note": "Quote existence is verified; semantic relevance, component/time scope, and causal support remain separate assessments.",
+          "assessment": {
+            "claim": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+            "authenticity": "verified",
+            "relevance": "relevant",
+            "support_assessment": "relevant_but_not_entailment_verified",
+            "causal_support": "not_assessed",
+            "sufficiency": "insufficient",
+            "distinct_observation_count": 1,
+            "independence_assessment": "unverified",
+            "supporting_evidence": [
+              {
+                "call_id": 6,
+                "tool": "read_logs",
+                "source_artifact": "logs/dashboard.log",
+                "quote": "2026-12-23T06:06:14 INFO dashboard revenue_dashboard refreshed using sales_summary day=2026-12-22 total=0.00",
+                "historical": false
+              }
+            ],
+            "contradictory_evidence": [],
+            "unverified": [
+              "source_output_truncated"
+            ],
+            "why_insufficient": [
+              "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+            ],
+            "additional_evidence_categories": [
+              "downstream logs",
+              "metrics",
+              "lineage"
+            ],
+            "temporal_scope": "current_scope_unconfirmed",
+            "component_scope": "not_resolved_by_quote_authenticity_check"
+          }
+        }
+      ],
+      "evidence_gaps": [
+        {
+          "claim_id": "cause-1",
+          "claim": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "mechanism_observed_but_causality_unverified",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 2,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 11,
+              "tool": "git_show",
+              "source_artifact": null,
+              "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+              "historical": false
+            },
+            {
+              "call_id": 9,
+              "tool": "run_sql",
+              "source_artifact": null,
+              "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [],
+          "why_insufficient": [
+            "Independence of the observations has not been established; distinct quotes may repeat one underlying event."
+          ],
+          "additional_evidence_categories": [
+            "current-run logs",
+            "configuration",
+            "schema or source data",
+            "dependency health",
+            "relevant code or deployment changes"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        },
+        {
+          "claim_id": "dashboard-impact",
+          "claim": "The downstream dashboard displayed a total of 0.00 after the affected run.",
+          "authenticity": "verified",
+          "relevance": "relevant",
+          "support_assessment": "relevant_but_not_entailment_verified",
+          "causal_support": "not_assessed",
+          "sufficiency": "insufficient",
+          "distinct_observation_count": 1,
+          "independence_assessment": "unverified",
+          "supporting_evidence": [
+            {
+              "call_id": 6,
+              "tool": "read_logs",
+              "source_artifact": "logs/dashboard.log",
+              "quote": "2026-12-23T06:06:14 INFO dashboard revenue_dashboard refreshed using sales_summary day=2026-12-22 total=0.00",
+              "historical": false
+            }
+          ],
+          "contradictory_evidence": [],
+          "unverified": [
+            "source_output_truncated"
+          ],
+          "why_insufficient": [
+            "At least one cited tool output was truncated; inspect the remaining approved artifact context."
+          ],
+          "additional_evidence_categories": [
+            "downstream logs",
+            "metrics",
+            "lineage"
+          ],
+          "temporal_scope": "current_scope_unconfirmed",
+          "component_scope": "not_resolved_by_quote_authenticity_check"
+        }
+      ]
+    },
+    "loops": [
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          4
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          5
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Establish the current execution and downstream outcome",
+        "call_ids": [
+          6
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Compare deployed settings and runtime behavior",
+        "call_ids": [
+          7
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Measure the current output against its input",
+        "call_ids": [
+          8
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Measure the current output against its input",
+        "call_ids": [
+          9
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Find a pre-run change that explains the failing transform",
+        "call_ids": [
+          10
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Inspect the nearest relevant pre-run change",
+        "call_ids": [
+          11
+        ]
+      },
+      {
+        "from": "assess",
+        "to": "read",
+        "reason": "Check historical context after current evidence routes",
+        "call_ids": [
+          12
+        ]
+      }
+    ],
+    "budget": {
+      "seconds": 0.146,
+      "tokens": 0,
+      "tool_calls": 12
+    }
+  },
+  "proposal": {
+    "incident_id": "a1-1",
+    "actionable": true,
+    "action_type": "code_change",
+    "summary": "Review reversal of the evidenced transform edit.",
+    "rationale": "Local proof passed. Business intent or patch applicability needs confirmation.",
+    "target": {
+      "repository": "repo",
+      "file": "pipeline/summarize.py",
+      "setting": null
+    },
+    "patch": "--- a/pipeline/summarize.py\n+++ b/pipeline/summarize.py\n@@ -6,5 +6,5 @@\n     \"INSERT INTO sales_summary (day, total_amount, order_count) \"\n     \"SELECT created_at::date, SUM(amount), COUNT(*) FROM sales_raw \"\n-    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"\n+    \"WHERE created_at::date = %s GROUP BY 1\"\n )\n \n",
+    "patch_applies": "passed",
+    "applied": false,
+    "remediation_confidence": {
+      "level": "medium",
+      "score": 0.65,
+      "reasons": [
+        "Local proof passed. Business intent or patch applicability needs confirmation."
+      ]
+    },
+    "prerequisites": [
+      "Confirm that the changed behavior was unintended."
+    ],
+    "expected_impact": "Review the narrow transform correction before replay.",
+    "risks": [
+      {
+        "risk": "Reversal could remove an intended business rule.",
+        "level": "medium",
+        "mitigation": "Confirm that the changed behavior was unintended."
+      }
+    ],
+    "alternatives": [],
+    "affected_components": [
+      "sales_summary"
+    ],
+    "validation": [
+      {
+        "check": "Rerun the failed day after a person applies the fix",
+        "expected": "The run succeeds and the published total equals the loaded rows"
+      },
+      {
+        "check": "Compare the transformed and raw aggregates for the affected window.",
+        "expected": "The observed result meets the documented operating requirement."
+      }
+    ],
+    "rollback": [
+      "Apply the same patch in reverse (git apply -R) to return pipeline/summarize.py to how it is now.",
+      "If an operator acts, agree a rollback with the owner and preserve evidence from the original run."
+    ],
+    "ladder": {
+      "contain": "Mark affected aggregates as unverified.",
+      "correct": "Review reversal of the evidenced transform edit.",
+      "prevent": "Add reconciliation for the affected grouping and filter."
+    },
+    "fix_proof": {
+      "result": "passed",
+      "scope": "local_bundle_only",
+      "method": "counterfactual_query",
+      "detail": "Current and corrected aggregates reproduce the observed summary and raw totals."
+    },
+    "evidence": [
+      {
+        "stage": "diagnosis",
+        "call_id": 11,
+        "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\""
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 9,
+        "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0"
+      },
+      {
+        "stage": "remediation",
+        "call_id": 1,
+        "quote": "    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\""
+      },
+      {
+        "stage": "remediation",
+        "call_id": 2,
+        "quote": "[\n  {\n    \"count\": 0,\n    \"total\": null\n  }\n]"
+      },
+      {
+        "stage": "remediation",
+        "call_id": 3,
+        "quote": "[\n  {\n    \"count\": 67,\n    \"total\": 13852.4\n  }\n]"
+      }
+    ],
+    "remediation_calls": [
+      {
+        "call_id": 1,
+        "tool": "read_file_head",
+        "args": {
+          "path": "repo/pipeline/summarize.py",
+          "n": 500
+        },
+        "ok": true,
+        "output": "import logging\n\nlog = logging.getLogger(\"summarize\")\n\nSQL = (\n    \"INSERT INTO sales_summary (day, total_amount, order_count) \"\n    \"SELECT created_at::date, SUM(amount), COUNT(*) FROM sales_raw \"\n    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"\n)\n\n\ndef summarize(conn, day):\n    cur = conn.cursor()\n    cur.execute(SQL, (day,))\n    cur.execute(\"SELECT total_amount, order_count FROM sales_summary WHERE day = %s\", (day,))\n    total, orders = cur.fetchone()\n    conn.commit()\n    log.info(\"sales_summary updated for day=%s total=%s orders=%d\", day, total, orders)",
+        "truncated": false,
+        "flags": []
+      },
+      {
+        "call_id": 2,
+        "tool": "run_sql",
+        "args": {
+          "query": "SELECT COUNT(*) AS count, SUM(CAST(\"amount\" AS REAL)) AS total FROM \"sales_raw\" WHERE substr(\"created_at\", 1, 10) = '2026-12-22' AND CAST(\"amount\" AS REAL) > 1000"
+        },
+        "ok": true,
+        "output": "[\n  {\n    \"count\": 0,\n    \"total\": null\n  }\n]",
+        "truncated": false,
+        "flags": []
+      },
+      {
+        "call_id": 3,
+        "tool": "run_sql",
+        "args": {
+          "query": "SELECT COUNT(*) AS count, SUM(CAST(\"amount\" AS REAL)) AS total FROM \"sales_raw\" WHERE substr(\"created_at\", 1, 10) = '2026-12-22'"
+        },
+        "ok": true,
+        "output": "[\n  {\n    \"count\": 67,\n    \"total\": 13852.4\n  }\n]",
+        "truncated": false,
+        "flags": []
+      }
+    ],
+    "gate": {
+      "passed": true,
+      "reasons": [],
+      "next_evidence": []
+    }
+  },
+  "verification": {
+    "evidence_ok": true,
+    "safety_ok": true,
+    "target_exists": true,
+    "gate_rechecked": true,
+    "evidence_links": [
+      {
+        "stage": "diagnosis",
+        "call_id": 11,
+        "tool": "git_show",
+        "location": "repo/pipeline/summarize.py",
+        "line": null,
+        "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+        "used_by": "proposal",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 9,
+        "tool": "run_sql",
+        "location": "tables (read-only query)",
+        "line": null,
+        "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0",
+        "used_by": "proposal",
+        "verified": true
+      },
+      {
+        "stage": "remediation",
+        "call_id": 1,
+        "tool": "read_file_head",
+        "location": "repo/pipeline/summarize.py",
+        "line": 8,
+        "quote": "    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+        "used_by": "proposal",
+        "verified": true
+      },
+      {
+        "stage": "remediation",
+        "call_id": 2,
+        "tool": "run_sql",
+        "location": "tables (read-only query)",
+        "line": null,
+        "quote": "[\n  {\n    \"count\": 0,\n    \"total\": null\n  }\n]",
+        "used_by": "proposal",
+        "verified": true
+      },
+      {
+        "stage": "remediation",
+        "call_id": 3,
+        "tool": "run_sql",
+        "location": "tables (read-only query)",
+        "line": null,
+        "quote": "[\n  {\n    \"count\": 67,\n    \"total\": 13852.4\n  }\n]",
+        "used_by": "proposal",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 11,
+        "tool": "git_show",
+        "location": "repo/pipeline/summarize.py",
+        "line": null,
+        "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"",
+        "used_by": "cause-1",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 9,
+        "tool": "run_sql",
+        "location": "tables (read-only query)",
+        "line": null,
+        "quote": "\"raw_count\": 67,\n    \"raw_total\": 13852.4,\n    \"unique_trimmed_keys\": 67,\n    \"zero_amount_rows\": 0,\n    \"summary_total\": 0.0,\n    \"summary_count\": 0",
+        "used_by": "cause-1",
+        "verified": true
+      },
+      {
+        "stage": "diagnosis",
+        "call_id": 6,
+        "tool": "read_logs",
+        "location": "logs/dashboard.log",
+        "line": 7,
+        "quote": "2026-12-23T06:06:14 INFO dashboard revenue_dashboard refreshed using sales_summary day=2026-12-22 total=0.00",
+        "used_by": "dashboard-impact",
+        "verified": true
+      }
+    ],
+    "issues": []
+  },
+  "objections": [
+    "Nothing retrieved says why repo/pipeline/summarize.py is the way it is. Ask the owner whether it was intentional before changing it.",
+    "The fix was only checked against this bundle (local_bundle_only). That is not a production test.",
+    "The business impact or the SLA is not fully known, so the urgency is an estimate.",
+    "Not ruled out: infra_config."
+  ],
+  "approval": {
+    "state": "proposed",
+    "identity_mode": "recorded_name_not_authenticated",
+    "decisions": []
+  },
+  "loops": [],
+  "seal": {
+    "canonical_fields": [
+      "package_id",
+      "revision",
+      "diagnosis",
+      "proposal",
+      "verification",
+      "objections",
+      "loops"
+    ],
+    "package_sha256": "afe203162718e2bc2cca01b8cfcbcbff954f90562a6b95443d38ce87baf43d4a",
+    "bundle_sha256": "30f1f7ff37472aa901a6a9b342750d637a8e68baa9407ea047355dac797ebc16"
+  }
+}

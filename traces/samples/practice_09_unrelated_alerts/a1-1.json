@@ -38,10 +38,10 @@
       "call_id": 4,
       "tool": "read_runs",
       "args": {
-        "n": 3
+        "n": 6
       },
       "ok": true,
-      "output": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]",
+      "output": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]",
       "truncated": true,
       "flags": []
     },
@@ -94,29 +94,6 @@
     },
     {
       "call_id": 9,
-      "tool": "read_config",
-      "args": {
-        "path": "config/pipeline.yaml"
-      },
-      "ok": true,
-      "output": "pipeline:\n  name: daily_sales_ingest\n  schedule: \"0 6 * * *\"\n  timezone: Asia/Kolkata\nsource:\n  type: gcs\n  bucket: gs://acme-sales-drop/daily/\n  path: data/incoming/sales.csv\n  expected_arrival: \"05:30\"\n  expected_columns: [order_id, amount, customer_email, created_at]\n  delimiter: \",\"\nenrich:\n  api: email_verify_api\n  base_url: https://api.emailverify.example/v2\n  api_key_env: EMAIL_VERIFY_API_KEY\n  timeout_seconds: 10\n  max_retries: 3\n  rate_limit_per_minute: 120\ndatabase:\n  type: cloudsql_postgres\n  instance: acme-prod:asia-south1:sales-pg\n  host: 127.0.0.1\n  port: 5432\n  name: sales\n  user: pipeline_rw\n  password_env: DB_PASSWORD\nload:\n  batch_size: 500\nsla:\n  freshness_minutes: 60\n",
-      "truncated": false,
-      "flags": []
-    },
-    {
-      "call_id": 10,
-      "tool": "read_file_head",
-      "args": {
-        "path": "tables/schema.json",
-        "n": 400
-      },
-      "ok": true,
-      "output": "{\n  \"tables\": {\n    \"sales_raw\": {\n      \"columns\": [\n        {\n          \"name\": \"order_id\",\n          \"type\": \"TEXT\",\n          \"nullable\": false,\n          \"primary_key\": true\n        },\n        {\n          \"name\": \"amount\",\n          \"type\": \"NUMERIC\",\n          \"nullable\": false,\n          \"primary_key\": false\n        },\n        {\n          \"name\": \"customer_email\",\n          \"type\": \"TEXT\",\n          \"nullable\": true,\n          \"primary_key\": false\n        },\n        {\n          \"name\": \"created_at\",\n          \"type\": \"TIMESTAMP\",\n          \"nullable\": false,\n          \"primary_key\": false\n        }\n      ]\n    },\n    \"sales_summary\": {\n      \"columns\": [\n        {\n          \"name\": \"day\",\n          \"type\": \"DATE\",\n          \"nullable\": false,\n          \"primary_key\": true\n        },\n        {\n          \"name\": \"total_amount\",\n          \"type\": \"NUMERIC\",\n          \"nullable\": false,\n          \"primary_key\": false\n        },\n        {\n          \"name\": \"order_count\",\n          \"type\": \"INTEGER\",\n          \"nullable\": false,\n          \"primary_key\": false\n        }\n      ]\n    }\n  }\n}",
-      "truncated": false,
-      "flags": []
-    },
-    {
-      "call_id": 11,
       "tool": "read_file_head",
       "args": {
         "path": "data/incoming/sales.csv",
@@ -128,7 +105,7 @@
       "flags": []
     },
     {
-      "call_id": 12,
+      "call_id": 10,
       "tool": "read_logs",
       "args": {
         "file": "logs/worker_monitor.log",
@@ -145,15 +122,55 @@
     "schema_contract"
   ],
   "budget": {
-    "seconds": 0.076,
+    "seconds": 0.116,
     "tokens": 0,
-    "tool_calls": 12
+    "tool_calls": 10
   },
   "usage_reported": true,
   "alert_links": [],
   "ungrouped_alert_ids": [
     "a2-1"
   ],
+  "investigation": {
+    "steps": [
+      {
+        "slot": "runs",
+        "call_id": 4,
+        "reason": "Establish the current execution and downstream outcome"
+      },
+      {
+        "slot": "pipeline",
+        "call_id": 5,
+        "reason": "Establish the current execution and downstream outcome"
+      },
+      {
+        "slot": "dashboard",
+        "call_id": 6,
+        "reason": "Establish the current execution and downstream outcome"
+      },
+      {
+        "slot": "schema",
+        "call_id": 7,
+        "reason": "Compare the declared contract and the delivered input"
+      },
+      {
+        "slot": "header",
+        "call_id": 8,
+        "reason": "Compare the declared contract and the delivered input"
+      },
+      {
+        "slot": "sample-15",
+        "call_id": 9,
+        "reason": "Inspect a bounded sample of the delivered input"
+      },
+      {
+        "slot": "log-21",
+        "call_id": 10,
+        "reason": "Look for independent scoped observations"
+      }
+    ],
+    "stop": "The current evidence supports a conclusion."
+  },
   "evidence_inventory": {
     "artifacts": [
       {
@@ -199,32 +216,32 @@
         "call_id": 8
       },
       {
-        "slot": "config",
-        "source": "config/pipeline.yaml",
-        "status": "complete",
-        "call_id": 9
-      },
-      {
-        "slot": "tables",
-        "source": "tables/schema.json",
-        "status": "complete",
-        "call_id": 10
-      },
-      {
         "slot": "sample-15",
         "source": "data/incoming/sales.csv",
         "status": "partial",
-        "call_id": 11
+        "call_id": 9
       },
       {
         "slot": "log-21",
         "source": "logs/worker_monitor.log",
         "status": "complete",
-        "call_id": 12
+        "call_id": 10
+      },
+      {
+        "slot": "config",
+        "source": "config/pipeline.yaml",
+        "call_id": null,
+        "status": "not_read"
       },
       {
         "slot": "revision",
         "source": "git_log",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "tables",
+        "source": "tables/schema.json",
         "call_id": null,
         "status": "not_read"
       },
@@ -243,6 +260,42 @@
       {
         "slot": "ticket-0",
         "source": "tickets/TICKET-101.txt",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-8",
+        "source": "data/archive/sales_20261216.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-9",
+        "source": "data/archive/sales_20261217.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-10",
+        "source": "data/archive/sales_20261218.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-11",
+        "source": "data/archive/sales_20261219.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-12",
+        "source": "data/archive/sales_20261220.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-13",
+        "source": "data/archive/sales_20261221.csv",
         "call_id": null,
         "status": "not_read"
       },
@@ -267,12 +320,6 @@
       {
         "slot": "table-file-123",
         "source": "tables/sales_summary.csv",
-        "call_id": null,
-        "status": "not_read"
-      },
-      {
-        "slot": "totals",
-        "source": "run_sql",
         "call_id": null,
         "status": "not_read"
       }
@@ -389,6 +436,81 @@
         "source": "runs",
         "type": "read_runs",
         "component": null,
+        "timestamp": "2026-12-18T06:00:17",
+        "run_id": "run-20261218",
+        "scope": "outside_run",
+        "value": {
+          "run_id": "run-20261218",
+          "pipeline": "daily_sales_ingest",
+          "started_at": "2026-12-18T06:00:17",
+          "finished_at": "2026-12-18T06:00:29.004000",
+          "status": "success",
+          "summary_day": "2026-12-17",
+          "rows_in": 73,
+          "rows_out": 73,
+          "duration_seconds": 12.0,
+          "error": null
+        },
+        "completeness": "partial",
+        "evidence": {
+          "call_id": 4,
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+        }
+      },
+      {
+        "source": "runs",
+        "type": "read_runs",
+        "component": null,
+        "timestamp": "2026-12-19T06:00:40",
+        "run_id": "run-20261219",
+        "scope": "outside_run",
+        "value": {
+          "run_id": "run-20261219",
+          "pipeline": "daily_sales_ingest",
+          "started_at": "2026-12-19T06:00:40",
+          "finished_at": "2026-12-19T06:00:48.728000",
+          "status": "success",
+          "summary_day": "2026-12-18",
+          "rows_in": 58,
+          "rows_out": 58,
+          "duration_seconds": 8.7,
+          "error": null
+        },
+        "completeness": "partial",
+        "evidence": {
+          "call_id": 4,
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+        }
+      },
+      {
+        "source": "runs",
+        "type": "read_runs",
+        "component": null,
+        "timestamp": "2026-12-20T06:00:20",
+        "run_id": "run-20261220",
+        "scope": "outside_run",
+        "value": {
+          "run_id": "run-20261220",
+          "pipeline": "daily_sales_ingest",
+          "started_at": "2026-12-20T06:00:20",
+          "finished_at": "2026-12-20T06:00:30.891000",
+          "status": "success",
+          "summary_day": "2026-12-19",
+          "rows_in": 61,
+          "rows_out": 61,
+          "duration_seconds": 10.9,
+          "error": null
+        },
+        "completeness": "partial",
+        "evidence": {
+          "call_id": 4,
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+        }
+      },
+      {
+        "source": "runs",
+        "type": "read_runs",
+        "component": null,
         "timestamp": "2026-12-21T06:00:20",
         "run_id": "run-20261221",
         "scope": "outside_run",
@@ -407,7 +529,7 @@
         "completeness": "partial",
         "evidence": {
           "call_id": 4,
-          "quote": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
         }
       },
       {
@@ -432,7 +554,7 @@
         "completeness": "partial",
         "evidence": {
           "call_id": 4,
-          "quote": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
         }
       },
       {
@@ -457,7 +579,7 @@
         "completeness": "partial",
         "evidence": {
           "call_id": 4,
-          "quote": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
         }
       },
       {
@@ -1119,129 +1241,6 @@
         }
       },
       {
-        "source": "config/pipeline.yaml",
-        "type": "read_config",
-        "component": null,
-        "timestamp": null,
-        "run_id": null,
-        "scope": "unattributed",
-        "value": {
-          "pipeline": {
-            "name": "daily_sales_ingest",
-            "schedule": "0 6 * * *",
-            "timezone": "Asia/Kolkata"
-          },
-          "source": {
-            "type": "gcs",
-            "bucket": "gs://acme-sales-drop/daily/",
-            "path": "data/incoming/sales.csv",
-            "expected_arrival": "05:30",
-            "expected_columns": [
-              "order_id",
-              "amount",
-              "customer_email",
-              "created_at"
-            ],
-            "delimiter": ","
-          },
-          "enrich": {
-            "api": "email_verify_api",
-            "base_url": "https://api.emailverify.example/v2",
-            "api_key_env": "EMAIL_VERIFY_API_KEY",
-            "timeout_seconds": 10,
-            "max_retries": 3,
-            "rate_limit_per_minute": 120
-          },
-          "database": {
-            "type": "cloudsql_postgres",
-            "instance": "acme-prod:asia-south1:sales-pg",
-            "host": "127.0.0.1",
-            "port": 5432,
-            "name": "sales",
-            "user": "pipeline_rw",
-            "password_env": "DB_PASSWORD"
-          },
-          "load": {
-            "batch_size": 500
-          },
-          "sla": {
-            "freshness_minutes": 60
-          }
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 9,
-          "quote": "pipeline:\n  name: daily_sales_ingest\n  schedule: \"0 6 * * *\"\n  timezone: Asia/Kolkata\nsource:\n  type: gcs\n  bucket: gs://acme-sales-drop/daily/\n  path: data/incoming/sales.csv\n  expected_arrival: \"05:30\"\n  expected_columns: [order_id, amount, customer_email, created_at]\n  delimiter: \",\"\nenrich:\n  api: email_verify_api\n  base_url: https://api.emailverify.example/v2\n  api_key_env: EMAIL_VERIFY_API_KEY\n  timeout_seconds: 10\n  max_retries: 3\n  rate_limit_per_minute: 120\ndatabase:\n  type: cloudsql_postgres\n  instance: acme-prod:asia-south1:sales-pg\n  host: 127.0.0.1\n  port: 5432\n  name: sales\n  user: pipeline_rw\n  password_env: DB_PASSWORD\nload:\n  batch_size: 500\nsla:\n  freshness_minutes: 60\n"
-        }
-      },
-      {
-        "source": "tables/schema.json",
-        "type": "read_file_head",
-        "component": null,
-        "timestamp": null,
-        "run_id": null,
-        "scope": "unattributed",
-        "value": {
-          "tables": {
-            "sales_raw": {
-              "columns": [
-                {
-                  "name": "order_id",
-                  "type": "TEXT",
-                  "nullable": false,
-                  "primary_key": true
-                },
-                {
-                  "name": "amount",
-                  "type": "NUMERIC",
-                  "nullable": false,
-                  "primary_key": false
-                },
-                {
-                  "name": "customer_email",
-                  "type": "TEXT",
-                  "nullable": true,
-                  "primary_key": false
-                },
-                {
-                  "name": "created_at",
-                  "type": "TIMESTAMP",
-                  "nullable": false,
-                  "primary_key": false
-                }
-              ]
-            },
-            "sales_summary": {
-              "columns": [
-                {
-                  "name": "day",
-                  "type": "DATE",
-                  "nullable": false,
-                  "primary_key": true
-                },
-                {
-                  "name": "total_amount",
-                  "type": "NUMERIC",
-                  "nullable": false,
-                  "primary_key": false
-                },
-                {
-                  "name": "order_count",
-                  "type": "INTEGER",
-                  "nullable": false,
-                  "primary_key": false
-                }
-              ]
-            }
-          }
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "{\n  \"tables\": {\n    \"sales_raw\": {\n      \"columns\": [\n        {\n          \"name\": \"order_id\",\n          \"type\": \"TEXT\",\n          \"nullable\": false,\n          \"primary_key\": true\n        },\n        {\n          \"name\": \"amount\",\n          \"type\": \"NUMERIC\",\n          \"nullable\": false,\n          \"primary_key\": false\n        },\n        {\n          \"name\": \"customer_email\",\n          \"type\": \"TEXT\",\n          \"nullable\": true,\n          \"primary_key\": false\n        },\n        {\n          \"name\": \"created_at\",\n          \"type\": \"TIMESTAMP\",\n          \"nullable\": false,\n          \"primary_key\": false\n        }\n      ]\n    },\n    \"sales_summary\": {\n      \"columns\": [\n        {\n          \"name\": \"day\",\n          \"type\": \"DATE\",\n          \"nullable\": false,\n          \"primary_key\": true\n        },\n        {\n          \"name\": \"total_amount\",\n          \"type\": \"NUMERIC\",\n          \"nullable\": false,\n          \"primary_key\": false\n        },\n        {\n          \"name\": \"order_count\",\n          \"type\": \"INTEGER\",\n          \"nullable\": false,\n          \"primary_key\": false\n        }\n      ]\n    }\n  }\n}"
-        }
-      },
-      {
         "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
@@ -1256,7 +1255,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0001,108.52,[EMAIL],2026-12-22T00:18:18"
         }
       },
@@ -1275,7 +1274,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0002,323.15,[EMAIL],2026-12-22T00:28:53"
         }
       },
@@ -1294,7 +1293,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0003,173.83,[EMAIL],2026-12-22T01:22:28"
         }
       },
@@ -1313,7 +1312,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0004,248.16,[EMAIL],2026-12-22T01:24:09"
         }
       },
@@ -1332,7 +1331,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0005,66.07,[EMAIL],2026-12-22T01:38:26"
         }
       },
@@ -1351,7 +1350,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0006,155.11,[EMAIL],2026-12-22T01:52:41"
         }
       },
@@ -1370,7 +1369,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0007,179.73,[EMAIL],2026-12-22T02:09:44"
         }
       },
@@ -1389,7 +1388,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0008,47.39,[EMAIL],2026-12-22T02:34:03"
         }
       },
@@ -1408,7 +1407,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0009,76.88,[EMAIL],2026-12-22T02:52:33"
         }
       },
@@ -1427,7 +1426,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0010,379.01,[EMAIL],2026-12-22T03:12:46"
         }
       },
@@ -1446,7 +1445,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0011,365.50,[EMAIL],2026-12-22T04:54:09"
         }
       },
@@ -1465,7 +1464,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0012,224.79,[EMAIL],2026-12-22T05:27:47"
         }
       },
@@ -1484,7 +1483,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0013,179.43,[EMAIL],2026-12-22T05:52:31"
         }
       },
@@ -1503,7 +1502,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0014,189.97,[EMAIL],2026-12-22T05:57:13"
         }
       },
@@ -1522,7 +1521,7 @@
         },
         "completeness": "partial",
         "evidence": {
-          "call_id": 11,
+          "call_id": 9,
           "quote": "ORD-20261222-0015,42.93,[EMAIL],2026-12-22T06:01:19"
         }
       },
@@ -1540,11 +1539,12 @@
         },
         "completeness": "complete",
         "evidence": {
-          "call_id": 12,
+          "call_id": 10,
           "quote": "2026-12-23T06:11:14 WARN worker_monitor bi_export_worker_02 /var/tmp disk=82% (no pipeline jobs affected; separate host)"
         }
       }
-    ]
+    ],
+    "causal_hypotheses": []
   },
   "reasoning": {
     "outcome": "diagnosed",
@@ -1553,8 +1553,8 @@
       {
         "domain": "schema_contract",
         "component": "source_csv",
-        "mechanism": "input validation failed because the source csv header lacks the required 'amount' column.",
-        "statement": "Input validation failed because the source CSV header lacks the required 'amount' column.",
+        "mechanism": "input validation failed because the source csv header lacks the required 'amount' column. the validate step reported: column 'amount' not found in source.",
+        "statement": "Input validation failed because the source CSV header lacks the required 'amount' column. The validate step reported: Column 'amount' not found in source.",
         "support": [
           {
             "call_id": 7,
@@ -1584,7 +1584,7 @@
       {
         "name": "schema_contract",
         "status": "survived",
-        "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+        "test": "Compare the delivered header, column order, and sampled field types with the declared contract.",
         "call_ids": [
           5,
           7,
@@ -1596,7 +1596,7 @@
         "scored_evidence": [
           {
             "classification": "direct_support",
-            "observation": "Input validation failed because the source CSV header lacks the required 'amount' column.",
+            "observation": "Input validation failed because the source CSV header lacks the required 'amount' column. The validate step reported: Column 'amount' not found in source.",
             "call_ids": [
               5,
               7,
@@ -1609,7 +1609,7 @@
       {
         "name": "data_pipeline",
         "status": "ruled_out",
-        "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+        "test": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
         "call_ids": [
           5
         ],
@@ -1630,7 +1630,7 @@
       {
         "name": "infra_config",
         "status": "unresolved",
-        "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+        "test": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
         "call_ids": [],
         "support_weight": 0,
         "contradiction_weight": 0,
@@ -1643,6 +1643,7 @@
     ],
     "abstention": null
   },
+  "decision_provenance": "deterministic",
   "observations": [],
   "grounding": {
     "confirmed": true,
@@ -1655,7 +1656,7 @@
     "tool_calls": 12,
     "seconds": 900,
     "tokens": 60000,
-    "stopped": "Reached the 12-call limit."
+    "stopped": null
   },
   "security_flags": [],
   "tool_mode": "role_d",
