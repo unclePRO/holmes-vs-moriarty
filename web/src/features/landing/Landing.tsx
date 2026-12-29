@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Report, type Sales } from "../demo/Report";
+import { TopBar } from "../../app/Shell";
+import { Report, type Sales } from "../attack/Report";
 import "./landing.css";
 
 // The real week from the demo shop, before and after MORIARTY changes the sum to an average. A test compares it with the engine.
@@ -23,19 +24,19 @@ export function Landing() {
   }, []);
   return (
     <div className="landing">
+      <header><TopBar /></header>
       <section className="hero">
-        <header><strong>HOLMES</strong><Link to="/center">Open the app</Link></header>
-        <main>
+        <main className="wide">
           <div>
             <h1><span>One wrong number.</span> <span>HOLMES finds out why.</span></h1>
             <p>This shop’s sales report just broke. HOLMES is a detective for broken data: it finds the cause and suggests a fix.</p>
-            <Link className="see" to="/demo">Break it yourself</Link>
+            <div className="row"><Link className="see" to="/attack">Attack it yourself</Link><Link className="see second" to="/center">Open the dashboard</Link></div>
           </div>
           <div data-theme="light"><Report sales={week(broken ? SHOWN : REAL)} /></div>
         </main>
       </section>
-      <section className="steps" aria-label="How it works"><ul className="plain">{STEPS.map(([title, text]) => <li key={title}><h2>{title}</h2><p>{text}</p></li>)}</ul></section>
-      <footer><p>HOLMES is tested by MORIARTY, its rival, who breaks things on purpose. Everything here runs on this computer with made-up data.</p></footer>
+      <section className="steps wide" aria-label="How it works"><ul className="plain">{STEPS.map(([title, text]) => <li key={title}><h2>{title}</h2><p>{text}</p></li>)}</ul></section>
+      <footer className="wide"><p>HOLMES is tested by MORIARTY, its rival, who breaks things on purpose. Everything here runs on this computer with made-up data.</p></footer>
     </div>
   );
 }

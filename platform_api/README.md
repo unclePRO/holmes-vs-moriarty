@@ -18,7 +18,7 @@ cd web && npm install && npm run dev                     # terminal 2
 
 `npm run sample` works without the server. It shows real results saved from real runs, marked as sample data.
 
-The first page is the landing page. `/demo` is the short demo and `/center` is the Command Center.
+`/` is the landing page, `/center` the dashboard (Command Center) and `/attack` the attack page. The tabs inside a case already have built-in pages in `web/src/features/details`. Your own page replaces the built-in one as soon as your folder exists, so keep at least the same information.
 
 ## Add your page
 
@@ -100,11 +100,13 @@ A page outside a case (`moriarty`, `reliability`, `memory`) starts with `<Page t
 
 | Route | Meaning |
 |---|---|
-| `GET /api/demo`, `POST /api/demo/break`, `POST /api/demo/{id}/investigate`, `decide`, `reveal` | The short demo, on its own copies. It never mixes with cases |
+| `GET /api/attack`, `POST /api/attack` | What can be broken, and a new attack. An attack is a normal case with `attack: true` |
+| `GET /api/cases/{id}/attack`, `POST .../attack/decide`, `POST .../attack/open` | The attack pages. The sealed answer is sent only after HOLMES has finished |
 | `GET /api/overview` | Command Center numbers, what needs a person, recent activity |
 | `GET /api/bundles`, `GET /api/bundles/{id}/readiness` | Incidents to pick from, and what evidence they hold |
 | `POST /api/cases`, `GET /api/cases`, `GET /api/cases/{id}` | Open, search (`view`, `search`, `limit`, `offset`) and read a case with all its runs |
 | `POST /api/cases/{id}/runs`, `GET /api/cases/{id}/runs/{run}` | Start HOLMES (`mode`, `level`), read one run |
+| `POST /api/cases/{id}/runs/{run}/decision` | Approve, reject or send back, through `agent.approval`. Nothing is applied |
 | `GET /api/jobs/{id}`, `POST /api/jobs/{id}/cancel` | Follow or stop a run |
 | `GET /api/cases/{id}/runs/{run}/dossier` | All masked results of a run in one ZIP, with checksums |
 | `GET /api/cases/{id}/runs/{run}/artifacts/{kind}` | A masked result; add `?download=true` to save it |

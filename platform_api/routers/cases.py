@@ -10,7 +10,7 @@ from platform_api.core.platform import PlatformDep
 from platform_api.routers.jobs import job_status
 
 router = APIRouter(prefix="/api", tags=["cases"])
-VIEWS = {"in_progress": lambda case: case.active_run_id is not None, "high_severity": is_high, "waiting_review": is_waiting,
+VIEWS = {"attacks": lambda case: case.attack, "in_progress": lambda case: case.active_run_id is not None, "high_severity": is_high, "waiting_review": is_waiting,
          "inconclusive": lambda case: bool(case.latest_run and case.latest_run.diagnosis_status == "inconclusive"),
          "no_action": lambda case: bool(case.latest_run and case.latest_run.diagnosis_status == "false_alarm"),
          "failed": lambda case: bool(case.latest_run and case.latest_run.state == "failed"), "not_started": lambda case: case.latest_run is None}
@@ -42,7 +42,7 @@ def create_case(body: NewCase, platform: PlatformDep) -> CaseDetail:
 
 
 @router.get("/cases")
-def list_cases(platform: PlatformDep, view: Literal["in_progress", "high_severity", "waiting_review", "inconclusive", "no_action", "failed", "not_started"] | None = None,
+def list_cases(platform: PlatformDep, view: Literal["attacks", "in_progress", "high_severity", "waiting_review", "inconclusive", "no_action", "failed", "not_started"] | None = None,
                search: Annotated[str, Query(max_length=100)] = "", limit: Annotated[int, Query(ge=1, le=200)] = 50, offset: Annotated[int, Query(ge=0)] = 0) -> CasePage:
     words = search.lower().split()
 

@@ -3,8 +3,9 @@ import { Link } from "react-router";
 import { ApiError, cancelJob, dossierUrl, downloadUrl, SAMPLE_MODE, startRun } from "@shared/api/client";
 import type { Alert, RunSummary } from "@shared/api/types";
 import { useCase } from "@shared/case";
-import { Button, Empty, ErrorBox, LinkButton, Notice, Panel, Status } from "@shared/ui";
-import { component, duration, nextStep, runLabel, SEVERITY, titled, when } from "@shared/words";
+import { AttackPanel } from "../attack/AttackPanel";
+import { Button, Empty, ErrorBox, Facts, LinkButton, Notice, Panel, Status } from "@shared/ui";
+import { component, duration, nextStep, problem, runLabel, SEVERITY, titled, when } from "@shared/words";
 
 /** The whole case as three short answers. The exact wording is one click away. */
 function Result({ run, alerts, to }: { run: RunSummary; alerts: Alert[]; to: (tab: string) => string }) {
@@ -14,12 +15,12 @@ function Result({ run, alerts, to }: { run: RunSummary; alerts: Alert[]; to: (ta
   const others = run.affected_components.filter(name => name !== run.first_affected_component).map(component).join(", ");
   return (
     <section className="story">
-      <div><h2>What was reported</h2>{alerts.map(alert => <p key={alert.alert_id} className="answer">{titled(alert.signal)}</p>)}</div>
+      <div><h2>What was reported</h2>{alerts.map(alert => <div key={alert.alert_id}><p className="answer">{titled(alert.signal)}</p><p className="soft">{alert.source ? `From the ${component(alert.source)}, ` : ""}{when(alert.time)}</p></div>)}</div>
       <div>
         <h2>{found ? "What went wrong" : "What HOLMES found"}</h2>
         <p className="answer strong">{run.plain_cause}</p>
-        {found && start && <p className="soft">It started at the {start}{others ? ` and also affects: ${others}` : ""}.</p>}
-        <div className="row">{found && severity && <Status label={{ ...severity, text: `${severity.text} severity` }} />}<LinkButton to={to("investigation")}>{found ? "See how HOLMES knows" : run.diagnosis_status === "false_alarm" ? "See what it checked" : "See what is missing"}</LinkButton></div>
+        {found && <Facts items={[["Kind of problem", problem(run.failure_domain)], ["It started at", start], ["Also affected", others || "Nothing else"], ["How serious", severity ? <Status label={severity} /> : null]]} />}
+        <div className="row"><LinkButton to={to("investigation")}>{found ? "See how HOLMES knows" : run.diagnosis_status === "false_alarm" ? "See what it checked" : "See what is missing"}</LinkButton></div>
         {run.root_cause && run.root_cause !== "Undetermined" && <details><summary>Exact wording</summary><p className="wrap">{run.root_cause}</p></details>}
       </div>
       <div>
@@ -56,11 +57,12 @@ export function CaseOverview() {
           {run?.state !== "completed" && <Panel title="What was reported"><ul className="plain stack tight">{item.alerts.map(alert => <li key={alert.alert_id}>{titled(alert.signal)}</li>)}</ul></Panel>}
         </div>
         <div className="stack loose">
+          {item.attack && <AttackPanel caseId={item.case_id} state={item.latest_run?.state ?? null} />}
           <Panel title="Runs">
             {!item.runs.length && <p className="soft">None yet.</p>}
             <ol className="runs plain">{item.runs.map((one, index) => (
               <li key={one.run_id} aria-current={one.run_id === run?.run_id || undefined}><Link to={index ? `?run=${one.run_id}` : "?"}>{when(one.created_at)}</Link><Status label={runLabel(one)} />
-                <span className="soft small">{[one.level === 1 ? "Cause only" : "", one.mode === "offline" ? "no AI model used" : "with Gemini", duration(one)].filter(Boolean).join(", ")}</span></li>
+                <span className="soft small">{[one.level === 1 ? "Cause only" : "Cause and fix", one.mode === "offline" ? "no AI model used" : "with Gemini", duration(one)].filter(Boolean).join(", ")}</span></li>
             ))}</ol>
             {item.runs.length > 0 && <div>{again("Run again")}</div>}
           </Panel>
@@ -69,6 +71,7 @@ export function CaseOverview() {
               <ul className="plain stack tight">
                 {run.artifacts.includes("report") && <li><a href={downloadUrl(run.case_id, run.run_id, "report")}>Decision report</a></li>}
                 {run.artifacts.includes("l1_report") && <li><a href={downloadUrl(run.case_id, run.run_id, "l1_report")}>Investigation report</a></li>}
+                <li><a href={downloadUrl(run.case_id, run.run_id, "manifest")}>Run record</a></li>
                 <li><a href={dossierUrl(run.case_id, run.run_id)}>Everything, as a ZIP</a></li>
               </ul>
             </Panel>

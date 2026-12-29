@@ -36,6 +36,7 @@ export function runLabel(run: RunSummary | null): Label {
   if (run.state !== "completed") return JOB[run.state];
   return run.diagnosis_status ? DIAGNOSIS[run.diagnosis_status] : JOB.completed;
 }
+export const ATTACK: Label = { text: "MORIARTY attack", tone: "calm" };
 export const nextStep = (run: RunSummary | null): Label | null =>
   run?.diagnosis_status === "diagnosed" && run.approval_state ? APPROVAL[run.approval_state] : null;
 export const caseTitle = (item: Pick<CaseSummary, "display_name">) => titled(item.display_name);

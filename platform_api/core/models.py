@@ -100,6 +100,7 @@ class CaseSummary(BaseModel):
     source_kind: SourceKind
     created_at: str
     alerts: list[Alert]
+    attack: bool = False  # MORIARTY broke this one on purpose, from the Attack page.
     run_count: int = 0
     active_run_id: str | None = None
     latest_run: RunSummary | None = None

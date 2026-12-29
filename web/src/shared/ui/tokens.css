@@ -6,8 +6,8 @@
   --accent: #174a86; --on-accent: #ffffff;
   --good: #14663a; --good-ground: #dcefe3; --wait: #7a4a00; --wait-ground: #fbe9c6; --bad: #a71f19; --bad-ground: #fbe0dd; --calm: #35504a; --calm-ground: #dfe9e3;
   --font: "Cabin Variable", "Gill Sans", system-ui, sans-serif; --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
-  --small: 14px; --body: 16px; --large: 20px; --title: 30px;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px; --radius: 6px;
+  --small: 15px; --body: 17px; --large: 21px; --title: 36px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px; --radius: 6px; --wide: 1240px; --edge: clamp(16px, 4vw, 48px);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;

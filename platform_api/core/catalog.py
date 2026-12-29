@@ -100,7 +100,8 @@ class Catalog:
         return BundleSummary(bundle_id=bundle_id, display_name=name[:120], source_kind=kind, alerts=alerts)
 
     def list(self) -> list[BundleSummary]:
-        return [self._summary(bundle_id, path, kind) for bundle_id, (path, kind) in self._known().items()]
+        """Incidents to pick from. Attacks are left out, because each one already is a case."""
+        return [self._summary(bundle_id, path, kind) for bundle_id, (path, kind) in self._known().items() if not (path.parent == self.lab.resolve() and path.name.startswith("attack-"))]
 
     def get(self, bundle_id: str) -> BundleSummary:
         return self._summary(bundle_id, *self._get(bundle_id))

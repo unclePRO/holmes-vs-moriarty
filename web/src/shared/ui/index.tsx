@@ -19,7 +19,7 @@ export function Page({ title, about, actions, children }: { title: string; about
 
 export const Panel = ({ title, children }: { title?: string; children: ReactNode }) => <section className="panel">{title && <h2>{title}</h2>}{children}</section>;
 
-type Look = "main" | "danger" | "";
+type Look = "main" | "danger" | "approve" | "";
 export const Button = ({ look = "", className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: Look }) =>
   <button type="button" {...rest} className={`button ${look} ${className}`} />;
 export const LinkButton = ({ to, look = "", children }: { to: string; look?: Look; children: ReactNode }) => <Link to={to} className={`button ${look}`}>{children}</Link>;

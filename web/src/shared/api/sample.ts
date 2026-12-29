@@ -12,6 +12,7 @@ const views: Record<CaseView, (item: CaseDetail) => boolean> = {
   inconclusive: item => item.latest_run?.diagnosis_status === "inconclusive",
   no_action: item => item.latest_run?.diagnosis_status === "false_alarm",
   failed: item => item.latest_run?.state === "failed",
+  attacks: item => item.attack,
   not_started: item => item.latest_run === null,
 };
 

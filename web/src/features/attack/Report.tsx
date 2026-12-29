@@ -8,11 +8,11 @@ export interface Sales {
 const money = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** The shop's own report. `after` is what today would be with the proposed fix. */
-export function Report({ sales, after }: { sales: Sales; after?: number }) {
+export function Report({ sales, after, small }: { sales: Sales; after?: number; small?: boolean }) {
   const { today, looks } = sales, fixed = after !== undefined, bad = looks !== "normal" && !fixed, value = after ?? today?.total ?? 0;
   const top = Math.max(...sales.days.map(day => day.total), value);
   return (
-    <section className={`report ${fixed ? "fixed" : bad ? "bad" : ""}`} aria-label="The shop’s sales report">
+    <section className={`report ${fixed ? "fixed" : bad ? "bad" : ""} ${small ? "small-report" : ""}`} aria-label="The shop’s sales report">
       <h2>The shop’s daily sales report</h2>
       <p className="total">{fixed ? money(value) : today ? money(today.total) : "No number"}</p>
       <p className="caption">{fixed ? `what today’s sales would be after the fix (now ${today ? money(today.total) : "missing"})` : !today ? "Today’s sales never reached the report."

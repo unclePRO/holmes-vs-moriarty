@@ -1,12 +1,14 @@
-import { useEffect, useRef } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { SAMPLE_MODE } from "@shared/api/client";
 import { ThemeButton } from "./theme";
 
-const LINKS = [
-  ["/center", "Command Center", "What needs a person now"], ["/incidents", "Incidents", "Everything HOLMES looked at"], ["/lab", "MORIARTY Lab", "Break something on purpose"],
-  ["/memory", "Incident Memory", "Similar problems from before"], ["/reliability", "Reliability", "How often HOLMES is right"],
-] as const;
+const LINKS = [["/center", "Dashboard"], ["/attack", "Attack"], ["/incidents", "Incidents"], ["/lab", "MORIARTY Lab"], ["/memory", "Memory"], ["/reliability", "Reliability"]];
+
+/** The same bar on the landing page and in the app. */
+export const TopBar = ({ children }: { children?: ReactNode }) => (
+  <div className="bar"><div className="wide"><Link to="/" className="brand">HOLMES</Link>{children}<ThemeButton /></div></div>
+);
 
 export function Shell() {
   const { pathname } = useLocation(), main = useRef<HTMLElement>(null), first = useRef(true);
@@ -16,18 +18,11 @@ export function Shell() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="shell">
+    <>
       <a className="skip" href="#main">Skip to the page</a>
-      <nav className="side" aria-label="Main">
-        <NavLink to="/" className="brand" end>HOLMES</NavLink>
-        <ul className="plain">{LINKS.map(([to, text, about]) => <li key={to}><NavLink to={to}><span>{text}</span><span className="about">{about}</span></NavLink></li>)}</ul>
-        <NavLink to="/demo" className="to-demo">See the short demo</NavLink>
-        <ThemeButton />
-      </nav>
-      <main id="main" ref={main} tabIndex={-1}>
-        {SAMPLE_MODE && <div className="sample">Sample data, saved from earlier runs</div>}
-        <Outlet />
-      </main>
-    </div>
+      <header className="top"><TopBar><nav aria-label="Main"><ul className="plain">{LINKS.map(([to, text]) => <li key={to}><NavLink to={to}>{text}</NavLink></li>)}</ul></nav></TopBar></header>
+      {SAMPLE_MODE && <div className="sample">Sample data, saved from earlier runs</div>}
+      <main id="main" ref={main} tabIndex={-1}><Outlet /></main>
+    </>
   );
 }

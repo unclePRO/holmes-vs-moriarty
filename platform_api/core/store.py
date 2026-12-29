@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 import threading
 
@@ -60,21 +61,21 @@ class CaseStore:
 
     # ---------------------------------------------------------------- cases
 
-    def create(self, bundle: BundleSummary, name: str | None) -> CaseDetail:
+    def create(self, bundle: BundleSummary, name: str | None, *, attack: bool = False) -> CaseDetail:
         case_id = new_id("case")
         label = " ".join((name or "").split()) or bundle.display_name
         write_json(self.root / case_id / "case.json", {"case_id": case_id, "bundle_id": bundle.bundle_id, "display_name": label, "source_kind": bundle.source_kind,
-                                                       "created_at": now(), "alerts": [alert.model_dump() for alert in bundle.alerts]})
+                                                       "created_at": now(), "attack": attack, "alerts": [alert.model_dump() for alert in bundle.alerts]})
         return self.case(case_id)
 
-    def _folder(self, case_id: str) -> Path:
+    def folder(self, case_id: str) -> Path:
         folder = self.root / case_id if is_id(case_id, "case") else None
         if folder is None or not (folder / "case.json").is_file():
             raise not_found("case")
         return folder
 
     def case(self, case_id: str) -> CaseDetail:
-        data = read_json(self._folder(case_id) / "case.json")
+        data = read_json(self.folder(case_id) / "case.json")
         if data is None:
             raise not_found("case")
         runs = self.runs(case_id)
@@ -101,27 +102,27 @@ class CaseStore:
             return run
 
     def save(self, run: RunManifest) -> None:
-        write_json(self._folder(run.case_id) / "runs" / run.run_id / "run.json", run.model_dump())
+        write_json(self.folder(run.case_id) / "runs" / run.run_id / "run.json", run.model_dump())
 
     def manifest(self, case_id: str, run_id: str) -> RunManifest:
-        data = read_json(self._folder(case_id) / "runs" / run_id / "run.json") if is_id(run_id, "run") else None
+        data = read_json(self.folder(case_id) / "runs" / run_id / "run.json") if is_id(run_id, "run") else None
         if data is None:
             raise not_found("run")
         return RunManifest(**data)
 
     def out(self, run: RunManifest) -> Path:
-        return self._folder(run.case_id) / "runs" / run.run_id / "out"
+        return self.folder(run.case_id) / "runs" / run.run_id / "out"
 
     def files(self, case_id: str, run_id: str) -> RunFiles:
         """For feature routes: the finished run, its results and its read-only bundle."""
         run = self.manifest(case_id, run_id)
         if run.state != "completed":
             raise PlatformError(409, "run_not_finished", "HOLMES has not finished this run.")
-        case = read_json(self._folder(case_id) / "case.json")
+        case = read_json(self.folder(case_id) / "case.json")
         return RunFiles(run, self.out(run), self.catalog.path(case["bundle_id"]))
 
     def runs(self, case_id: str) -> list[RunSummary]:
-        folder = self._folder(case_id) / "runs"
+        folder = self.folder(case_id) / "runs"
         found = []
         for item in folder.iterdir() if folder.is_dir() else []:
             try:
@@ -148,6 +149,12 @@ class CaseStore:
             facts |= {"approval_state": _one_of(ApprovalState, approval.get("state")), "revision": package.get("revision"),
                       "decided_at": _text(decisions[-1].get("time")) if decisions else None}
         return RunSummary(**run.model_dump(), **facts)
+
+    @staticmethod
+    def seconds(run: RunManifest) -> float | None:
+        if not run.started_at or not run.finished_at:
+            return None
+        return (datetime.fromisoformat(run.finished_at) - datetime.fromisoformat(run.started_at)).total_seconds()
 
     def job(self, job_id: str) -> RunManifest:
         if is_id(job_id, "job"):

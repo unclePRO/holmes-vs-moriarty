@@ -17,7 +17,7 @@ class Platform:
         self.store = CaseStore(settings.data, self.catalog)
         self.jobs = Jobs(settings, self.store)
         self.features: list[str] = []
-        self.demo = None  # Made by routers/demo.py on first use.
+        self.shop = None  # The healthy shop for attacks. Made by routers/attack.py on first use.
 
 
 def _platform(request: Request) -> Platform:

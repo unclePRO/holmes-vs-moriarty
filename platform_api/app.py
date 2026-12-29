@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException
 from platform_api.core.config import Settings
 from platform_api.core.errors import PlatformError
 from platform_api.core.platform import Platform
-from platform_api.routers import cases, demo, exports, jobs
+from platform_api.routers import attack, cases, decisions, exports, jobs
 
 OPTIONAL = ["moriarty", "reliability", "investigation", "memory", "remediation", "trust"]  # platform_api/routers/<name>.py
 HOSTS = {"127.0.0.1", "localhost"}
@@ -67,7 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def http(_request, error: HTTPException):
         return _error(error.status_code, "not_found" if error.status_code == 404 else "request_refused", "Not found." if error.status_code == 404 else "This request is not allowed.")
 
-    for module in (cases, jobs, exports, demo):
+    for module in (cases, jobs, exports, decisions, attack):
         app.include_router(module.router)
     for name in OPTIONAL:
         path = f"platform_api.routers.{name}"
