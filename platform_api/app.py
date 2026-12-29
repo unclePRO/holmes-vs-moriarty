@@ -38,12 +38,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="HOLMES platform", version="1", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
     app.state.platform = platform
 
+    def _host_allowed(host_name: str) -> bool:
+        for entry in settings.allowed_hosts:
+            if entry == "*" or host_name == entry or (entry.startswith(".") and host_name.endswith(entry)):
+                return True
+        return False
+
     @app.middleware("http")
     async def local_only(request: Request, call_next):
         """Another website must not be able to reach this app through the browser."""
         host = request.headers.get("host", "")
+        host_name = host.rsplit(":", 1)[0].lower()
         origin = request.headers.get("origin")
-        if host.rsplit(":", 1)[0] not in HOSTS or (origin and origin not in {f"http://{host}", *settings.dev_origins}):
+        same_origin = {f"http://{host}", f"https://{host}", *settings.dev_origins}
+        if not _host_allowed(host_name) or (origin and origin not in same_origin):
             return _error(403, "not_local", "This app only answers on this computer.")
         try:
             response = await call_next(request)

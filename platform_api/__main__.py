@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 
@@ -13,7 +14,8 @@ from platform_api.core.config import REPO, Settings
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m platform_api", description="The local HOLMES app")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", default=os.environ.get("HOLMES_HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     args = parser.parse_args()
     settings = Settings.from_env()
     if not settings.practice.is_dir():
@@ -22,8 +24,8 @@ def main() -> int:
             print("The practice incidents could not be prepared. Run: python scripts/setup.py", file=sys.stderr)
             return 1
     app = create_app(settings)
-    print(f"HOLMES: http://127.0.0.1:{args.port}  (Ctrl+C to stop)", flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    print(f"HOLMES: http://{args.host}:{args.port}  (Ctrl+C to stop)", flush=True)
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
 
 
