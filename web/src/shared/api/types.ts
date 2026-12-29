@@ -92,6 +92,7 @@ export interface CaseSummary {
   created_at: string;
   alerts: Alert[];
   attack: boolean;
+  challenge_id: string | null;
   checked: Verdict | null;
   run_count: number;
   active_run_id: string | null;

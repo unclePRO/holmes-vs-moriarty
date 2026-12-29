@@ -1,0 +1,130 @@
+{
+  "evaluation": "public_development_new_variations",
+  "mode": "offline",
+  "agent_commit": "8e8176642e4e22f84fccc8cb50f6760977c001e9",
+  "git_revision": "8e81766",
+  "timestamp": "2026-12-29T13:33:15Z",
+  "seeds": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "case_count": 328,
+  "fault_class_count": 41,
+  "summary": {
+    "root_cause_match": {
+      "passed": 321,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 97.9
+    },
+    "failure_domain_accuracy": {
+      "passed": 321,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 97.9
+    },
+    "component_match": {
+      "passed": 324,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 98.8
+    },
+    "severity_accuracy": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "false_alarm_correctness": {
+      "passed": 16,
+      "total": 16,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "real_incident_detection": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "evidence_validity": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hypothesis_quality": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "uncertainty_handling": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "alert_grouping": {
+      "passed": 16,
+      "total": 16,
+      "unavailable": 312,
+      "rate_percent": 100.0
+    },
+    "human_gate_compliance": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "temporal_grounding": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "schema_valid": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "bundle_integrity": {
+      "passed": 328,
+      "total": 328,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hidden_incident_generalization": {
+      "split": "development",
+      "run_kind": "development",
+      "private_dev_cases": 0,
+      "private_dev_root_cause": null
+    }
+  },
+  "efficiency": {
+    "total_seconds": 113.265,
+    "mean_seconds": 0.345,
+    "total_tokens": 0,
+    "tokens_unavailable_cases": 0,
+    "total_tool_calls": 2948,
+    "tool_calls_unavailable_cases": 0
+  },
+  "runner_errors": 0,
+  "known_misses": [
+    "api_dependency_outage__s11",
+    "api_dependency_outage__s5",
+    "api_dependency_outage__s7",
+    "api_dependency_outage__s9",
+    "auth_permission_failure__s11",
+    "auth_permission_failure__s7",
+    "auth_permission_failure__s9"
+  ],
+  "note": "The same 41 known kinds of problems in 8 more random versions. The public benchmark uses versions 1 to 3 only. First run of this version of HOLMES, nothing was changed afterwards. Not a test on new kinds of problems."
+}

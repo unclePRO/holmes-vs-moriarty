@@ -5,7 +5,7 @@ import type { Alert, RunSummary } from "@shared/api/types";
 import { useCase } from "@shared/case";
 import { AttackPanel } from "../attack/AttackPanel";
 import { Button, Empty, ErrorBox, Facts, LinkButton, Notice, Panel, Status } from "@shared/ui";
-import { component, duration, nextStep, problem, runLabel, SEVERITY, titled, when } from "@shared/words";
+import { component, duration, nextStep, problem, runLabel, SEVERITY, titled, VERDICT, when } from "@shared/words";
 
 /** The whole case as three short answers. The exact wording is one click away. */
 function Result({ run, alerts, to }: { run: RunSummary; alerts: Alert[]; to: (tab: string) => string }) {
@@ -57,7 +57,8 @@ export function CaseOverview() {
           {run?.state !== "completed" && <Panel title="What was reported"><ul className="plain stack tight">{item.alerts.map(alert => <li key={alert.alert_id}>{titled(alert.signal)}</li>)}</ul></Panel>}
         </div>
         <div className="stack loose">
-          {item.attack && <AttackPanel caseId={item.case_id} state={item.latest_run?.state ?? null} />}
+          {item.challenge_id && <Panel title="MORIARTY did this"><p>{item.checked ? `${VERDICT[item.checked].text}.` : "The attack and its real answer are in the Lab."}</p><div><LinkButton to={`/lab?tab=custom&challenge=${item.challenge_id}`}>Open it in the Lab</LinkButton></div></Panel>}
+          {item.attack && !item.challenge_id && <AttackPanel caseId={item.case_id} state={item.latest_run?.state ?? null} />}
           <Panel title="Runs">
             {!item.runs.length && <p className="soft">None yet.</p>}
             <ol className="runs plain">{item.runs.map((one, index) => (

@@ -41,9 +41,13 @@ class RunFiles:
         return data
 
 
-def verdict(attack: object, status: str | None, kind: str | None, place: str | None) -> Verdict | None:
+def verdict(attack: object, run_id: str, status: str | None, kind: str | None, place: str | None) -> Verdict | None:
     """Was HOLMES right about an attack? The sealed answer counts only after a person has opened it."""
-    if not isinstance(attack, dict) or not attack.get("opened") or status in {None, "inconclusive"}:
+    if not isinstance(attack, dict) or not attack.get("opened"):
+        return None
+    if isinstance(attack.get("verdicts"), dict):  # Scored by the Lab, run by run.
+        return attack["verdicts"].get(run_id)
+    if status in {None, "inconclusive"}:
         return None
     try:
         answer = json.loads(attack["answer"])
@@ -75,11 +79,11 @@ class CaseStore:
 
     # ---------------------------------------------------------------- cases
 
-    def create(self, bundle: BundleSummary, name: str | None, *, attack: bool = False) -> CaseDetail:
+    def create(self, bundle: BundleSummary, name: str | None, *, attack: bool = False, challenge_id: str | None = None) -> CaseDetail:
         case_id = new_id("case")
         label = " ".join((name or "").split()) or bundle.display_name
         write_json(self.root / case_id / "case.json", {"case_id": case_id, "bundle_id": bundle.bundle_id, "display_name": label, "source_kind": bundle.source_kind,
-                                                       "created_at": now(), "attack": attack, "alerts": [alert.model_dump() for alert in bundle.alerts]})
+                                                       "created_at": now(), "attack": attack, "challenge_id": challenge_id, "alerts": [alert.model_dump() for alert in bundle.alerts]})
         return self.case(case_id)
 
     def folder(self, case_id: str) -> Path:
@@ -95,7 +99,7 @@ class CaseStore:
         runs = self.runs(case_id)
         active = next((run.run_id for run in runs if run.state in ACTIVE), None)
         last = runs[0] if runs else None
-        checked = verdict(self.attack(case_id), last.diagnosis_status, last.failure_domain, last.first_affected_component) if last and data.get("attack") else None
+        checked = verdict(self.attack(case_id), last.run_id, last.diagnosis_status, last.failure_domain, last.first_affected_component) if last and data.get("attack") else None
         return CaseDetail(**data, run_count=len(runs), active_run_id=active, latest_run=last, runs=runs, checked=checked)
 
     def attack(self, case_id: str) -> object:

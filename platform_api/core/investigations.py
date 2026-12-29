@@ -105,7 +105,7 @@ class Investigations(InvestigationService):
         store = self.case_store.store
         case, run = store.case(record.case_id), store.summary(store.manifest(record.case_id, record.run_id))
         return Remembered(**record.model_dump(), plain_cause=run.plain_cause, looked_at=run.finished_at, attack=case.attack,
-                          approval_state=run.approval_state, checked=verdict(store.attack(record.case_id), record.status, record.failure_domain, record.first_affected_component))
+                          approval_state=run.approval_state, checked=verdict(store.attack(record.case_id), record.run_id, record.status, record.failure_domain, record.first_affected_component))
 
     def search_memory(self, *, q: str | None = None, limit: int = 50, **wanted) -> list[Remembered]:
         """The engine finds and explains similar incidents. Typed words also match the plain wording on screen, and all of them have to match."""
