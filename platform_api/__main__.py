@@ -19,7 +19,7 @@ def main() -> int:
     if not settings.practice.is_dir():
         print("Preparing the practice incidents (first start only)...", flush=True)
         if subprocess.run([sys.executable, "-m", "benchmark.build_practice_bundles"], cwd=REPO, stdout=subprocess.DEVNULL, check=False).returncode:
-            print("The practice incidents could not be prepared. Run: bash scripts/setup.sh", file=sys.stderr)
+            print("The practice incidents could not be prepared. Run: python scripts/setup.py", file=sys.stderr)
             return 1
     app = create_app(settings)
     print(f"HOLMES: http://127.0.0.1:{args.port}  (Ctrl+C to stop)", flush=True)

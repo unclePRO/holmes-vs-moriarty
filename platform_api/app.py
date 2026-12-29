@@ -71,8 +71,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(module.router)
     for name in OPTIONAL:
         path = f"platform_api.routers.{name}"
-        if importlib.util.find_spec(path):
-            app.include_router(importlib.import_module(path).router)
+        router = getattr(importlib.import_module(path), "router", None) if importlib.util.find_spec(path) else None
+        if router is not None:  # A file without a `router` is not connected yet. It must not stop the app.
+            app.include_router(router)
             platform.features.append(name)
 
     @app.get("/{path:path}", include_in_schema=False)
@@ -85,7 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if path and file.is_file() and file.is_relative_to(root):
             return FileResponse(file, headers={"Cache-Control": "no-cache"})  # Kept, but checked for a newer version.
         if not (root / "index.html").is_file():
-            return _error(503, "web_not_built", "The web app is not built yet. Run: bash scripts/app.sh")
+            return _error(503, "web_not_built", "The web app is not built yet. Run: python scripts/app.py")
         return FileResponse(root / "index.html")
 
     return app

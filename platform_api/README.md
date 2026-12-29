@@ -5,15 +5,18 @@ One local app for all four roles. The server (Python, FastAPI) runs the existing
 ## Start it
 
 ```bash
-bash scripts/setup.sh      # once, and again after requirements change
-bash scripts/app.sh        # builds the web app and opens http://127.0.0.1:8000
+python scripts/app.py
 ```
 
-You need Python 3.11+ and Node.js 22+. While you work on a page, use two terminals and open http://localhost:5173, which reloads as you save:
+Then open http://127.0.0.1:8000. The same command works on Windows, macOS and Linux (use `python3` if `python` is not found). You need Python 3.11+, Git and Node.js 22+. The first start installs everything, which takes a few minutes. Later starts are quick, and it installs or builds again by itself when something changed.
+
+To set up without starting the app, for example to run the tests, use `python scripts/setup.py`.
+
+While you work on a page, use two terminals and open http://localhost:5173, which reloads as you save:
 
 ```bash
-source .venv/bin/activate && python -m platform_api      # terminal 1
-cd web && npm install && npm run dev                     # terminal 2
+python scripts/app.py                    # terminal 1
+cd web && npm install && npm run dev     # terminal 2
 ```
 
 `npm run sample` works without the server. It shows real results saved from real runs, marked as sample data.
