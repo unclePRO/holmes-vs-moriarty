@@ -14,7 +14,7 @@ const STEPS = [
   ["HOLMES finds out why", "It reads the logs, tables, settings and code. It only reads, so it cannot break anything."],
   ["You decide", "HOLMES suggests a fix and shows its proof. You approve it, reject it or send it back."],
 ];
-const start = <><LinkButton to="/attack" look="danger">Attack</LinkButton><LinkButton to="/incidents/new">Pick an incident</LinkButton></>;
+const start = <><LinkButton to="/lab" look="danger">Attack</LinkButton><LinkButton to="/incidents/new">Pick an incident</LinkButton></>;
 
 export function CommandCenter() {
   const { data, error, reload } = useOverview();

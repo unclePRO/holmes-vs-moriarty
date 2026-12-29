@@ -16,3 +16,11 @@
   --accent: #8fbcf5; --on-accent: #0a1a30;
   --good: #8fdcac; --good-ground: #17382a; --wait: #f3c878; --wait-ground: #3f2f10; --bad: #ffaca4; --bad-ground: #4a1f1c; --calm: #c3d5cb; --calm-ground: #273a33;
 }
+/* MORIARTY's side. It looks the same in light and dark, because it is a place and not a theme. */
+:root[data-mode="moriarty"] {
+  color-scheme: dark;
+  --ground: #6b0f1f; --surface: #7e1b2c; --sunken: #570b18; --shell: #4c0915; --on-shell: #fff1f0; --on-shell-soft: #f3c3c3;
+  --ink: #fff1f0; --soft: #f6cfcd; --line: #97394a; --field: #cf8890;
+  --accent: #ffd9d6; --on-accent: #4c0915;
+  --good: #b9f0cd; --good-ground: #174432; --wait: #ffdb9a; --wait-ground: #57390a; --bad: #ffe6e3; --bad-ground: #a32a3c; --calm: #ffe6e3; --calm-ground: #570b18;
+}

@@ -363,7 +363,19 @@ def test_the_answer_stays_locked_while_holmes_works(client, monkeypatch):
     assert client.post(f"{url}/decide", json={"decision": "approve", "reviewer": "A", "question": "config", "seen": "x"}).status_code == 409
 
 
+def test_an_exact_problem_with_false_clues(client):
+    menu = client.get("/api/attack").json()
+    assert sum(len(kind["problems"]) for kind in menu["kinds"]) == menu["problems"]
+    made = client.post("/api/attack", json={"choice": "sum", "fault": "config_mismatch", "clues": True}).json()
+    finish(client, client.get(f"/api/cases/{made['case_id']}").json()["latest_run"])
+    bundle = client.app.state.platform.catalog.path(client.get(f"/api/cases/{made['case_id']}").json()["bundle_id"])
+    assert (bundle / "tickets" / "TICKET-117.txt").is_file() and "worker memory at 71%" in (bundle / "logs" / "pipeline.log").read_text(encoding="utf-8")
+    seen = client.post(f"/api/cases/{made['case_id']}/attack/open").json()
+    assert seen["clues"] == menu["clues"] == 4 and seen["answer"]["result"] == "right" and seen["answer"]["moriarty"] == "Pointed a setting at the wrong folder"
+
+
 def test_bad_attacks_are_refused(client):
+    assert client.post("/api/attack", json={"choice": "sum", "fault": "nope"}).status_code == 422
     assert client.post("/api/attack", json={"choice": "nope"}).status_code == 422
     assert client.post("/api/attack", json={"choice": "sum", "note": "x" * 201}).status_code == 422
     assert client.get(f"/api/cases/{open_case(client)['case_id']}/attack").status_code == 404

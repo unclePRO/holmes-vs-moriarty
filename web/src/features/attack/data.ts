@@ -2,7 +2,7 @@ import { paths } from "@shared/api/client";
 import type { JobState } from "@shared/api/types";
 import type { Sales } from "./Report";
 
-export interface Menu { choices: { id: string; title: string }[]; report: Sales; questions: string[]; problems: number }
+export interface Menu { choices: { id: string; title: string }[]; report: Sales; questions: string[]; problems: number; kinds: { name: string; problems: { id: string; title: string }[] }[]; clues: number }
 export interface View {
   questions: { ask: string; answer: string; found: boolean }[];
   title: string; short: string; advice: string; status: string; ready: boolean; changes: boolean; note: "" | "blocked" | "ignored";
@@ -11,7 +11,7 @@ export interface View {
   decision: { state: string; seen: string; error: string | null; again: { changed: boolean } | null };
 }
 export interface Answer { result: "right" | "half" | "unsure" | "wrong"; moriarty: string; sealed_text: string; rows: [string, string, string][] }
-export interface AttackState { case_id: string; seal: string; report: Sales; questions: string[]; run_state: JobState | null; error: string | null; view: View | null; answer: Answer | null }
+export interface AttackState { case_id: string; seal: string; clues: number; report: Sales; questions: string[]; run_state: JobState | null; error: string | null; view: View | null; answer: Answer | null }
 
 export const attackPath = (caseId: string) => `${paths.case(caseId)}/attack`;
 /** The report as it would be with the fix. Not shown once somebody has rejected the fix. */

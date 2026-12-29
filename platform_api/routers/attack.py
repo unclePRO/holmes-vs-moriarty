@@ -14,12 +14,15 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent.approval import ApprovalError
+from faults.base import get_catalog_fault, list_catalog_faults
+from platform_api.core import false_clues
 from platform_api.core.errors import PlatformError, not_found
 from platform_api.core.files import read_json, write_json
 from platform_api.core.models import RunSummary
 from platform_api.core.platform import Platform, PlatformDep
 from platform_api.core.store import ACTIVE
-from showcase.engine import MAX_NOTE, Room, RoomError
+from showcase.engine import GROUPS, MAX_NOTE, Room, RoomError
+from showcase.words import MORIARTY
 
 router = APIRouter(prefix="/api", tags=["attack"])
 _making = threading.Lock()
@@ -32,6 +35,8 @@ class _Request(BaseModel):
 class NewAttack(_Request):
     choice: str = Field(max_length=20)
     note: str = Field(default="", max_length=MAX_NOTE)
+    fault: str = Field(default="", max_length=60)  # One exact problem from the list. It wins over `choice`.
+    clues: bool = False
 
 
 class Decision(_Request):
@@ -77,22 +82,29 @@ def _latest(platform: Platform, case_id: str) -> RunSummary | None:
 
 @router.get("/attack")
 def menu(platform: PlatformDep) -> dict:
-    return _room(platform).start()
+    kinds: dict[str, list] = {}
+    for name in list_catalog_faults():
+        kinds.setdefault(GROUPS[get_catalog_fault(name).DOMAIN], []).append({"id": name, "title": MORIARTY[name]})
+    return {**_room(platform).start(), "kinds": [{"name": kind, "problems": kinds[kind]} for kind in sorted(kinds)], "clues": false_clues.COUNT}
 
 
 @router.post("/attack", status_code=201)
 def attack(body: NewAttack, platform: PlatformDep) -> dict:
     room = _room(platform)
+    if body.fault and body.fault not in list_catalog_faults():
+        raise PlatformError(422, "attack_refused", "Choose a problem from the list.")
     try:
-        made = room.break_it(body.choice, body.note)
+        made = room.break_it(body.choice, body.note, fault=body.fault)
     except RoomError as error:
         raise PlatformError(422, "attack_refused", str(error)) from None
     broken = room.cases.pop(made["id"])
+    if body.clues:
+        false_clues.plant(broken["bundle"], room.healthy)
     platform.catalog.lab.mkdir(parents=True, exist_ok=True)
     bundle = platform.catalog.lab / f"attack-{made['id']}"
     shutil.move(broken["bundle"], bundle)
     case = platform.store.create(platform.catalog.get(platform.catalog.register(bundle)), None, attack=True)
-    write_json(_file(platform, case.case_id), {"answer": broken["answer"], "accepted": broken["accepted"], "note": broken["note"], "seal": made["seal"], "opened": False})
+    write_json(_file(platform, case.case_id), {"answer": broken["answer"], "accepted": broken["accepted"], "note": broken["note"], "seal": made["seal"], "clues": body.clues, "opened": False})
     platform.jobs.start(case.case_id, 2, "offline")
     return state(case.case_id, platform)
 
@@ -104,7 +116,7 @@ def state(case_id: str, platform: PlatformDep) -> dict:
     case = platform.store.case(case_id)
     done = run is not None and run.state == "completed"
     room = _load(platform, case_id, run) if done else _room(platform)
-    return {"case_id": case_id, "seal": saved["seal"], "report": room._report(platform.catalog.path(case.bundle_id)), "questions": room.start()["questions"],
+    return {"case_id": case_id, "seal": saved["seal"], "clues": false_clues.COUNT if saved.get("clues") else 0, "report": room._report(platform.catalog.path(case.bundle_id)), "questions": room.start()["questions"],
             "run_state": run.state if run else None, "error": run.error.message if run and run.error else None,
             "view": room._view(room.cases[case_id]) if done else None, "answer": room.reveal(case_id) if done and saved["opened"] else None}
 

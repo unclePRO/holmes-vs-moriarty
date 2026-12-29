@@ -22,7 +22,7 @@ export function FeaturePage({ name, title, soon, children }: { name: Feature; ti
   if (!Page) {
     return (
       <Frame title={title} about={soon?.[0]}>
-        <Empty title="This page is being built"><p>When it is ready, you can:</p><ul className="dots">{soon?.slice(1).map(text => <li key={text}>{text}</li>)}</ul><LinkButton to="/attack" look="danger">Attack in the meantime</LinkButton></Empty>
+        <Empty title="This page is being built"><p>When it is ready, you can:</p><ul className="dots">{soon?.slice(1).map(text => <li key={text}>{text}</li>)}</ul><LinkButton to="/lab" look="danger">Attack in the meantime</LinkButton></Empty>
       </Frame>
     );
   }

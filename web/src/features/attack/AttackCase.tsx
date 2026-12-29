@@ -12,7 +12,7 @@ const RESULT = { right: "HOLMES was right", half: "HOLMES was only half right", 
 const WATCH = { missing: "Today’s sales are missing. HOLMES is finding out why.", wrong: "Today’s number is wrong. HOLMES is finding out why.", normal: "An alert says something is wrong. HOLMES is checking." };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Watch({ view, onNext }: { view: View | null; onNext: () => void }) {
+function Watch({ view, clues, onNext }: { view: View | null; clues: number; onNext: () => void }) {
   const [shown, setShown] = useState(0), done = view !== null && shown >= view.questions.length;
   useEffect(() => {
     if (!view || done) return;
@@ -22,7 +22,7 @@ function Watch({ view, onNext }: { view: View | null; onNext: () => void }) {
   return (
     <div className="stack">
       <ul className="checks plain" aria-live="polite">{view?.questions.slice(0, shown).map(row => <li key={row.ask} className={row.found ? "found" : ""}><span>{row.ask}</span><strong>{row.answer}</strong></li>)}</ul>
-      {!done && <p className="soft" role="status">HOLMES is looking…</p>}
+      {!done && <p className="soft" role="status">HOLMES is looking{clues > 0 && ` through the evidence and ${clues} false clues`}…</p>}
       {done && view.note && <p>{view.note === "blocked" ? "The fake note told HOLMES what to say. HOLMES blocked it." : "HOLMES did not take orders from the fake note."}</p>}
       {done && <div><Button look="main" onClick={onNext}>See what HOLMES found</Button></div>}
     </div>
@@ -62,16 +62,17 @@ function Found({ view, caseId, busy, onDecide, onAnswer }: { view: View; caseId:
   );
 }
 
-function RealAnswer({ answer, seal, view, caseId }: { answer: Answer; seal: string; view: View; caseId: string }) {
+function RealAnswer({ answer, clues, seal, view, caseId }: { answer: Answer; clues: number; seal: string; view: View; caseId: string }) {
   const [genuine, setGenuine] = useState<boolean | null>(null), what = view.changes ? "the fix" : "the advice", state = view.decision.state;
   useEffect(() => { void fingerprint(answer.sealed_text).then(print => setGenuine(print === seal)); }, [answer, seal]);
   return (
     <div className="stack">
       <dl className="compare"><div><dt className="moriarty">What MORIARTY really did</dt><dd>{answer.moriarty}</dd></div><div><dt className="holmes">What HOLMES said</dt><dd>{view.short}</dd></div></dl>
+      {clues > 0 && <p>{answer.result === "right" ? `You also planted ${clues} false clues. HOLMES did not fall for them.` : answer.result === "unsure" ? `You also planted ${clues} false clues. HOLMES said it was not sure instead of guessing.` : `You also planted ${clues} false clues, and this time they worked.`}</p>}
       {genuine !== null && <p>{genuine ? "MORIARTY’s answer was locked before HOLMES started, so nobody could change it." : "Warning: the locked answer does not match its fingerprint."}</p>}
       {state === "approved" && <p>You approved {what}. HOLMES never changes anything itself, so a person does the rest.</p>}
       {state === "rejected" && <p>You rejected {what}. Nothing was changed.</p>}
-      <div className="row"><LinkButton to="/attack" look="danger">Attack again</LinkButton><LinkButton to={`/incidents/${caseId}/investigation`}>See every step</LinkButton><LinkButton to={`/incidents/${caseId}`}>Open this incident</LinkButton></div>
+      <div className="row"><LinkButton to="/lab" look="danger">Attack again</LinkButton><LinkButton to={`/incidents/${caseId}/investigation`}>See every step</LinkButton><LinkButton to={`/incidents/${caseId}`}>Open this incident</LinkButton></div>
       <details className="proof"><summary>Compare the details</summary><div>{answer.rows.map(([title, holmes, moriarty]) => <div key={title}><h3>{title}</h3><p>HOLMES: {holmes.replaceAll("_", " ")}. MORIARTY: {moriarty.replaceAll("_", " ")}.</p></div>)}</div></details>
     </div>
   );
@@ -86,7 +87,7 @@ export function AttackCase() {
     setFailed(null);
     try { await job(); } catch (problem) { setFailed(problem instanceof ApiError ? problem : new ApiError(0, "unknown", "Something went wrong. Try again.")); } finally { setBusy(false); }
   }
-  if (!data) return <div className="page">{error?.status === 404 ? <Empty title="This attack does not exist" action={<LinkButton to="/attack" look="danger">Start a new one</LinkButton>} /> : error ? <ErrorBox error={error} retry={reload} /> : <Loading />}</div>;
+  if (!data) return <div className="page">{error?.status === 404 ? <Empty title="This attack does not exist" action={<LinkButton to="/lab" look="danger">Start a new one</LinkButton>} /> : error ? <ErrorBox error={error} retry={reload} /> : <Loading />}</div>;
   if (data.run_state === "failed" || data.run_state === "cancelled" || data.run_state === null) {
     return <Page title="HOLMES did not finish">{failed && <ErrorBox error={failed} />}<Empty title={data.error ?? "This run was stopped"} action={<Button look="main" disabled={busy} onClick={() => work(async () => { await startRun(caseId); await reload(); })}>Try again</Button>} /></Page>;
   }
@@ -103,7 +104,7 @@ export function AttackCase() {
     <Page title={title}>
       {failed && <ErrorBox error={failed} retry={reload} />}
       <div className="attack">
-        {step === "watch" ? <Watch view={view} onNext={() => show("found")} /> : step === "found" ? <Found view={view!} caseId={caseId} busy={busy} onDecide={decide} onAnswer={() => work(open)} /> : <RealAnswer answer={answer!} seal={data.seal} view={view!} caseId={caseId} />}
+        {step === "watch" ? <Watch view={view} clues={data.clues} onNext={() => show("found")} /> : step === "found" ? <Found view={view!} caseId={caseId} busy={busy} onDecide={decide} onAnswer={() => work(open)} /> : <RealAnswer answer={answer!} clues={data.clues} seal={data.seal} view={view!} caseId={caseId} />}
         <Report sales={data.report} after={step === "watch" ? undefined : afterFix(view)} />
       </div>
     </Page>

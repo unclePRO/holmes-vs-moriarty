@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useMode } from "../../app/mode";
 import { TopBar } from "../../app/Shell";
 import { Report, type Sales } from "../attack/Report";
 import "./landing.css";
@@ -16,7 +17,7 @@ const STEPS = [
 ];
 
 export function Landing() {
-  const [broken, setBroken] = useState(false);
+  const [broken, setBroken] = useState(false), mode = useMode("holmes");
   useEffect(() => {
     document.title = "HOLMES finds out why your data broke";
     const timer = setTimeout(() => setBroken(true), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1200);
@@ -24,13 +25,13 @@ export function Landing() {
   }, []);
   return (
     <div className="landing">
-      <header><TopBar /></header>
+      <header><TopBar mode={mode} /></header>
       <section className="hero">
         <main className="wide">
           <div>
             <h1><span>One wrong number.</span> <span>HOLMES finds out why.</span></h1>
             <p>This shop’s sales report just broke. HOLMES is a detective for broken data: it finds the cause and suggests a fix.</p>
-            <div className="row"><Link className="see" to="/attack">Attack it yourself</Link><Link className="see second" to="/center">Open the dashboard</Link></div>
+            <div className="row"><Link className="see" to="/lab">Attack it yourself</Link><Link className="see second" to="/center">Open the dashboard</Link></div>
           </div>
           <div data-theme="light"><Report sales={week(broken ? SHOWN : REAL)} /></div>
         </main>

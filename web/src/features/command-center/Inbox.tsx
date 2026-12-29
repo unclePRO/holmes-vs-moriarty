@@ -22,7 +22,7 @@ export function Inbox() {
   const { data, error, reload } = useCases({ view, search, limit: SIZE, offset });
   const narrowed = Boolean(view || search);
   return (
-    <Page title="Incidents" about="Everything HOLMES has been asked to look at." actions={<><LinkButton to="/attack" look="danger">Attack</LinkButton><LinkButton to="/incidents/new">Pick an incident</LinkButton></>}>
+    <Page title="Incidents" about="Everything HOLMES has been asked to look at." actions={<><LinkButton to="/lab" look="danger">Attack</LinkButton><LinkButton to="/incidents/new">Pick an incident</LinkButton></>}>
       <div className="row">
         <label className="field">Search<input type="search" value={typed} maxLength={100} onChange={event => setTyped(event.target.value)} /></label>
         <label className="field">Show<select value={view} onChange={event => set({ view: event.target.value })}>{VIEWS.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>

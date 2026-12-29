@@ -18,7 +18,7 @@ cd web && npm install && npm run dev                     # terminal 2
 
 `npm run sample` works without the server. It shows real results saved from real runs, marked as sample data.
 
-`/` is the landing page, `/center` the dashboard (Command Center) and `/attack` the attack page. The tabs inside a case already have built-in pages in `web/src/features/details`. Your own page replaces the built-in one as soon as your folder exists, so keep at least the same information.
+`/` is the landing page, `/center` the dashboard (Command Center) and `/lab` the MORIARTY Lab, where attacks start. The Lab is MORIARTY’s side, so it turns crimson (`web/src/app/mode.ts`). The tabs inside a case already have built-in pages in `web/src/features/details`. Your own page replaces the built-in one as soon as your folder exists, so keep at least the same information.
 
 ## Add your page
 
