@@ -48,3 +48,12 @@ def test_saved_scorecards_say_what_kind_of_test_they_are(client):  # noqa: F811
     now, more = cards["sc_dev_offline_current"], cards["sc_variations_offline_current"]
     assert (now["root_cause_accuracy"]["passed"], now["total_cases"]) == (123, 123) and (more["root_cause_accuracy"]["passed"], more["total_cases"]) == (321, 328)
     assert not now["is_unseen"] and not more["is_unseen"] and [key for key, card in cards.items() if card["is_unseen"]] == ["sc_unseen_first_offline_3904bb5", "sc_unseen_first_gemini_3904bb5"]
+
+
+def test_the_dashboard_keeps_the_score(client):  # noqa: F811
+    score = lambda: [client.get("/api/overview").json()["counts"][key] for key in ("attacks", "attacks_right", "attacks_missed")]  # noqa: E731
+    assert score() == [0, 0, 0]
+    made = attack(client, scenario_key="schema_column_rename")
+    assert score() == [1, 0, 0]  # The answer is still sealed.
+    reveal(client, made)
+    assert score() == [1, 1, 0]

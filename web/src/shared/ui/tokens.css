@@ -1,7 +1,7 @@
 /* Colours, type and spacing for the whole app. Use these names; do not write hex values in a feature. */
 :root, [data-theme="light"] {
   color-scheme: light;
-  --ground: #edf2ee; --surface: #ffffff; --sunken: #dfe9e3; --shell: #0f2a22; --on-shell: #eef5f0; --on-shell-soft: #a9c2b5;
+  --ground: #edf2ee; --surface: #ffffff; --sunken: #dfe9e3; --shell: #0f2a22; --on-shell: #eef5f0; --on-shell-soft: #a9c2b5; --rival: #6b0f1f; --on-rival: #fff4f3; --on-rival-soft: #ecc3c4;
   --ink: #0f2a22; --soft: #476157; --line: #c3d3c9; --field: #82998d;
   --accent: #174a86; --on-accent: #ffffff;
   --good: #14663a; --good-ground: #dcefe3; --wait: #7a4a00; --wait-ground: #fbe9c6; --bad: #a71f19; --bad-ground: #fbe0dd; --calm: #35504a; --calm-ground: #dfe9e3;
@@ -11,7 +11,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ground: #101a17; --surface: #182521; --sunken: #0c1412; --shell: #0a1210; --on-shell: #e6efe9; --on-shell-soft: #9fb5aa;
+  --ground: #101a17; --surface: #182521; --sunken: #0c1412; --shell: #0a1210; --on-shell: #e6efe9; --on-shell-soft: #9fb5aa; --rival: #4a0c17; --on-rival: #fbeceb; --on-rival-soft: #d9a9ab;
   --ink: #e6efe9; --soft: #a7bcb1; --line: #2c3f38; --field: #6f887c;
   --accent: #8fbcf5; --on-accent: #0a1a30;
   --good: #8fdcac; --good-ground: #17382a; --wait: #f3c878; --wait-ground: #3f2f10; --bad: #ffaca4; --bad-ground: #4a1f1c; --calm: #c3d5cb; --calm-ground: #273a33;

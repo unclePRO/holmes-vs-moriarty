@@ -42,7 +42,8 @@ def overview(cases: list[CaseDetail]) -> Overview:
     latest = [case.latest_run for case in cases if case.latest_run]
     counts = Counts(cases=len(cases), in_progress=sum(case.active_run_id is not None for case in cases), high_severity=sum(map(is_high, cases)),
                     waiting_review=sum(map(is_waiting, cases)), inconclusive=sum(run.diagnosis_status == "inconclusive" for run in latest),
-                    no_action=sum(run.diagnosis_status == "false_alarm" for run in latest))
+                    no_action=sum(run.diagnosis_status == "false_alarm" for run in latest),
+                    attacks=sum(case.attack for case in cases), attacks_right=sum(case.checked == "right" for case in cases), attacks_missed=sum(case.checked in {"half", "wrong"} for case in cases))
     order = {"critical": 0, "high": 1, "medium": 2}
     attention = sorted(filter(_needs_attention, cases), key=lambda case: order.get(case.latest_run.severity, 3))
     activity = sorted((row for case in cases for row in _activity(case)), key=lambda row: row.time.replace("+00:00", "Z"), reverse=True)

@@ -147,6 +147,9 @@ class Counts(BaseModel):
     waiting_review: int
     inconclusive: int
     no_action: int
+    attacks: int = 0  # MORIARTY against HOLMES. Right and missed count only answers that somebody has opened.
+    attacks_right: int = 0
+    attacks_missed: int = 0  # Wrong or only half right. "Not sure" is neither.
 
 
 class Overview(BaseModel):

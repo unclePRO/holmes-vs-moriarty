@@ -87,7 +87,7 @@ def test_a_real_level_2_run_from_bundle_to_report(client, practice):
     report = client.get(f"{base}/report?download=true")
     assert "sandbox" in report.headers["content-security-policy"] and "attachment" in report.headers["content-disposition"] and "<script" not in report.text
     overview = client.get("/api/overview").json()
-    assert overview["counts"] | {"high_severity": 0} == {"cases": 1, "in_progress": 0, "high_severity": 0, "waiting_review": 1, "inconclusive": 0, "no_action": 0}
+    assert overview["counts"] | {"high_severity": 0} == {"cases": 1, "in_progress": 0, "high_severity": 0, "waiting_review": 1, "inconclusive": 0, "no_action": 0, "attacks": 0, "attacks_right": 0, "attacks_missed": 0}
     assert [row["kind"] for row in overview["activity"]].count("run_finished") == 2
 
 
