@@ -3,6 +3,7 @@ import type { CaseDetail, CaseView } from "./types";
 import { ApiError } from "./client";
 import sample from "../fixtures/sample.json";
 import artifacts from "../fixtures/sample-artifacts.json";
+import studio from "../fixtures/sample-studio.json";
 
 const cases = sample.cases as unknown as CaseDetail[];
 const views: Record<CaseView, (item: CaseDetail) => boolean> = {
@@ -27,9 +28,16 @@ function find(path: string): unknown {
     const items = cases.filter(item => (!view || views[view](item)) && item.display_name.toLowerCase().includes(search));
     return { items, total: items.length, limit: 50, offset: 0 };
   }
+  if (route === "/memory/playbooks") return { items: studio.memory.guides };
+  if (route === "/memory/incidents") {
+    const like = params.get("similar_to"), words = (params.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    const items = like ? (studio.memory.similar as unknown as Record<string, typeof studio.memory.all>)[like] ?? [] : studio.memory.all;
+    return { items: items.filter(one => words.every(word => JSON.stringify(one).toLowerCase().includes(word)) && (!params.get("domain") || one.failure_domain === params.get("domain")) && (!params.get("status") || one.status === params.get("status"))) };
+  }
   const item = cases.find(one => one.case_id === parts[1]), run = item?.runs.find(one => one.run_id === parts[3]);
   if (parts.length === 2) return item;
   if (parts.length === 4) return run;
+  if (parts[4] === "investigation" && run) return (studio.runs as Record<string, unknown>)[run.run_id];
   if (parts[4] === "artifacts" && run) return (artifacts as Record<string, Record<string, unknown>>)[run.run_id]?.[parts[5]];
 }
 

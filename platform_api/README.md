@@ -31,10 +31,10 @@ Nobody has to edit a shared file. Create a file with the right name and the app 
 |---|---|---|---|
 | B | `moriarty` | `moriarty` | `/lab` |
 | B | `reliability` | `reliability` | `/reliability` |
-| C | `investigation` | `investigation` | `/incidents/<case>/investigation` |
-| C | `memory` | `memory` (optional) | `/memory` |
 | D | `remediation` | `remediation` | `/incidents/<case>/remediation` |
 | D | `trust` | `trust` | `/incidents/<case>/trust` |
+
+Role C is connected. `routers/investigation.py` holds the routes, `core/investigations.py` gives the engine our saved cases, and `routers/studio.py` mounts them. The pages are `web/src/features/details/` and `web/src/features/memory/`.
 
 The tabs inside a case are called Summary, How HOLMES knows (investigation), The fix (remediation) and Safety checks (trust). Start each page with the answer in plain words, and put the technical detail below it. A run already has `plain_cause` and `plain_next` for this.
 
