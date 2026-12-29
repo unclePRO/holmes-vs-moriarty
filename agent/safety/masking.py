@@ -14,7 +14,7 @@ _PHONE_LABEL = re.compile(
     r"(?:\+?\d[\d .()-]{5,}\d)"
 )
 _CONNECTION = re.compile(r"(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^\s'\"]+")
-_SLACK_WEBHOOK = re.compile(r"(?i)https://hooks\.slack\.com/services/[A-Z0-9/_-]+")
+_SLACK_WEBHOOK = re.compile(r"(?i)https://hooks\.slack\.(?:com|example)/services/[A-Z0-9/_-]+")
 _AWS_ACCESS_KEY = re.compile(r"\b(?:A3T|AKIA|AGPA|AIDA|ANPA|ANVA|ASIA)[A-Z0-9]{16}\b")
 _PRIVATE_KEY = re.compile(
     r"-----BEGIN(?: [A-Z0-9]+)? PRIVATE KEY-----.*?-----END(?: [A-Z0-9]+)? PRIVATE KEY-----",

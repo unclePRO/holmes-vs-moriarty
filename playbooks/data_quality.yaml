@@ -34,3 +34,7 @@ error_signatures:
     pattern: 'invalid input syntax for type|UnicodeDecodeError|ParserError|invalid compression|BadGzipFile|(?:compressed|gzip).+(?:csv|input)|duplicate key value|violates .*constraint|null value in column|invalid byte sequence|checksum mismatch|could not convert string to|invalid literal for|malformed (?:row|record|line|value)'
     component: source
     priority: 48
+  - meaning: the database reported a standard bad-value or constraint code
+    pattern: 'SQLSTATE\W{0,3}(?:22|23)\w{3}'
+    component: source
+    priority: 19

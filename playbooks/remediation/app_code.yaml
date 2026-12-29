@@ -1,0 +1,19 @@
+action: code_change
+summary: Review a minimal correction for the confirmed application error.
+expected_impact: Review a focused correction and regression check.
+prerequisites:
+- Reproduce the behavior independently and confirm the intended contract.
+risks:
+- risk: A change in error handling could hide other failures.
+  level: medium
+  mitigation: Reproduce the behavior independently and confirm the intended contract.
+validation:
+- check: Verify the affected path and check neighboring behavior.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Hold outputs from the failing run.
+  correct: Review a focused correction and regression check.
+  prevent: Exercise the failing path in pre-release tests.

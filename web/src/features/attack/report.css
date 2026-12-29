@@ -1,0 +1,10 @@
+.report { background: var(--surface); color: var(--ink); padding: 28px 34px 24px; border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.report h2 { font-size: var(--large); font-weight: 600; color: var(--soft); margin-bottom: var(--s3); }
+.report .total { font-size: clamp(42px, 4.4vw, 72px); line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; } .report .caption { font-size: 18px; min-height: 1.5em; }
+.report.bad .total, .report.bad .caption { color: var(--bad); } .report.bad .caption { font-weight: 600; } .report.fixed .total { color: var(--good); }
+.bars { display: flex; align-items: flex-end; gap: 12px; height: max(230px, 32vh); margin-top: var(--s5); color: var(--soft); text-align: center; }
+.bars .day { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 6px; } .bars .slot { flex-grow: 1; display: flex; align-items: flex-end; }
+.bars .bar { width: 100%; background: var(--line); transition: height .8s cubic-bezier(.6, 0, .8, 1); } .bars .today { color: var(--ink); font-weight: 700; } .bars .today .bar { background: var(--ink); }
+.bad .bars .today { color: var(--bad); } .bad .bars .today .bar { background: var(--bad); min-height: 4px; } .fixed .bars .today .bar { background: var(--good-ground); border: 3px dashed var(--good); }
+@media (max-width: 600px) { .report { padding: 20px 18px; } .bars { gap: 6px; height: 190px; font-size: 14px; } }
+.small-report { padding: 16px 20px; } .small-report h2 { font-size: var(--body); margin-bottom: var(--s1); } .small-report .total { font-size: 34px; } .small-report .caption { font-size: var(--small); } .small-report .bars { height: 130px; gap: 6px; margin-top: var(--s3); font-size: 13px; }

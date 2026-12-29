@@ -1,0 +1,83 @@
+{
+  "incident_id": "a1-1",
+  "actionable": true,
+  "action_type": "code_change",
+  "summary": "Remove the amount > 1000 filter from the daily summary query.",
+  "rationale": "The filter was added by a recent commit and drops every row from the summary.",
+  "target": {
+    "repository": "repo",
+    "file": "pipeline/summarize.py",
+    "setting": null
+  },
+  "patch": "--- a/pipeline/summarize.py\n+++ b/pipeline/summarize.py\n@@ -7,3 +7,3 @@\n     \"SELECT created_at::date, SUM(amount), COUNT(*) FROM sales_raw \"\n-    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\"\n+    \"WHERE created_at::date = %s GROUP BY 1\"\n )\n",
+  "patch_applies": "passed",
+  "applied": false,
+  "remediation_confidence": {
+    "level": "medium",
+    "score": 0.65,
+    "reasons": [
+      "Local counterfactual query matches raw total",
+      "Change intent not confirmed with commit author"
+    ]
+  },
+  "prerequisites": [
+    "Confirm with the commit author whether the filter was intentional"
+  ],
+  "expected_impact": "The summary total should match the raw rows after a human re-runs the summary step.",
+  "risks": [
+    {
+      "risk": "Real test rows may return to the summary",
+      "level": "low",
+      "mitigation": "Agree an explicit test-row rule"
+    }
+  ],
+  "alternatives": [
+    {
+      "action": "Lower the threshold",
+      "why_not": "No evidence supports any threshold"
+    }
+  ],
+  "affected_components": [
+    "sales_summary",
+    "revenue_dashboard"
+  ],
+  "validation": [
+    {
+      "check": "Summary total equals the raw total for 2026-12-22",
+      "expected": "13852.4"
+    }
+  ],
+  "rollback": [
+    "Revert the one-line change",
+    "Re-run the summary step for that day"
+  ],
+  "ladder": {
+    "contain": "Mark the dashboard figure for 2026-12-22 as unreliable",
+    "correct": "Apply the one-line change and backfill that day",
+    "prevent": "Add a reconciliation check: summary total equals raw total"
+  },
+  "fix_proof": {
+    "result": "passed",
+    "scope": "local_bundle_only",
+    "method": "counterfactual_query",
+    "detail": "Current summary 0.0; rows without the filter total 13852.4"
+  },
+  "evidence": [
+    {
+      "stage": "diagnosis",
+      "call_id": 10,
+      "quote": "+    \"WHERE created_at::date = %s AND amount > 1000 GROUP BY 1\""
+    },
+    {
+      "stage": "diagnosis",
+      "call_id": 6,
+      "quote": "total=0.00"
+    }
+  ],
+  "remediation_calls": [],
+  "gate": {
+    "passed": true,
+    "reasons": [],
+    "next_evidence": []
+  }
+}

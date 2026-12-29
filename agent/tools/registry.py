@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import re
 import sqlite3
@@ -10,13 +11,12 @@ from time import monotonic
 from pathlib import Path
 from typing import Any, Callable
 
-import yaml
-
 from agent.safety.audit import AuditLog
 from agent.safety.masking import mask_text, mask_value
 from agent.safety.tripwire import sanitize_untrusted
 from .base import ToolError, ToolOutput
 from .bundle import BundleAdapter
+from .patch_check import patch_applies
 
 
 class ToolRegistry:
@@ -26,9 +26,11 @@ class ToolRegistry:
     MAX_N = 500
     MAX_SQL_SECONDS = 2
 
-    def __init__(self, adapter: BundleAdapter, audit_log: AuditLog | None = None) -> None:
+    def __init__(self, adapter: BundleAdapter, audit_log: AuditLog | None = None, *, start_call_id: int = 1) -> None:
+        if type(start_call_id) is not int or start_call_id < 1:
+            raise ValueError("start_call_id must be a positive integer")
         self.adapter, self.audit = adapter, audit_log or AuditLog()
-        self._next_call_id = 1
+        self._next_call_id = start_call_id
         self._tools: dict[str, Callable[..., ToolOutput]] = {
             "read_logs": self._read_logs, "read_file_head": self._read_file_head,
             "list_files": self._list_files, "read_config": self._read_config,
@@ -41,6 +43,10 @@ class ToolRegistry:
     @property
     def tool_names(self) -> tuple[str, ...]:
         return tuple(self._tools)
+
+    def check_patch(self, *, path: str, patch: str) -> str:
+        """Whether a proposed diff applies to the original file. Not an investigation tool: it returns no content."""
+        return "passed" if patch_applies(self.adapter, path, patch) else "failed"
 
     def get_audit_record(self, call_id: int) -> dict[str, Any] | None:
         return self.audit.get(call_id)
@@ -65,10 +71,10 @@ class ToolRegistry:
                         "output": mask_text(str(exc)), "truncated": False, "flags": flags}
             self.audit.record(envelope, str(exc))
             return envelope
-        except Exception as exc:
+        except Exception:
             envelope = {"call_id": call_id, "tool": str(tool), "args": safe_args, "ok": False,
-                        "output": f"tool_execution_failed:{type(exc).__name__}", "truncated": False, "flags": flags}
-            self.audit.record(envelope, envelope["output"])
+                        "output": "tool_execution_failed", "truncated": False, "flags": flags}
+            self.audit.record(envelope, "tool_execution_failed")
             return envelope
 
     def _limit(self, text: str, truncated: bool = False) -> tuple[str, bool]:
@@ -92,82 +98,24 @@ class ToolRegistry:
             if not isinstance(grep, str) or len(grep) > 200: raise ToolError("invalid_grep")
             lines = [line for line in lines if grep.lower() in line.lower()]
         shown = lines[-self._n(n):]
-        flags = (
-            ("empty_artifact",) if not text.splitlines()
-            else ("no_matching_lines",) if grep is not None and not lines
-            else ()
-        )
-        return ToolOutput("\n".join(shown), len(lines) > len(shown), flags)
+        return ToolOutput("\n".join(shown), len(lines) > len(shown))
 
     def _read_file_head(self, path: str, n: int = 50) -> ToolOutput:
-        text = self.adapter.text(path); lines = text.splitlines(); shown = lines[:self._n(n)]
-        flags: list[str] = []
-        if not text:
-            flags.append("empty_artifact")
-        if path.lower().endswith(".csv") and text:
-            try:
-                list(csv.reader(text.splitlines(), strict=True))
-            except csv.Error:
-                flags.append("malformed_csv")
-            if len(lines) > len(shown):
-                flags.append("sample_only")
-        return ToolOutput("\n".join(shown), len(lines) > len(shown), tuple(flags))
+        lines = self.adapter.text(path).splitlines(); shown = lines[:self._n(n)]
+        return ToolOutput("\n".join(shown), len(lines) > len(shown))
 
     def _list_files(self, dir: str = ".") -> ToolOutput:
         folder = self.adapter.directory(dir)
         entries = []
-        pending = [folder]
-        empty_directories: list[str] = []
-        while pending and len(entries) <= self.MAX_N:
-            current = pending.pop()
-            try:
-                children = sorted(current.iterdir(), key=lambda item: item.name.lower())
-            except OSError as exc:
-                raise ToolError("directory_read_failed") from exc
-            if not children:
-                empty_directories.append(current.relative_to(self.adapter.root).as_posix())
-            child_dirs = []
-            for path in children:
-                if path.is_symlink():
-                    continue
-                try:
-                    path.resolve().relative_to(self.adapter.root)
-                except (ValueError, OSError):
-                    continue
-                is_dir = path.is_dir()
-                entries.append(path.relative_to(self.adapter.root).as_posix() + ("/" if is_dir else ""))
-                if is_dir:
-                    child_dirs.append(path)
-                if len(entries) > self.MAX_N:
-                    break
-            pending.extend(reversed(child_dirs))
-        if not entries:
-            return ToolOutput("[EMPTY_DIRECTORY]", flags=("empty_directory",))
-        flags = tuple(f"empty_directory:{path}" for path in empty_directories)
-        return ToolOutput("\n".join(entries[:self.MAX_N]), len(entries) > self.MAX_N, flags)
+        for path in sorted(folder.rglob("*")):
+            if path.is_symlink(): continue
+            try: path.resolve().relative_to(self.adapter.root)
+            except ValueError: continue
+            entries.append(path.relative_to(self.adapter.root).as_posix() + ("/" if path.is_dir() else ""))
+        return ToolOutput("\n".join(entries), len(entries) > self.MAX_N) if len(entries) <= self.MAX_N else ToolOutput("\n".join(entries[:self.MAX_N]), True)
 
     def _read_config(self, path: str) -> ToolOutput:
-        text = self.adapter.text(path, {"config"})
-        suffix = Path(path).suffix.lower()
-        flags: list[str] = []
-        try:
-            if suffix == ".json":
-                json.loads(text)
-            elif suffix in {".yaml", ".yml"}:
-                yaml.safe_load(text)
-            elif Path(path).name.endswith(".env"):
-                malformed = [
-                    line for line in text.splitlines()
-                    if line.strip() and not line.lstrip().startswith("#")
-                    and not re.match(r"^(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=", line)
-                ]
-                if malformed:
-                    flags.append("malformed_config")
-        except (json.JSONDecodeError, yaml.YAMLError):
-            flags.append("malformed_config")
-        if not text.strip():
-            flags.append("empty_artifact")
-        return ToolOutput(text, flags=tuple(flags))
+        return ToolOutput(self.adapter.text(path, {"config"}))
 
     def _read_metrics(self, name: str | None = None, window: int | None = None) -> ToolOutput:
         folder = self.adapter.directory("metrics", {"metrics"})
@@ -176,25 +124,11 @@ class ToolRegistry:
             files = [path for path in files if path.name == name or path.stem == name]
         if not files: raise ToolError("metrics_not_found")
         count = self._n(window, self.MAX_ROWS) if window is not None else self.MAX_ROWS
-        chunks = []; flags: list[str] = []; truncated = False
+        chunks = []
         for path in files:
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-            if not lines:
-                flags.append(f"empty_artifact:{path.name}")
-            else:
-                try:
-                    list(csv.reader(lines, strict=True))
-                except csv.Error:
-                    flags.append(f"malformed_csv:{path.name}")
-                data_rows = lines[1:]
-                if not data_rows:
-                    flags.append(f"no_metric_observations:{path.name}")
-                if len(data_rows) > count:
-                    truncated = True
-                    flags.append(f"sample_only:{path.name}")
-                lines = [lines[0], *data_rows[-count:]]
-            chunks.append(f"# {path.name}\n" + "\n".join(lines))
-        return ToolOutput("\n".join(chunks), truncated, tuple(flags))
+            chunks.append(f"# {path.name}\n" + "\n".join(lines[:count]))
+        return ToolOutput("\n".join(chunks))
 
     def _read_runs(self, n: int = 50) -> ToolOutput:
         folder = self.adapter.directory("runs", {"runs"})
@@ -204,21 +138,8 @@ class ToolRegistry:
         for path in files:
             data = self.adapter.json(path.relative_to(self.adapter.root).as_posix(), {"runs"})
             records.extend(data if isinstance(data, list) else [data])
-        flags: list[str] = []
-        if not records:
-            flags.append("no_run_records")
-        if any(not isinstance(record, dict) or not record.get("run_id") or not record.get("status")
-               for record in records):
-            flags.append("incomplete_run_record")
-        time_fields = {"started_at", "start_time", "started", "timestamp", "created_at"}
-        duration_fields = {"duration", "duration_seconds", "duration_ms"}
-        if any(isinstance(record, dict) and (
-            not any(record.get(field) not in (None, "") for field in time_fields)
-            or not any(record.get(field) not in (None, "") for field in duration_fields)
-        ) for record in records):
-            flags.append("missing_run_metadata")
         shown = records[-self._n(n):]
-        return ToolOutput(json.dumps(shown, indent=2), len(records) > len(shown), tuple(flags))
+        return ToolOutput(json.dumps(shown, indent=2), len(records) > len(shown))
 
     def _sqlite(self) -> sqlite3.Connection:
         connection = sqlite3.connect(":memory:")
@@ -230,7 +151,7 @@ class ToolRegistry:
             if not rows or not rows[0]: continue
             columns = list(rows[0]); table = path.stem
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table): continue
-            quoted = ", ".join(f'"{column.replace("\"", "\"\"")}" TEXT' for column in columns)
+            quoted = ", ".join('"' + column.replace('"', '""') + '" TEXT' for column in columns)
             connection.execute(f'CREATE TABLE "{table}" ({quoted})')
             connection.executemany(f'INSERT INTO "{table}" VALUES ({",".join("?" for _ in columns)})', [[row.get(column, "") for column in columns] for row in rows])
         def authorize(action, first, second, database, trigger):
@@ -252,8 +173,7 @@ class ToolRegistry:
         try:
             cursor = connection.execute(compact.rstrip(";")); names = [item[0] for item in cursor.description or []]
             rows = cursor.fetchmany(self.MAX_ROWS + 1); truncated = len(rows) > self.MAX_ROWS
-            flags = (f"columns:{','.join(names)}", "empty_result") if not rows else (f"columns:{','.join(names)}",)
-            return ToolOutput(json.dumps([dict(zip(names, row)) for row in rows[:self.MAX_ROWS]], default=str, indent=2), truncated, flags)
+            return ToolOutput(json.dumps([dict(zip(names, row)) for row in rows[:self.MAX_ROWS]], default=str, indent=2), truncated)
         except sqlite3.Error as exc:
             reason = "sql_time_limit_exceeded" if monotonic() > deadline else "sql_query_failed"
             raise ToolError(reason) from exc
@@ -263,9 +183,7 @@ class ToolRegistry:
         data = self.adapter.json("tables/schema.json", {"tables"})
         tables = data.get("tables", {}) if isinstance(data, dict) else {}
         if table not in tables: raise ToolError("table_not_found")
-        definition = tables[table]
-        flags = () if isinstance(definition, dict) and isinstance(definition.get("columns"), list) else ("incomplete_schema",)
-        return ToolOutput(json.dumps({table: definition}, indent=2), flags=flags)
+        return ToolOutput(json.dumps({table: tables[table]}, indent=2))
 
     def _git(self, arguments: list[str]) -> str:
         repo = self.adapter.directory("repo", {"repo"})
@@ -284,8 +202,6 @@ class ToolRegistry:
 
     def _lineage(self, component: str | None = None) -> ToolOutput:
         data = self.adapter.json("lineage.json", {"lineage.json"})
-        if not isinstance(data, dict) or not isinstance(data.get("components"), list) or not isinstance(data.get("edges"), list):
-            return ToolOutput(json.dumps(data), flags=("incomplete_lineage",))
         if component:
             if not isinstance(component, str): raise ToolError("invalid_component")
             items = [item for item in data.get("components", []) if item.get("id") == component]

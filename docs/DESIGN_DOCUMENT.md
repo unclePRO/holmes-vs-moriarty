@@ -14,7 +14,7 @@ B: evaluator-only labels     Tool audit                 Trace and usage
 
 The diagnosing agent receives the path to one synthetic bundle. It reads alerts, logs, runs, schema, metrics, lineage and other approved artifacts through Role D’s registry. C restricts tool arguments to bounded reads. A SQLite query compares the current summary with the raw table inside an in-memory snapshot. Git inspection is limited to recently observed commit IDs. The agent writes its diagnosis, trace and report outside the bundle. B compares the healthy and faulted bundle manifests before and after execution.
 
-D masks likely secrets and personal data, quarantines instruction-like lines, and records tool results with call IDs. HOLMES treats tool text as data. The verifier checks that quoted evidence occurs in a successful masked response, counts repeated observations once, and returns conservative relevance, symptom-versus-cause, historical-scope, contradiction, and evidence-gap feedback. These deterministic signals do not prove semantic entailment, component alignment, or causation. The renderer escapes untrusted text.
+D masks likely secrets and personal data, quarantines instruction-like lines, and records tool results with call IDs. HOLMES treats tool text as data. The verifier checks that quoted evidence occurs in the corresponding masked response. The renderer escapes untrusted text. These checks establish quote authenticity and safe presentation for the tested fixtures. Causal relevance still depends on the investigation.
 
 The adapter confines paths to the authorized bundle and rejects traversal and symlink escapes. Role D’s registry applies output, row and query limits. The in-memory audit records masked results using the shared tool envelope. The write-denial self-test uses a disposable fixture.
 
@@ -39,30 +39,29 @@ Nine failure-class playbooks (`data_pipeline`, `schema_contract`, `sql_transform
 
 Individual hypothesis scores use `(1 + support) / (2 + support + contradiction)`, with weights 2 for direct and 1 for indirect observations. Evidence is grouped by underlying fact. Repeated statements do not increase its weight. Overall confidence uses independent sources, ruled-out alternatives, consistency of the observed timeline, and direct evidence, with penalties for contradiction and dropped claims. Competing explanations within 0.10 and insufficient support produce an inconclusive result.
 
-The public comparison uses Member B’s 36 catalog cases from `fde84c2` with seeds 1–3. Evaluate the Goal 6 baseline and Goal 7 with the same evaluator. For a case designed to lack evidence, the evaluator checks the inconclusive status, matching domain, an actionable evidence gap and absence of a cause claim. It does not require a guessed cause keyword. Other root-cause cases retain B’s existing domain, keyword and symptom-echo checks. Evidence authenticity, component, severity, false alarm, grouping, runtime, tokens and tool calls are reported separately.
+The public comparison uses Member B’s 41 catalog cases with seeds 1 to 3. The baseline and the current version use the same evaluator. For a case designed to lack evidence, the evaluator checks the inconclusive status, matching domain, an actionable evidence gap and absence of a cause claim. It does not require a guessed cause keyword. Other root-cause cases retain B’s existing domain, keyword and symptom-echo checks. Evidence authenticity, component, severity, false alarm, grouping, runtime, tokens and tool calls are reported separately.
 
-The benchmark runner supplies the agent only the faulted bundle and output path. The evaluator retains expected results separately. Public development runs exclude hidden development cases. Freeze the reviewed implementation under the `holmes-level1-goal7` tag before handing it to B for a first unseen run. The unseen run is separate from development and is not used for tuning.
+The benchmark runner supplies the agent only the faulted bundle and output path. The evaluator retains expected results separately. Public development runs exclude hidden development cases. The private set is scored separately by Member B.
 
 ## Public validation
 
-The final public development validation uses 41 synthetic scenarios across seeds 1â€“3 (123 cases). These supersede the earlier 108-case figures.
+Offline mode, 41 public faults with seeds 1 to 3 (123 cases). The baseline is revision `fe63bdf`.
 
-| Metric | Baseline | Candidate offline | Candidate Gemini |
-|---|---:|---:|---:|
-| Root-cause evaluator | 114/123 | 120/123 | 119/123 |
-| Failure domain | 114/123 | 123/123 | 122/123 |
-| First affected component | 114/123 | 123/123 | 122/123 |
-| Severity | 78/123 | 123/123 | 122/123 |
-| Real incident or false alarm | 114/123 | 123/123 | 123/123 |
-| Evidence authenticity | 123/123 | 123/123 | 123/123 |
-| Schema validity | 123/123 | 123/123 | 123/123 |
-| Bundle integrity | 123/123 | 123/123 | 123/123 |
+| Metric | Baseline | Current |
+|---|---:|---:|
+| Root-cause evaluator | 114/123 | 123/123 |
+| First affected component | 114/123 | 123/123 |
+| Severity | 78/123 | 123/123 |
+| Evidence authenticity | 123/123 | 123/123 |
+| Bundle integrity | 123/123 | 123/123 |
 
-The offline candidate averaged 0.093 seconds per case with 1,176 tool calls and no model tokens. The Gemini comparison averaged 2.906 seconds per case and used 40,311 reported tokens. Its full synthetic development run completed all 123 cases without API, invalid-response, runner, or diagnosis failures. These are public synthetic-development results, not unseen or organizer-data results. The detailed methodology and reproduction commands are in `LEVEL1_FINAL_VALIDATION.md`.
+The current run made 1,476 tool calls (12 per case) and used no model tokens. Three other synthetic pipelines with reworded alerts scored 12/12.
+
+On Member B’s private synthetic set, the first unseen run (`3904bb5`) scored 5/12. A later rerun of the same set (`706549c`) scored 7/12 offline and 8/12 with Gemini. The rerun is a regression check, not a new unseen result, and the current revision has not been scored on that set. We wrote the public faults and the rules, so the private set is the fairer guide. Details are in [the scorecards](../benchmark/scorecards/final/README.md).
 
 ## Run the Level 1 demo
 
-Use Python 3.14 and install the shared requirements in a project virtual environment.
+Use Python 3.11 or newer and install the shared requirements in a project virtual environment.
 
 ```bash
 python3 -m venv .venv
@@ -81,4 +80,4 @@ For the hand-authored mock Gemini demo, configure `LLM_PROVIDER=gemini`, `GEMINI
 
 ## Limits
 
-The approved reads and classifications are tuned to the synthetic sales layout. Bounded history may omit older changes. Masked timestamps and missing lineage can prevent reliable correlation, SLA assessment or component attribution. Grouping is conservative and the CLI produces one incident diagnosis per run. Exact quote checks do not establish semantic entailment. Conservative severity can differ from evaluation labels where operational impact is incompletely observed. Benchmarked development performance does not establish unseen performance.
+The agent reads names from the bundle, but its approved reads and classifications were developed on synthetic pipelines with one shared layout. Bounded history may omit older changes. Masked timestamps and missing lineage can prevent reliable correlation, SLA assessment or component attribution. Grouping is conservative and the CLI produces one incident diagnosis per run. Exact quote checks do not establish semantic entailment. Conservative severity can differ from evaluation labels where operational impact is incompletely observed. Benchmarked development performance does not establish unseen performance.

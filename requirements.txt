@@ -3,4 +3,5 @@
 -r faults/requirements.txt
 -r agent/core/requirements.txt
 -r agent/tools/requirements.txt
+-r platform_api/requirements.txt
 pytest

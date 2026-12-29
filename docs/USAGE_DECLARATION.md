@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-HOLMES combines local, read-only bundle tools with an offline investigator and an optional Gemini reviewer for synthetic practice bundles. Every tool call is masked, inspected for injection-like content, and held in an in-memory audit log.
+HOLMES combines local, read-only bundle tools with an offline investigator and an optional Gemini reviewer for synthetic practice bundles. The tools do not call a model or external service. Every tool call is masked, inspected for injection-like content, and held in an in-memory audit log.
 
 ## Hosted-model status
 
@@ -10,11 +10,14 @@ Permission is **pending organizer confirmation**. Until written approval exists,
 
 ## Model execution record
 
-The following run used only synthetic public development bundles. It did not process organizer evidence:
+All Gemini runs used synthetic bundles only. No organizer evidence was sent to a model. These runs were made on earlier revisions, not on the current one:
 
-- Provider: Gemini; model identifier is supplied from the local, ignored `LLM_MODEL` environment setting.
-- Scope: 41 public synthetic scenarios across seeds 1â€“3 (123 completed cases).
-- Result: zero API errors, invalid responses, runner errors, or diagnosis failures; 40,311 reported model tokens and 1,176 tool calls.
-- The Gemini candidate scored 122/123 on severity and 119/123 on the root-cause evaluator. The offline candidate scored 123/123 on severity and 120/123 on root cause.
-- Reproduction commands and methodology: [LEVEL1_FINAL_VALIDATION.md](LEVEL1_FINAL_VALIDATION.md).
-- External services: Gemini was used only for the synthetic comparison; Role D tools make no network calls.
+| Run | Revision | Model | Cases | Tokens | Root cause |
+|---|---|---|---:|---:|---:|
+| Public faults, seeds 1 to 3 | validation candidate | Gemini, set through `LLM_MODEL` | 123 | 40,311 | 119/123 |
+| Private synthetic set, first run | `3904bb5` | `gemini-3.5-flash-lite` | 12 | 2,989 | 5/12 |
+| Private synthetic set, rerun | `706549c` | `gemini-3.5-flash-lite` | 12 | 3,501 | 8/12 |
+
+- Details: [the validation record](LEVEL1_FINAL_VALIDATION.md) and [the scorecards](../benchmark/scorecards/final/README.md).
+- Offline mode uses no model and no tokens. The public benchmark, the Level 2 runner (`--offline`), `benchmark.eval_reports`, the tests, and the demo run in this mode.
+- External services: Gemini only, and only when `--gemini` or Gemini mode is selected.

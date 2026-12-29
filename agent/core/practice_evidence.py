@@ -24,8 +24,9 @@ def usable_result(result: dict) -> bool:
     # These tools deliberately return bounded recent records or one input header.
     args = result["args"]
     return "[TRUNCATED]" not in result["output"] and (
-        result["tool"] == "read_file_head" and args.get("n") == 1 and str(args.get("path", "")).startswith("data/")
-        and len(result["output"].splitlines()) == 1
+        result["tool"] == "read_file_head" and args.get("n") in {1, 16}
+        and str(args.get("path", "")).startswith(("data/incoming/", "data/archive/"))
+        and len(result["output"].splitlines()) == args["n"]
         or result["tool"] == "read_logs" and not args.get("grep")
         or result["tool"] == "read_runs"
     )
@@ -53,6 +54,20 @@ class ColumnCheck:
     missing: set[str]
 
 
+def header_columns(line: str) -> list[str]:
+    """Read field names from a delimited header or from the first JSON-lines record."""
+    if line.lstrip().startswith("{"):
+        try:
+            return [str(name) for name in json.loads(line)]
+        except ValueError:
+            return []
+    delimiter = max(",;\t|", key=line.count)
+    try:
+        return next(csv.reader([line], delimiter=delimiter, strict=True), [])
+    except csv.Error:
+        return []
+
+
 def column_check(results: list[dict]) -> ColumnCheck | None:
     """Compare the table contract with the header of the file that was delivered."""
     def last(tool, wanted=lambda args: True):
@@ -70,10 +85,7 @@ def column_check(results: list[dict]) -> ColumnCheck | None:
         isinstance(column, dict) and isinstance(column.get("name"), str) for column in columns
     ):
         return None
-    try:
-        observed = next(csv.reader([header["output"]], strict=True), [])
-    except csv.Error:
-        return None
+    observed = header_columns(header["output"])
     if not observed or not all(observed):
         return None
     missing = {column["name"] for column in columns}.difference(observed)

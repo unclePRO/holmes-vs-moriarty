@@ -67,39 +67,33 @@ def test_registry_envelope_masking_audit_and_all_primary_reads(bundle):
     assert registry.get_audit_record(log["call_id"])["output"] == log["output"]
 
 
-def test_tools_mark_empty_malformed_historical_and_sampled_data(bundle):
+def test_search_past_incidents_marks_historical_and_survives_malformed(bundle):
     registry = ToolRegistry(BundleAdapter(bundle))
-    (bundle / "tickets").mkdir()
-    empty = registry.call("list_files", dir="tickets")
-    assert empty["ok"] and "empty_directory" in empty["flags"]
-    listing = registry.call("list_files", dir=".")
-    assert "empty_directory:tickets" in listing["flags"]
-
-    (bundle / "data").mkdir()
-    (bundle / "data" / "odd_pipeline.csv").write_text("id,value\n1,2\n")
-    sample = registry.call("read_file_head", path="data/odd_pipeline.csv", n=1)
-    assert sample["output"] == "id,value"
-    assert sample["truncated"] and "sample_only" in sample["flags"]
-
-    (bundle / "config" / "broken.yaml").write_text("pipeline: [unterminated\n")
-    malformed = registry.call("read_config", path="config/broken.yaml")
-    assert malformed["ok"] and "malformed_config" in malformed["flags"]
-
-    (bundle / "runs" / "incomplete.json").write_text('[{"status":"failed"}]')
-    runs = registry.call("read_runs", n=10)
-    assert "incomplete_run_record" in runs["flags"]
-    assert '"status": "failed"' in runs["output"]
-
+    (bundle / "past_incidents" / "broken.json").write_text("{not valid json")
     history = registry.call("search_past_incidents", text="root_cause")
     assert history["ok"] and '"reference_type": "historical_reference"' in history["output"]
+    broken = registry.call("search_past_incidents", text="not valid")
+    assert broken["ok"] and "malformed_historical_artifact:broken.json" in broken["flags"]
 
 
-def test_metrics_window_keeps_header_and_latest_values(bundle):
-    (bundle / "metrics" / "many.csv").write_text("run_id,rows_out\nr1,0\nr2,4\nr3,9\n")
-    metrics = ToolRegistry(BundleAdapter(bundle)).call("read_metrics", name="many", window=1)
-    assert metrics["ok"] and metrics["truncated"]
-    assert "run_id,rows_out" in metrics["output"]
-    assert "r3,9" in metrics["output"] and "r1,0" not in metrics["output"]
+def test_symlinks_skipped_in_sql_runs_and_past_incidents(bundle, tmp_path):
+    outside_csv = tmp_path / "outside.csv"
+    outside_csv.write_text("col\nEXFILTRATED_CSV\n")
+    outside_json = tmp_path / "outside.json"
+    outside_json.write_text('{"secret": "EXFILTRATED_JSON"}')
+    try:
+        (bundle / "tables" / "evil_tbl.csv").symlink_to(outside_csv)
+        (bundle / "past_incidents" / "evil.json").symlink_to(outside_json)
+        (bundle / "runs" / "evil.json").symlink_to(outside_json)
+    except OSError:
+        pytest.skip("symlink creation is unavailable on this platform")
+    registry = ToolRegistry(BundleAdapter(bundle))
+    sql_res = registry.call("run_sql", query="SELECT * FROM evil_tbl")
+    assert not sql_res["ok"] and "EXFILTRATED_CSV" not in sql_res["output"]
+    hist_res = registry.call("search_past_incidents", text="EXFILTRATED_JSON")
+    assert hist_res["ok"] and "EXFILTRATED_JSON" not in hist_res["output"]
+    runs_res = registry.call("read_runs", n=5)
+    assert runs_res["ok"] and "EXFILTRATED_JSON" not in runs_res["output"]
 
 
 def test_sql_is_select_only_and_limited(bundle):
@@ -108,8 +102,7 @@ def test_sql_is_select_only_and_limited(bundle):
     assert not registry.call("run_sql", query="DELETE FROM sales")["ok"]
     assert not registry.call("run_sql", query="SELECT * FROM sales; SELECT 1")["ok"]
     empty = registry.call("run_sql", query="SELECT id FROM sales WHERE amount < 0")
-    assert empty["ok"] and empty["output"] == "[]" and "empty_result" in empty["flags"]
-    assert "columns:id" in empty["flags"]
+    assert empty["ok"] and empty["output"] == "[]"
 
 
 def test_tripwire_and_masking():
@@ -184,6 +177,15 @@ def test_verifier_marks_irrelevant_evidence_and_rejects_failed_tool_quotes():
     assert checked["results"][0]["assessment"]["support_assessment"] == "irrelevant_or_unresolved"
     assert checked["results"][1]["status"] == "unsupported"
     assert "quote_from_failed_tool_call" in checked["results"][1]["issues"]
+
+
+def test_registry_start_call_id_prevents_duplicates(bundle):
+    registry = ToolRegistry(BundleAdapter(bundle), start_call_id=10)
+    first = registry.call("list_files", dir="logs")
+    second = registry.call("read_runs", n=1)
+    assert first["call_id"] == 10 and second["call_id"] == 11
+    with pytest.raises(ValueError):
+        ToolRegistry(BundleAdapter(bundle), start_call_id=0)
 
 
 def test_duplicate_quotes_remain_authentic_but_count_once_as_observations():

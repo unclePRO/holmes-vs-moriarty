@@ -14,6 +14,16 @@ Options: `--seed N` (default 1), `--out DIR`, `--days N` (daily runs, default 7)
 - Needs `git` on the command line. No other packages.
 - Exact file formats: [`BUNDLE_FORMAT.md`](BUNDLE_FORMAT.md).
 
+## Try another pipeline or file format
+```bash
+python -m bundle_gen.reshape --bundle runtime/bundles/healthy --out runtime/bundles/parcels --profile parcels --input-format jsonl
+```
+- Works on healthy and on broken bundles. The original is never changed.
+- `--profile`: `sales` (names unchanged), `parcels` or `payroll`. `--input-format`: `csv`, `tsv`, `semicolon` or `jsonl`.
+- Components, tables, files, columns, change records and the git history are renamed together. Dates and authors stay.
+- From Python, `reshape(...)` returns a function that renames an expected component.
+- The pipeline code inside `repo/` keeps its CSV reader, so use other formats to test the agent, not to run that code.
+
 ## If you read or break a bundle
 - Copy a healthy bundle with `shutil.copytree` (keeps file times) and change only the copy. Never write expected answers into a bundle.
 - Keep the log grammar. Log messages come from `repo/pipeline/*.py`, so an error line should be something that code could print: `ERROR <step> <exception text>`, then `ERROR run failed status=failed duration=2.4s`.
@@ -24,6 +34,7 @@ Options: `--seed N` (default 1), `--out DIR`, `--days N` (daily runs, default 7)
 
 ## Files
 - `make_bundle.py`: the generator
+- `reshape.py`: copies a bundle as another pipeline or file format
 - `repo_templates.py`: code and commit history of the pipeline repo inside each bundle
 - `BUNDLE_FORMAT.md`: exact formats written
 - `requirements.txt`: packages for Role A's tools (the generator needs none)

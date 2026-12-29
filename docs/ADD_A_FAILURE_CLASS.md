@@ -17,9 +17,26 @@ error_signatures:
 
 `component` is a role, never a name: `source`, `step`, `raw`, `summary`, `database`, `api`, or `auto` (chosen from the failing step). HOLMES looks up the real component in the bundle's `lineage.json`.
 
+## Handle failures with unfamiliar wording
+
+`clues` are tried only when no `error_signatures` pattern matches. They look at evidence, not at the text of the error:
+
+```yaml
+clues:
+  - meaning: the delivered header does not match the table contract
+    when: header_mismatch
+    steps: [validate, load]
+```
+
+| `when` | What it checks | Result |
+|---|---|---|
+| `header_mismatch` | A column required by `tables/schema.json` is absent from the delivered file | Diagnosis |
+| `input_missing` | No file in `data/incoming/`, or the file is empty | Diagnosis |
+| `change_since_last_success` | One recorded change since the last good run, of a type in `change_types` | A lead in "missing evidence". The status stays `inconclusive`, because timing alone proves nothing |
+
 ## Add a new class
 
-1. Create `playbooks/<class>.yaml` with `class`, `description`, `typical_hypotheses`, `first_evidence_to_gather` and `error_signatures`.
+1. Create `playbooks/<class>.yaml` with `class`, `description`, `typical_hypotheses`, `first_evidence_to_gather`, `error_signatures` and, if useful, `clues`.
 2. Add the class name to `failure_domain` in `contracts/diagnosis.schema.json`. This is a contract change, so the whole team must agree.
 3. To let Gemini suggest the class for unknown wordings, add it to `FAILURE_CLASSES` in `agent/core/practice_diagnosis.py`.
 

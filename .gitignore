@@ -26,8 +26,16 @@ venv/
 .pytest_cache/
 *.egg-info/
 
+# local planning notes
+LEVEL2_PLAN.md
+LEVEL2_ROLES.md
+
 # misc
 .DS_Store
 .idea/
 .vscode/
 *.zip
+
+# web app
+web/node_modules/
+web/dist/

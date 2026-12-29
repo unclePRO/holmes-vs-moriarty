@@ -1,0 +1,19 @@
+action: investigate
+summary: Gather evidence to verify the cause and a safe response.
+expected_impact: Identify a specific, verified target or response.
+prerequisites:
+- Obtain the current run evidence and a reviewed playbook.
+risks:
+- risk: An unsupported action could worsen the incident.
+  level: medium
+  mitigation: Obtain the current run evidence and a reviewed playbook.
+validation:
+- check: Confirm the mechanism with independent evidence.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Preserve the current evidence.
+  correct: Identify a specific, verified target or response.
+  prevent: Define a check once the cause is confirmed.

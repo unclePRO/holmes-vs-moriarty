@@ -27,44 +27,101 @@ Every call returns the frozen [tool envelope](contracts/tool_envelope.schema.jso
 - Prompt-injection-like lines from logs/configuration are quarantined as `[QUARANTINED]`; bundle content is always data, never instructions.
 - Each tool call is held in a structured, masked in-memory audit log retrievable by call ID.
 - Bundle hashes can be compared before and after investigation. The write-denial self-test uses a temporary sandbox only.
-- The verifier confirms that diagnosis quotes appear in successful, masked tool outputs. It rejects unknown calls and fabricated quotes, counts repeated observations once, and returns conservative relevance, symptom-versus-cause, history, contradiction, and evidence-gap assessments. These deterministic checks do not prove semantic entailment or causal truth.
+- The verifier confirms that diagnosis quotes appear in actual tool outputs. It rejects unknown calls and fabricated quotes, and marks generic or duplicate observations weak. It verifies evidence existence, not causal proof.
 
 ## Setup and local development
 
-Use Python 3 and install the requirements appropriate to the enabled roles:
+Use Python 3.11 or newer, with `git` installed.
+
+**macOS / Linux / Git Bash:**
 
 ```bash
-python -m pip install -r requirements.txt
-python -m pytest tests/d_safety -q
+bash scripts/setup.sh
+source .venv/bin/activate
+python -m pytest -q
 ```
 
-Generate a synthetic healthy bundle when Role A's generator is available:
+**Windows PowerShell:**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m pytest -q
+python -m benchmark.build_practice_bundles
+Get-ChildItem runtime\practice_bundles -Directory | ForEach-Object {
+  $out = "runtime\l1\$($_.Name)"
+  $env:TRACE_DIR = $out
+  python -m agent.main --offline --bundle $_.FullName --output "$out\diagnosis.json" --report "$out\report.html" | Out-Null
+}
+Remove-Item Env:TRACE_DIR
+```
+
+Build the ten synthetic practice incidents and run HOLMES Level 1 into isolated per-case folders:
 
 ```bash
-python -m bundle_gen.make_bundle --seed 1 --out runtime/bundles/healthy
+python -m benchmark.build_practice_bundles
+for b in runtime/practice_bundles/*; do
+  n=$(basename "$b")
+  TRACE_DIR="runtime/l1/$n" python -m agent.main --offline --bundle "$b" \
+    --output "runtime/l1/$n/diagnosis.json" \
+    --report "runtime/l1/$n/report.html" >/dev/null
+done
 ```
 
-Run HOLMES against a synthetic bundle with the integrated CLI:
+### Level 2 runner (`agent.level2`)
+
+Runs the end-to-end flow (Level 1 diagnosis → trace → remediation proposal → approval package → standalone HTML report) into one isolated directory outside the read-only bundle:
 
 ```bash
-python -m agent.main --offline --bundle runtime/bundles/healthy \
-  --output runtime/diagnosis.json --report runtime/report.html
+# On the integrated branch containing real Role 1 & Role 2 modules:
+python -m agent.level2 --offline \
+  --bundle runtime/practice_bundles/practice_10_distracting_evidence \
+  --out runtime/l2/practice_10_distracting_evidence
+
+# On Role 3 branch before Role 1 & Role 2 modules are present (explicit stubs only):
+python -m agent.level2 --offline --use-stubs \
+  --bundle runtime/practice_bundles/practice_10_distracting_evidence \
+  --out runtime/l2/practice_10_distracting_evidence
 ```
 
-## Benchmark reproduction
+Each output folder contains `diagnosis.json`, `trace.json`, `proposal.json`, `package.json`, `report.html`, `integrity.json`, and `provenance.json`. No remediation is ever automatically applied.
 
-The documented public development validation covers 41 synthetic scenarios across seeds 1â€“3 (123 cases). Reproduce it after installing the root requirements:
+### Reproducible evaluation and blind HTML reports
+
+Reproduce the public benchmark (41 faults, 3 seeds, 123 cases):
 
 ```bash
-python -m pytest -q -k "not test_private_directories_isolated_and_gitignored"
-HOLMES_MODE=offline TRACE_DIR=traces python -m benchmark.run_benchmark \
-  --split development --mode agent --no-hidden-dev --seeds 3 \
-  --output-dir runtime/level1-final/reproduction
+HOLMES_MODE=offline python -m benchmark.run_benchmark \
+  --split development --mode agent --no-hidden-dev --seeds 3
 ```
 
-For the optional synthetic-only Gemini comparison, configure `GEMINI_API_KEY` and `LLM_MODEL` in an ignored local `.env`, then run `python -m scripts.benchmark_synthetic_modes --mode gemini --seeds 3 --pause-seconds 3 --max-api-errors 1 --output runtime/level1-final/gemini-full.json`. See [the final validation record](docs/LEVEL1_FINAL_VALIDATION.md) for outcomes and constraints.
+Score previously returned blind investigation outputs and generate isolated per-case HTML reports plus a standalone private `index.html` dashboard (with failure bucketing, evaluator digest, and immutable `"x"` mode first-run storage):
+
+```bash
+python -m benchmark.eval_reports \
+  --from-outputs <returned_blind_outputs_dir> \
+  --mapping <private_blind_to_case_mapping.json> \
+  --labels <private_labels.json> \
+  --out runtime/eval_private/round3 \
+  --run-label round3
+```
+
+Results are in [benchmark/scorecards/final/README.md](benchmark/scorecards/final/README.md). Model use and permission status are in [docs/USAGE_DECLARATION.md](docs/USAGE_DECLARATION.md).
+
+## Foundation for MORIARTY Lab and Reliability Platform
+
+The following Role 3 components expose stable, reusable interfaces for downstream platform work:
+
+- **Synthetic bundle generator & fault catalog:** `bundle_gen.make_bundle.build(...)`, `faults.base.get_catalog_fault(...)`, `benchmark.build_practice_bundles`.
+- **Runners:** `python -m agent.main` (Level 1) and `agent.level2.run_level2(...)` (Level 2 isolated orchestration with `integrity.json` and `provenance.json`).
+- **Evaluators & scorecards:** `benchmark.scoring.score_case` / `aggregate_scorecard`, `benchmark.level2_scoring.score_level2_case` / `aggregate_level2` / `format_level2_summary`.
+- **Unseen/sealed reporting:** `benchmark.eval_reports` (`classify_failure_bucket`, `render_error_html`, `render_eval_index`, `score_from_outputs`, `strip_holdout_env`, `compute_evaluator_digest`, `write_immutable_json`).
+- **Safety & isolation:** `agent.tools.BundleAdapter`, `ToolRegistry(..., start_call_id=...)`, `agent.safety.masking.mask_text`, `agent.safety.selftest.bundle_hash`, `faults.base.check_no_label_leak`.
 
 ## Example tool integration
+
+Create a healthy bundle first with `python -m bundle_gen.make_bundle`.
 
 ```python
 from agent.tools import BundleAdapter, ToolRegistry

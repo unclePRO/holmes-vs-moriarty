@@ -266,6 +266,8 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
             )
 
     def test_private_directories_isolated_and_gitignored(self) -> None:
+        import os
+
         catalog = discover_catalog_faults()
         for name in catalog:
             self.assertFalse(name.startswith("hidden_"), f"hidden fault leaked into catalog: {name}")
@@ -274,12 +276,29 @@ class TestCatalogAndHiddenDevFaults(unittest.TestCase):
         hidden_dir = REPO_ROOT / "faults" / "hidden_dev"
         holdout_dir = REPO_ROOT / "faults" / "final_holdout"
 
+        # Always verify gitignore rules protect both private directories, even on a fresh clone.
+        for sentinel in (
+            "faults/hidden_dev/_gitignore_check.py",
+            "faults/final_holdout/_gitignore_check.py",
+        ):
+            proc = subprocess.run(
+                ["git", "check-ignore", "-q", sentinel],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, f"Private directory NOT gitignored: {sentinel}")
+
         hidden_files = [p for p in hidden_dir.glob("*.py") if not p.name.startswith("_")]
         holdout_files = [p for p in holdout_dir.glob("*.py") if not p.name.startswith("_")]
-        self.assertGreaterEqual(len(hidden_files), 1, "Need >=1 private hidden_dev case")
-        self.assertGreaterEqual(len(holdout_files), 2, "Need >=2 untouched final_holdout cases")
 
-        # Parse holdout files statically without executing them (preserves untouched status).
+        # Private fixtures stay off GitHub, so fresh clones only contain placeholders.
+        # Set HOLMES_REQUIRE_PRIVATE_FIXTURES=1 on Role B's local machine to enforce counts.
+        if os.getenv("HOLMES_REQUIRE_PRIVATE_FIXTURES") == "1":
+            self.assertGreaterEqual(len(hidden_files), 1, "Need >=1 private hidden_dev case")
+            self.assertGreaterEqual(len(holdout_files), 2, "Need >=2 untouched final_holdout cases")
+
+        # When private fixtures are present locally, parse holdout files statically without executing them.
         for py_file in holdout_files:
             ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
 

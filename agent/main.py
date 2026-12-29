@@ -11,6 +11,7 @@ from report.render_html import render
 
 from agent.core.alert_grouping import primary_alert
 from agent.core.bundle_tools import RoleDTools
+from agent.core.budget import Budget
 from agent.core.diagnostic_evidence import payload
 from agent.core.llm_client import make_client
 from agent.core.loop import investigate
@@ -59,7 +60,7 @@ def main(argv=None) -> int:
                 raise ValueError("Mock tools require the packaged synthetic demo alert.")
             tools = MockToolRegistry()
         else:
-            tools = RoleDTools(bundle)
+            tools = RoleDTools(bundle, budget=Budget(used=1))
             alerts, alert_read = tools.alerts()
         client = make_client(selected_mode == "offline", require_gemini=selected_mode == "gemini", practice=not mock)
         tool_mode = "synthetic_mock" if mock else "role_d"

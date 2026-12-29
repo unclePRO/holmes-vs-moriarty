@@ -40,3 +40,18 @@ error_signatures:
     steps: [extract, load]
     component: auto
     priority: 55
+  - meaning: the database reported a standard login, permission or connection code
+    pattern: 'SQLSTATE\W{0,3}(?:(?:08|28)\w{3}|42501)'
+    component: auto
+    priority: 18
+  - meaning: a database driver could not open or keep the connection
+    pattern: '\b(?:psycopg2?|asyncpg|pymysql|sqlalchemy)\.[\w.]*(?:OperationalError|InterfaceError|ConnectionError)'
+    steps: [extract, load]
+    component: auto
+    priority: 72
+# Used only when no wording above matches. A file clue can prove a cause.
+# A change since the last good run is only named as a lead to check.
+clues:
+  - meaning: a credential or permission changed after the last good run
+    when: change_since_last_success
+    change_types: [secret, permission]

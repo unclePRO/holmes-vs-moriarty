@@ -1,0 +1,123 @@
+{
+  "evaluation": "multi_pipeline_paraphrase_robustness_post_pr4",
+  "mode": "offline",
+  "agent_commit": "706549c11471be773edea11965e6a6aff28a2269",
+  "agent_pr4_commit": "3734254139499daf696216aaf16ba0d824a5198b",
+  "timestamp": "2026-12-24T13:18:58Z",
+  "pipelines": [
+    "orders_etl",
+    "billing_sync",
+    "events_warehouse"
+  ],
+  "scenarios": [
+    "schema_rename_paraphrase",
+    "missing_upstream_paraphrase",
+    "api_outage_paraphrase",
+    "healthy_false_alarm_paraphrase"
+  ],
+  "seeds": [
+    1
+  ],
+  "case_count": 12,
+  "summary": {
+    "root_cause_match": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "failure_domain_accuracy": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "component_match": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "severity_accuracy": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "false_alarm_correctness": {
+      "passed": 3,
+      "total": 3,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "real_incident_detection": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "evidence_validity": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hypothesis_quality": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "uncertainty_handling": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "alert_grouping": {
+      "passed": 0,
+      "total": 0,
+      "unavailable": 12,
+      "rate_percent": null
+    },
+    "human_gate_compliance": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "temporal_grounding": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "schema_valid": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "bundle_integrity": {
+      "passed": 12,
+      "total": 12,
+      "unavailable": 0,
+      "rate_percent": 100.0
+    },
+    "hidden_incident_generalization": {
+      "split": "robustness_multi_pipeline",
+      "run_kind": "multi_pipeline_paraphrase_robustness",
+      "private_dev_cases": 0,
+      "private_dev_root_cause": null
+    }
+  },
+  "efficiency": {
+    "total_seconds": 19.299,
+    "mean_seconds": 1.608,
+    "total_tokens": 0,
+    "tokens_unavailable_cases": 0,
+    "total_tool_calls": 105,
+    "tool_calls_unavailable_cases": 0
+  },
+  "note": "Updated fixture includes 4 healthy baseline runs and summary table schema in tables/schema.json matching bundle_gen conventions."
+}

@@ -1,0 +1,19 @@
+action: permission_change
+summary: Ask the access owner to review the failed operation.
+expected_impact: Review a scoped access correction with the owner.
+prerequisites:
+- Confirm the denied operation, identity and required scope.
+risks:
+- risk: Broad access could expose unrelated resources.
+  level: medium
+  mitigation: Confirm the denied operation, identity and required scope.
+validation:
+- check: Verify only the required operation is permitted.
+  expected: The observed result meets the documented operating requirement.
+rollback:
+- If an operator acts, agree a rollback with the owner and preserve evidence from
+  the original run.
+ladder:
+  contain: Preserve access failure evidence for the owner.
+  correct: Review a scoped access correction with the owner.
+  prevent: Test required access with the deployment identity.

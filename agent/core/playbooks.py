@@ -62,6 +62,13 @@ def error_signatures() -> tuple:
     return tuple(sorted(found, key=lambda item: item[0]))
 
 
+@lru_cache(maxsize=1)
+def playbook_clues() -> tuple:
+    """Clues that identify a class without its error wording, as (domain, clue) pairs."""
+    return tuple((path.stem, clue) for path in sorted((_ROOT / "playbooks").glob("*.yaml"))
+                 for clue in _load(path.stem).get("clues", []))
+
+
 def classify_error(step: str, message: str, layout: Layout = Layout()) -> tuple[str, str] | None:
     """Return the failure class and component. Unknown wordings stay unresolved."""
     for _, domain, pattern, steps, role in error_signatures():

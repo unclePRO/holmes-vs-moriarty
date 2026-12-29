@@ -64,7 +64,7 @@ def test_real_world_error_wordings(healthy, tmp_path, fault, step, message, doma
     bundle, _ = broken(healthy, tmp_path, fault)
     replace_error(bundle, step, message)
     diagnosis, _ = run(bundle)
-    assert (diagnosis["status"], diagnosis["failure_domain"]) == ("diagnosed", domain)
+    assert (diagnosis["status"], diagnosis["failure_domain"]) == ("inconclusive" if domain == "other" else "diagnosed", domain)
 
 
 @pytest.mark.parametrize("message", ["Something went wrong", "processed 403 rows then stopped", "KeyError: 'region'"])
@@ -144,15 +144,18 @@ class _Suggests(PracticeOfflineClient):
     label = "gemini"
     answer = "api_dependency"
 
-    def propose_practice(self, alert, rows, classes):
-        assert rows and all(" ERROR " in row for row in rows) and len(classes) == 9
-        return self.answer
+    def advise_practice(self, packet, attempts):
+        assert packet["excerpts"] and len(packet["domains"]) == 9
+        return [{"domain": self.answer, "component": "unknown", "mechanism": "Dependency failure",
+                 "supports": [packet["excerpts"][0]["id"]], "contradicts": [],
+                 "explanation": "An error is visible.", "uncertainty": "The reason it failed is unknown.",
+                 "missing": [{"category": "logs", "condition": "Dependency response."}]}]
 
 
 @pytest.mark.parametrize(("answer", "status", "domain"), [
-    ("api_dependency", "diagnosed", "api_dependency"), ("other", "inconclusive", "other"), ("invented", "inconclusive", "other"),
+    ("api_dependency", "inconclusive", "other"), ("other", "inconclusive", "other"), ("invented", "inconclusive", "other"),
 ])
-def test_gemini_may_only_classify_a_real_unrecognised_error(healthy, tmp_path, answer, status, domain):
+def test_gemini_cannot_confirm_a_cause_from_a_real_but_uninformative_error(healthy, tmp_path, answer, status, domain):
     bundle, _ = broken(healthy, tmp_path, "api_dependency_outage")
     replace_error(bundle, "enrich", "Something went wrong")
     tools = RoleDTools(bundle)

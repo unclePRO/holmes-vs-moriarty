@@ -89,15 +89,16 @@ def test_practice_gemini_review_uses_filtered_evidence(healthy, tmp_path, monkey
     tools = RoleDTools(bundle)
     alerts, source = tools.alerts()
     client = GeminiClient("dummy-test-key", "synthetic-test-model", practice=True)
+    client.force_practice_review = True
 
     def generate(*, model, contents, config):
         review = json.loads(contents)
         assert model == "synthetic-test-model"
         assert config.response_mime_type == "application/json"
-        assert review["candidates"][0]["domain"] == "api_dependency"
-        assert any("has_more=true" in ref["quote"] for ref in review["candidates"][0]["evidence"])
+        assert review["competing_mechanisms"][0]["domain"] == "api_dependency"
+        assert any("has_more=true" in ref["quote"] for ref in review["excerpts"])
         assert "labels" not in review
-        response = types.Content(role="model", parts=[types.Part.from_text(text='{"domain":"api_dependency"}')])
+        response = types.Content(role="model", parts=[types.Part.from_text(text='{"hypotheses":[]}')])
         return types.GenerateContentResponse(
             candidates=[types.Candidate(content=response)],
             usage_metadata=types.GenerateContentResponseUsageMetadata(total_token_count=77),

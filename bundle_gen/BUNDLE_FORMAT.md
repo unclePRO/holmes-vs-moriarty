@@ -16,7 +16,7 @@ A partner drops yesterday's sales CSV into `gs://acme-sales-drop/daily/`. At 06:
 ```
 bundle/
   incident.json            JSON list of alerts (alert.schema.json). [] when healthy; faults fill it in
-  data/incoming/sales.csv  current source file (latest day)
+  data/incoming/sales.csv  current source file (latest day); reshape.py can also write .tsv, ;-separated .csv or .jsonl
   data/archive/            sales_YYYYMMDD.csv for earlier days (YYYYMMDD = the sales day)
   logs/pipeline.log        pipeline events
   logs/dashboard.log       dashboard refresh events
@@ -127,4 +127,4 @@ This format follows the shared contract on `main`: every file and folder the con
 - lineage fields `description`, `expected_behavior`, `business_impact`, `location`, `platform`, `external`
 - lineage edge field `"type": "service"`
 
-Rule for the team: nobody changes anything in `contracts/` unless everyone affected approves. Until the team merges this file into `main`, it is read from the branch `aviral-bundles`.
+Rule for the team: nobody changes anything in `contracts/` unless everyone affected approves.

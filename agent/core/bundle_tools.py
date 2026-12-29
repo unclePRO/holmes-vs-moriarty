@@ -14,14 +14,17 @@ def _repair_quarantined(text: str):
 
 
 class RoleDTools:
-    def __init__(self, bundle):
+    def __init__(self, bundle, budget=None, *, start_call_id=1):
         from agent import tools
 
         if not hasattr(tools, "BundleAdapter") or not hasattr(tools, "ToolRegistry"):
             raise ValueError("Member D's BundleAdapter and ToolRegistry are missing. Use a checkout with origin/role-d's tools.")
-        self.registry = tools.ToolRegistry(tools.BundleAdapter(bundle))
+        self.registry = tools.ToolRegistry(tools.BundleAdapter(bundle), start_call_id=start_call_id)
         self._observed_revisions = set()
         self._discovered = None
+        self.budget = budget
+        self._table_schema = None
+        self._summary_header = ""
 
     def alerts(self) -> tuple[list[dict], dict]:
         envelope = self.registry.call("read_file_head", path="incident.json", n=500)
@@ -48,13 +51,35 @@ class RoleDTools:
     def discover(self) -> dict:
         """List the bundle and read its dependency map once, then fix the approved reads."""
         if self._discovered is None:
-            listing = self.registry.call("list_files", dir=".")
-            lineage, envelope = self.lineage()
-            files = listing["output"].splitlines() if listing["ok"] else []
+            self._discovered = {}
+            files = []
+            lineage = None
+            if self.budget is None or self.budget.allow_call():
+                listing = self.registry.call("list_files", dir=".")
+                self._discovered["listing"] = listing
+                files = listing["output"].splitlines() if listing["ok"] else []
+            if self.budget is None or self.budget.allow_call():
+                lineage, envelope = self.lineage()
+                self._discovered["lineage"] = envelope
             self.layout = resolve_layout(lineage, files)
             self.reads = approved_reads(self.layout)
-            self._discovered = {"listing": listing, "lineage": envelope}
         return self._discovered
+
+    def scope(self, alert):
+        discovered = self.discover()
+        listing = discovered.get("listing")
+        lineage = discovered.get("lineage")
+        try:
+            graph = json.loads(lineage["output"]) if lineage and usable_result(lineage) else {}
+        except ValueError:
+            graph = {}
+        graph = graph if isinstance(graph, dict) else {}
+        paths = listing["output"].splitlines() if listing and listing["ok"] else []
+        self.layout = resolve_layout(graph, paths, alert["signal"])
+        self._table_schema = None
+        self._summary_header = ""
+        self.reads = approved_reads(self.layout)
+        return self.layout
 
     def bundle_layout(self):
         self.discover()
@@ -72,8 +97,13 @@ class RoleDTools:
         result = self.registry.call(name, **args)
         if name == "git_log" and usable_result(result):
             self._observed_revisions = set(re.findall(r"(?m)^[0-9a-f]{40}(?= )", result["output"]))
-        if name == "read_file_head" and args["path"] == "tables/schema.json" and usable_result(result):
-            self.reads = approved_reads(self.layout, totals_query(self.layout, result["output"]))
+        if name == "read_file_head" and usable_result(result):
+            if args["path"] == "tables/schema.json":
+                self._table_schema = result["output"]
+            elif args["path"] == f"tables/{self.layout.summary}.csv" and result["output"]:
+                self._summary_header = result["output"].splitlines()[0]
+            if self._table_schema:
+                self.reads = approved_reads(self.layout, totals_query(self.layout, self._table_schema, self._summary_header))
         return result
 
     def verify_claims(self, claims: list[dict], results: list[dict]) -> dict:
