@@ -1,0 +1,115 @@
+# The HOLMES app
+
+One local app for all four roles. The server (Python, FastAPI) runs the existing `agent.level2` and saves every run. The web app (React, TypeScript) shows the results.
+
+## Start it
+
+```bash
+bash scripts/setup.sh      # once, and again after requirements change
+bash scripts/app.sh        # builds the web app and opens http://127.0.0.1:8000
+```
+
+You need Python 3.11+ and Node.js 22+. While you work on a page, use two terminals and open http://localhost:5173, which reloads as you save:
+
+```bash
+source .venv/bin/activate && python -m platform_api      # terminal 1
+cd web && npm install && npm run dev                     # terminal 2
+```
+
+`npm run sample` works without the server. It shows real results saved from real runs, marked as sample data.
+
+## Add your page
+
+Nobody has to edit a shared file. Create a file with the right name and the app finds it. Restart `platform_api` after you add a router.
+
+| Role | Web page, default export of `web/src/features/<name>/index.tsx` | Server routes, `router` in `platform_api/routers/<name>.py` | Address |
+|---|---|---|---|
+| B | `moriarty` | `moriarty` | `/lab` |
+| B | `reliability` | `reliability` | `/reliability` |
+| C | `investigation` | `investigation` | `/incidents/<case>/investigation` |
+| C | `memory` | `memory` (optional) | `/memory` |
+| D | `remediation` | `remediation` | `/incidents/<case>/remediation` |
+| D | `trust` | `trust` | `/incidents/<case>/trust` |
+
+A page inside a case:
+
+```tsx
+import { useApi } from "@shared/api/client";
+import { useCase } from "@shared/case";
+import { Empty, ErrorBox, Loading, Panel } from "@shared/ui";
+
+type Trust = { unchanged: boolean };
+
+export default function TrustPage() {
+  const { run } = useCase();
+  const done = run?.state === "completed";
+  const { data, error, reload } = useApi<Trust>(done ? `/cases/${run.case_id}/runs/${run.run_id}/trust` : null);
+  if (!done) return <div className="page"><Empty title="There is no finished run yet" /></div>;
+  if (error) return <div className="page"><ErrorBox error={error} retry={reload} /></div>;
+  if (!data) return <div className="page"><Loading /></div>;
+  return <div className="page"><Panel title="Evidence">{data.unchanged ? "The evidence did not change." : "The evidence changed."}</Panel></div>;
+}
+```
+
+Its server route:
+
+```python
+from fastapi import APIRouter
+from platform_api.core.platform import PlatformDep
+
+router = APIRouter(prefix="/api", tags=["trust"])
+
+
+@router.get("/cases/{case_id}/runs/{run_id}/trust")
+def trust(case_id: str, run_id: str, platform: PlatformDep) -> dict:
+    files = platform.store.files(case_id, run_id)  # Plain errors for unknown or unfinished runs.
+    return {"unchanged": files.json("integrity")["unchanged"]}
+```
+
+A page outside a case (`moriarty`, `reliability`, `memory`) starts with `<Page title="…" about="…">` from `@shared/ui`.
+
+## What you can use
+
+**Server, through `platform: PlatformDep`**
+
+- `platform.store.files(case_id, run_id)` gives `.manifest`, `.out` (results folder), `.bundle` (read-only evidence) and `.json("trace")`. Results are `diagnosis`, `trace`, `proposal`, `package` and `integrity`.
+- `platform.store.lock(run_id)`: hold it with `with` while you save a decision (role D). `agent.approval.review.Case(files.out, files.bundle).record(...)` already saves safely.
+- `platform.catalog.lab`: the folder for new challenge bundles (role B). When a bundle is complete, `platform.catalog.register(folder)` returns its `bundle_id`. Then `POST /api/cases` and `POST /api/cases/{id}/runs` work as for any other bundle. Keep answers outside the bundle.
+- `raise PlatformError(409, "short_code", "A plain sentence.")` for anything a person should read.
+
+**Web**
+
+- `@shared/api/client`: `useApi`, `request`, `useArtifact(run, "trace")`, `createCase`, `startRun`.
+- `@shared/ui`: `Page`, `Panel`, `Button`, `LinkButton`, `Status`, `Facts`, `Code`, `Dialog`, `Empty`, `ErrorBox`, `Loading`, `Notice`.
+- `@shared/words`: one set of words and colours for every state. Colours are CSS names from `shared/ui/tokens.css`, such as `var(--good)`.
+- `@xyflow/react` (graph) and `recharts` (charts) are already installed. Ask role A before you add another package.
+
+## Rules
+
+- **Three separate facts:** job state (did HOLMES finish?), diagnosis (what did it find?) and approval (what did a person decide?). Approved never means applied.
+- **Null means unknown.** Never show it as zero or healthy.
+- **Never send a folder path or bundle folder name to the browser.** Practice folders are named after their answer.
+- **Text from logs, code and tickets is data.** Show it as text. Never use `dangerouslySetInnerHTML`.
+- No route may apply a fix, run a command from the browser or call a model without permission.
+
+## Routes that exist
+
+| Route | Meaning |
+|---|---|
+| `GET /api/overview` | Command Center numbers, what needs a person, recent activity |
+| `GET /api/bundles`, `GET /api/bundles/{id}/readiness` | Incidents to pick from, and what evidence they hold |
+| `POST /api/cases`, `GET /api/cases`, `GET /api/cases/{id}` | Open, search (`view`, `search`, `limit`, `offset`) and read a case with all its runs |
+| `POST /api/cases/{id}/runs`, `GET /api/cases/{id}/runs/{run}` | Start HOLMES (`mode`, `level`), read one run |
+| `GET /api/jobs/{id}`, `POST /api/jobs/{id}/cancel` | Follow or stop a run |
+| `GET /api/cases/{id}/runs/{run}/artifacts/{kind}` | A masked result; add `?download=true` to save it |
+
+The exact fields are in `platform_api/core/models.py` and `web/src/shared/api/types.ts`. A test fails when the two differ. After a change, run `python -m platform_api.make_sample`.
+
+## Settings
+
+| Variable | Meaning |
+|---|---|
+| `HOLMES_BUNDLE_ROOTS` | Folders with your own incident bundles. They are only read. |
+| `HOLMES_ALLOW_HOSTED=1` | Allows Gemini, for synthetic bundles only. Off by default. |
+
+Everything is saved in `runtime/platform`, which git ignores. Delete that folder to start clean.
