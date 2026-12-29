@@ -757,6 +757,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .workspace.collapse-left { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
+  .topbar-left, .topbar-right { flex-wrap: wrap; width: 100%; }
+  .case-select { max-width: 100%; width: 100%; }
   .workspace, .two-col, .three-col { grid-template-columns: 1fr; height: auto; overflow: visible; }
   .tm-lane-row { grid-template-columns: 1fr; }
   .graph-minimap, .graph-hint { display: none; }
