@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -34,20 +35,43 @@ def test_setup_runs_again_only_when_requirements_change(monkeypatch, tmp_path):
     assert not setup.is_ready()
 
 
-def test_the_web_pages_are_built_only_when_they_changed(monkeypatch, tmp_path):
+def test_the_web_pages_are_built_when_their_content_changed(monkeypatch, tmp_path):
     monkeypatch.setattr(app, "WEB", tmp_path)
-    monkeypatch.setattr(app, "BUILT", tmp_path / "dist" / "index.html")
-    for name in ("src/a.ts", "public/b.png", "index.html", "vite.config.ts", "package-lock.json"):
+    monkeypatch.setattr(app, "BUILT", tmp_path / "dist" / ".built-from")
+    for name in ("src/a.ts", "public/b.png", "index.html", "vite.config.ts", "tsconfig.json", "package.json", "package-lock.json", "dist/index.html"):
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).touch()
-        os.utime(tmp_path / name, (100, 100))
     assert app.needs_build()
-    (tmp_path / "dist").mkdir()
-    (tmp_path / "dist" / "index.html").touch()
-    os.utime(tmp_path / "dist" / "index.html", (200, 200))
+    app.BUILT.write_text(app.sources(), encoding="utf-8")
     assert not app.needs_build()
-    os.utime(tmp_path / "src" / "a.ts", (300, 300))
+    (tmp_path / "src" / "a.ts").write_text("new", encoding="utf-8")
+    os.utime(tmp_path / "src" / "a.ts", (100, 100))  # From a zip: newer content with an older date.
     assert app.needs_build()
+    app.BUILT.write_text(app.sources(), encoding="utf-8")
+    (tmp_path / "src" / "a.ts").rename(tmp_path / "src" / "b.ts")
+    assert app.needs_build()
+
+
+def test_a_failed_build_is_tried_again(monkeypatch, tmp_path):
+    monkeypatch.setattr(app, "WEB", tmp_path)
+    monkeypatch.setattr(app, "BUILT", tmp_path / "dist" / ".built-from")
+    monkeypatch.setattr(app, "INSTALLED", tmp_path / "node_modules" / ".installed-from")
+    monkeypatch.setattr("shutil.which", lambda name: name)
+    monkeypatch.setattr("subprocess.run", lambda *_a, **_k: SimpleNamespace(stdout="v22.1.0"))
+    for name in ("src/a.ts", "public/b.png", "index.html", "vite.config.ts", "tsconfig.json", "package.json", "package-lock.json", "dist/index.html", "node_modules/x"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).touch()
+    done = []
+
+    def broken(*command, cwd):
+        done.append(command[1])
+        if command[1] == "run":
+            raise SystemExit("This step failed")
+    monkeypatch.setattr(setup, "run", broken)
+    for _ in range(2):
+        with pytest.raises(SystemExit):
+            app.build()
+    assert done == ["ci", "run", "run"] and app.needs_build()  # Packages are installed once, the build is repeated.
 
 
 def test_missing_tools_are_explained(monkeypatch):
