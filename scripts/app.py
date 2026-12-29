@@ -7,6 +7,7 @@ The first start also does the setup and builds the web pages. It needs Python 3.
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,15 +16,29 @@ import sys
 import setup
 
 WEB = setup.ROOT / "web"
-BUILT = WEB / "dist" / "index.html"
+BUILT = WEB / "dist" / ".built-from"  # Written after a finished build.
+INSTALLED = WEB / "node_modules" / ".installed-from"  # Written after a finished install.
 
 
-def newest(*places: Path) -> float:
-    return max(path.stat().st_mtime for place in places for path in ([place] if place.is_file() else place.rglob("*")) if path.is_file())
+def fingerprint(*places: Path) -> str:
+    """Compares contents, not dates: files from a zip or a copy keep their old dates."""
+    total = hashlib.sha256()
+    for place in places:
+        for path in [place] if place.is_file() else sorted(item for item in place.rglob("*") if item.is_file()):
+            total.update(path.relative_to(WEB).as_posix().encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+    return total.hexdigest()
+
+
+def sources() -> str:
+    return fingerprint(WEB / "src", WEB / "public", *(WEB / name for name in ("index.html", "vite.config.ts", "tsconfig.json", "package.json", "package-lock.json")))
+
+
+def same(stamp: Path, value: str) -> bool:
+    return stamp.is_file() and stamp.read_text(encoding="utf-8") == value
 
 
 def needs_build() -> bool:
-    return not BUILT.is_file() or newest(WEB / "src", WEB / "public", WEB / "index.html", WEB / "vite.config.ts", WEB / "package-lock.json") > BUILT.stat().st_mtime
+    return not (WEB / "dist" / "index.html").is_file() or not same(BUILT, sources())
 
 
 def build() -> None:
@@ -34,10 +49,13 @@ def build() -> None:
     if version[1:].split(".")[0].isdigit() and int(version[1:].split(".")[0]) < 22:
         raise SystemExit(f"Node.js 22 or newer is required. This is {version}.")
     print("Building the web pages (the first time takes a minute)...", flush=True)
-    done = WEB / "node_modules" / ".package-lock.json"  # npm writes this file last, so a stopped install is repeated.
-    if not done.is_file() or done.stat().st_mtime < (WEB / "package-lock.json").stat().st_mtime:
+    packages = fingerprint(WEB / "package-lock.json")
+    if not same(INSTALLED, packages):
         setup.run(npm, "ci", "--no-fund", "--no-audit", cwd=WEB)
+        INSTALLED.write_text(packages, encoding="utf-8")
+    before = sources()
     setup.run(npm, "run", "--silent", "build", cwd=WEB)
+    BUILT.write_text(before, encoding="utf-8")
 
 
 def main() -> int:

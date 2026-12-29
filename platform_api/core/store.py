@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
+import json
 from pathlib import Path
 import threading
 
@@ -17,7 +18,7 @@ from pydantic import ValidationError
 from platform_api.core.catalog import Catalog
 from platform_api.core.errors import PlatformError, not_found
 from platform_api.core.files import is_id, new_id, now, read_json, write_json
-from platform_api.core.models import ApprovalState, BundleSummary, CaseDetail, CaseSummary, DiagnosisStatus, RunManifest, RunSummary, Severity
+from platform_api.core.models import ApprovalState, BundleSummary, CaseDetail, CaseSummary, DiagnosisStatus, RunManifest, RunSummary, Severity, Verdict
 from platform_api.core.plain import plain_cause, plain_next
 
 FILES = {"diagnosis": "diagnosis.json", "trace": "trace.json", "proposal": "proposal.json", "package": "package.json",
@@ -38,6 +39,19 @@ class RunFiles:
         if data is None:
             raise PlatformError(409, "artifact_unavailable", "This run did not produce that result.")
         return data
+
+
+def verdict(attack: object, status: str | None, kind: str | None, place: str | None) -> Verdict | None:
+    """Was HOLMES right about an attack? The sealed answer counts only after a person has opened it."""
+    if not isinstance(attack, dict) or not attack.get("opened") or status in {None, "inconclusive"}:
+        return None
+    try:
+        answer = json.loads(attack["answer"])
+        if (kind, status) != (answer["type"], answer["result"]):
+            return "wrong"
+        return "right" if place in {answer["starts_at"], *attack["accepted"]} else "half"
+    except (KeyError, TypeError, ValueError):
+        return None  # A damaged record must not hide the incident.
 
 
 def _one_of(allowed, value):
@@ -80,7 +94,12 @@ class CaseStore:
             raise not_found("case")
         runs = self.runs(case_id)
         active = next((run.run_id for run in runs if run.state in ACTIVE), None)
-        return CaseDetail(**data, run_count=len(runs), active_run_id=active, latest_run=runs[0] if runs else None, runs=runs)
+        last = runs[0] if runs else None
+        checked = verdict(self.attack(case_id), last.diagnosis_status, last.failure_domain, last.first_affected_component) if last and data.get("attack") else None
+        return CaseDetail(**data, run_count=len(runs), active_run_id=active, latest_run=last, runs=runs, checked=checked)
+
+    def attack(self, case_id: str) -> object:
+        return read_json(self.folder(case_id) / "attack.json")
 
     def cases(self) -> list[CaseDetail]:
         found = []

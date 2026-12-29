@@ -103,6 +103,7 @@ def test_search_and_pages(client):
     first, second = open_case(client, 0), open_case(client, 1)
     assert client.get("/api/cases?limit=1").json()["total"] == 2 and client.get("/api/cases?limit=1").json()["items"][0]["case_id"] == second["case_id"]
     assert client.get("/api/cases", params={"search": first["case_id"]}).json()["total"] == 1
+    assert client.get("/api/cases", params={"search": "sales_summary total"}).json()["total"] == client.get("/api/cases", params={"search": "sales summary total"}).json()["total"]
     assert client.get("/api/cases?view=not_started").json()["total"] == 2 and client.get("/api/cases?view=nonsense").status_code == 422
 
 
@@ -258,7 +259,7 @@ def test_a_feature_without_a_router_does_not_stop_the_app(monkeypatch, tmp_path)
     monkeypatch.setitem(sys.modules, "platform_api.routers.moriarty", ready)
     monkeypatch.setattr("platform_api.app.OPTIONAL", ["trust", "moriarty"])
     monkeypatch.setattr("importlib.util.find_spec", lambda _path: True)
-    assert create_app(Settings(data=tmp_path / "data", practice=tmp_path / "none")).state.platform.features == ["moriarty"]
+    assert create_app(Settings(data=tmp_path / "data", practice=tmp_path / "none")).state.platform.features == ["investigation", "memory", "moriarty"]
 
 
 def test_the_tab_icons_are_real_pictures(practice, tmp_path):

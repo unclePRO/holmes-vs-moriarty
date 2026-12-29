@@ -18,7 +18,7 @@
 .case-head > .wide { padding-top: var(--s5); display: flex; flex-direction: column; gap: var(--s1); }
 .case-head { border-bottom: 1px solid var(--line); background: var(--surface); }
 .case-head h1 { font-size: 24px; }
-.tabs { display: flex; gap: var(--s5); margin-top: var(--s3); overflow-x: auto; } .tabs a { display: block; padding: 10px 0; color: var(--soft); text-decoration: none; border-bottom: 3px solid transparent; } .tabs a:hover { color: var(--ink); }
+.tabs { display: flex; white-space: nowrap; gap: var(--s5); margin-top: var(--s3); overflow-x: auto; } .tabs a { display: block; padding: 10px 0; color: var(--soft); text-decoration: none; border-bottom: 3px solid transparent; } .tabs a:hover { color: var(--ink); }
 .tabs a.active { color: var(--ink); font-weight: 700; border-color: var(--accent); }
 .runs li { display: grid; grid-template-columns: 1fr max-content; gap: 2px var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); } .runs .small { grid-column: 1 / -1; } .runs [aria-current] a { color: var(--ink); font-weight: 700; text-decoration: none; }
 @media (max-width: 860px) { .split.even { grid-template-columns: minmax(0, 1fr); } .follow { position: static; } .attention li, .activity li { grid-template-columns: minmax(0, 1fr); padding-inline: var(--s4); } .activity li { padding-inline: 0; } .attention .status { justify-self: start; } }

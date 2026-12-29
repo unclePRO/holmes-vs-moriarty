@@ -13,6 +13,7 @@ SCHEMA_VERSION = "1"
 JobState = Literal["queued", "running", "completed", "failed", "cancelled"]
 DiagnosisStatus = Literal["diagnosed", "inconclusive", "false_alarm"]
 ApprovalState = Literal["proposed", "approved", "rejected", "needs_investigation", "not_applicable"]
+Verdict = Literal["right", "half", "wrong"]
 Severity = Literal["none", "low", "medium", "high", "critical"]
 SourceKind = Literal["synthetic", "authorized_local"]
 Mode = Literal["offline", "gemini"]
@@ -101,6 +102,7 @@ class CaseSummary(BaseModel):
     created_at: str
     alerts: list[Alert]
     attack: bool = False  # MORIARTY broke this one on purpose, from the Attack page.
+    checked: Verdict | None = None  # Was HOLMES right? Only for an attack whose answer somebody has opened.
     run_count: int = 0
     active_run_id: str | None = None
     latest_run: RunSummary | None = None
