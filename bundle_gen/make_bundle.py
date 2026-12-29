@@ -23,6 +23,7 @@ import json
 import os
 import random
 import shutil
+import stat
 import subprocess
 import sys
 from datetime import date, datetime, time, timedelta, timezone
@@ -389,10 +390,18 @@ def build_repo(repo: Path, today: date):
 
 # ---------------------------------------------------------------- build
 
+def _force_remove_readonly(func, path, _exc) -> None:
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
 def prepare_out(out: Path) -> None:
     if out.exists():
         if (out / MARKER).exists():
-            shutil.rmtree(out)
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(out, onexc=_force_remove_readonly)
+            else:
+                shutil.rmtree(out, onerror=_force_remove_readonly)
         elif any(out.iterdir()):
             raise SystemExit(f"Refusing to overwrite a folder that is not a generated bundle: {out}")
     out.mkdir(parents=True, exist_ok=True)
