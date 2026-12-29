@@ -21,7 +21,7 @@ code, pre { font-family: var(--mono); font-size: 13px; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 22px; border: 1px solid var(--field); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-weight: 700; text-decoration: none; cursor: pointer; }
 .button:hover { border-color: var(--ink); } .button:disabled { opacity: .55; cursor: default; }
-.button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .button.danger { background: var(--bad); border-color: var(--bad); color: var(--surface); } .button.approve { background: var(--good); border-color: var(--good); color: var(--surface); }
+.button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .button.danger { background: var(--danger, var(--bad)); border-color: var(--danger, var(--bad)); color: var(--on-danger, var(--surface)); } .button.approve { background: var(--good); border-color: var(--good); color: var(--surface); }
 
 .status { display: inline-block; padding: 1px 10px; border-radius: 4px; font-size: var(--small); font-weight: 600; white-space: nowrap; color: var(--calm); background: var(--calm-ground); }
 .status.good { color: var(--good); background: var(--good-ground); } .status.wait { color: var(--wait); background: var(--wait-ground); } .status.bad { color: var(--bad); background: var(--bad-ground); }

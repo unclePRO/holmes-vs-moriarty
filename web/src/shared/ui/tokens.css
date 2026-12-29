@@ -16,11 +16,14 @@
   --accent: #8fbcf5; --on-accent: #0a1a30;
   --good: #8fdcac; --good-ground: #17382a; --wait: #f3c878; --wait-ground: #3f2f10; --bad: #ffaca4; --bad-ground: #4a1f1c; --calm: #c3d5cb; --calm-ground: #273a33;
 }
-/* MORIARTY's side. It looks the same in light and dark, because it is a place and not a theme. */
+/* MORIARTY's side. Red only for the bar, the chosen option and the main button. The rest stays quiet, in light and in dark. */
 :root[data-mode="moriarty"] {
-  color-scheme: dark;
-  --ground: #6b0f1f; --surface: #7e1b2c; --sunken: #570b18; --shell: #4c0915; --on-shell: #fff1f0; --on-shell-soft: #f3c3c3;
-  --ink: #fff1f0; --soft: #f6cfcd; --line: #97394a; --field: #cf8890;
-  --accent: #ffd9d6; --on-accent: #4c0915;
-  --good: #b9f0cd; --good-ground: #174432; --wait: #ffdb9a; --wait-ground: #57390a; --bad: #ffe6e3; --bad-ground: #a32a3c; --calm: #ffe6e3; --calm-ground: #570b18;
+  --ground: #f7f3f2; --surface: #ffffff; --sunken: #efe6e5; --shell: #6b0f1f; --on-shell: #fff4f3; --on-shell-soft: #ecc3c4;
+  --ink: #2a1518; --soft: #69494d; --line: #e2d3d2; --field: #a68488;
+  --accent: #8f1428; --on-accent: #ffffff; --bad: #a3182d; --bad-ground: #fbeaea; --calm: #5b3a3f; --calm-ground: #efe6e5;
+}
+:root[data-mode="moriarty"][data-theme="dark"] {
+  --ground: #161112; --surface: #20181a; --sunken: #110d0e; --shell: #4a0c17; --on-shell: #fbeceb; --on-shell-soft: #d9a9ab;
+  --ink: #f3e8e7; --soft: #c4adae; --line: #3b2c2f; --field: #8a6e72;
+  --accent: #ffb3b5; --on-accent: #2b070d; --danger: #b3263a; --on-danger: #ffffff; --bad: #ffa9ad; --bad-ground: #3b161c; --calm: #dcc7c8; --calm-ground: #33262a;
 }

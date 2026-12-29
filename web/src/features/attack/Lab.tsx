@@ -50,7 +50,7 @@ export function Lab() {
             </section>
           </div>
           <div className="stack launch">
-            <div data-theme="light"><Report sales={data.report} /></div>
+            <Report sales={data.report} />
             {failed && <ErrorBox error={failed} />}
             <Button look="danger" className="wide-button" disabled={busy} onClick={attack}>{busy ? "Breaking it…" : "Break it"}</Button>
           </div>
