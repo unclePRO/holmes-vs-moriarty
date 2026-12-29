@@ -6,19 +6,21 @@ import { READS } from "./data";
 /** What the investigation engine says about a run. Only the parts these pages show. */
 export interface Part {
   node_id: string; component_id: string; status: "first_affected" | "observed_degraded" | "evidenced_healthy" | "unknown"; layer: number;
-  is_potential_blast_radius: boolean; description: string | null; expected_behavior: string | null; business_impact: string | null; call_ids: number[];
+  type: string; is_potential_blast_radius: boolean; description: string | null; expected_behavior: string | null; business_impact: string | null; call_ids: number[];
 }
 export interface StudioEvent {
   event_id: string; lane: "incident" | "investigator" | "review"; event_type: string; summary: string; detail: string; observed_at: string | null;
   component_ids: string[]; call_ids: number[]; hypothesis_ids: string[];
 }
-export interface Hypothesis { hypothesis_id: string; name: string; display_status: string; scored_evidence: { observation: string; classification: string }[] }
+export interface Hypothesis { hypothesis_id: string; name: string; display_status: string; support_weight: number; contradiction_weight: number; recorded_score: number | null; scored_evidence: { observation: string; classification: string; call_ids: number[] }[] }
 export interface Studio {
   status: DiagnosisStatus; diagnosis: { failure_domain: string; first_affected_component: string };
   alerts: { alert_id: string; signal: string; time: string | null; role: string; justification_call_ids: number[] }[];
   pipeline: { lineage_available: boolean; nodes: Part[]; edges: { edge_id: string; source: string; target: string; is_observed_propagation: boolean; is_potential_propagation: boolean }[] };
   events: StudioEvent[]; hypotheses: Hypothesis[];
-  evidence: { call_id: number | null; tool: string; category: string; args: Record<string, unknown>; component_ids: string[] }[];
+  evidence: { call_id: number | null; tool: string; category: string; args: Record<string, unknown>; component_ids: string[]; truncated: boolean }[];
+  impact: { potential_downstream: string[]; unaffected_verified: string[] };
+  budget: { tokens_reported: number | null; tokens_limit: number | null; stopped_reason: string | null };
   causal_graph: { nodes: { kind: string; label: string; detail: string }[] };
   review: { available_revisions: number[] };
 }
@@ -29,10 +31,10 @@ export interface Comparison {
 }
 export interface Remembered {
   memory_id: string; case_id: string; run_id: string; title: string; plain_cause: string | null; status: DiagnosisStatus; failure_domain: string; first_affected_component: string;
-  approval_state: ApprovalState | null; attack: boolean; checked: Verdict | null; match_explanations: { feature: string }[];
+  approval_state: ApprovalState | null; attack: boolean; checked: Verdict | null; similarity_score: number | null; match_explanations: { feature: string }[];
 }
 export interface Guide {
-  playbook_id: string; name: string; kind: "diagnostic" | "remediation"; description: string; first_evidence_to_gather: string[];
+  playbook_id: string; name: string; kind: "diagnostic" | "remediation"; description: string; first_evidence_to_gather: string[]; error_signature_count: number; clue_count: number;
   typical_hypotheses: { name: string; checks?: string[]; rules_out_if?: string }[]; raw_fields: { ladder?: { contain?: string; correct?: string; prevent?: string } };
 }
 
@@ -52,6 +54,8 @@ export function why(item: Remembered): string {
   const text = Object.keys(REASON).filter(key => has.has(key)).map(key => REASON[key]).join(", ");
   return text.replace(/^./, first => first.toUpperCase());
 }
+/** The engine's own number, from 0 to 100. It says how alike two incidents are, not how likely the same cause is. */
+export const match = (item: Remembered) => (item.similarity_score === null ? "" : `${Math.round(item.similarity_score * 100)}% alike`);
 /** read_logs becomes "Read the log". A name without its own words loses the underscores. */
 export const reading = (tool: string) => READS[tool] ?? plainName(tool);
 export const plainName = (name: string) => (component(name) ?? name).replace(/^./, first => first.toUpperCase());

@@ -1,83 +1,112 @@
-# HOLMES × MORIARTY — Level 1 design
+# HOLMES × MORIARTY: design document
 
-HOLMES investigates evidence from a synthetic data-platform incident, compares explanations and produces a diagnosis with exact citations. MORIARTY creates seeded faults in copies of a healthy bundle and scores the diagnosis in a separate evaluator.
+SHAASTRA 2027, IITM FedEx SMART Center Hackathon, Level 2. Team: Sam Thomas, Shathiya K, Mathivadhini S, Aviral Pandey.
 
-## Architecture and trust boundary
+**HOLMES** investigates a failed data pipeline, finds the cause, suggests the smallest safe fix and stops at a person. **MORIARTY** breaks copies of a healthy pipeline in known ways, so we can check whether HOLMES is right. Both work on synthetic data only.
+
+## 1. Architecture
 
 ```text
-A: healthy bundle + playbooks                         A: HTML report
-          ↓                                                 ↑
-B: faulted copy → D: adapter, masked tools → C: investigation → schema-valid JSON
-          ↓                     ↓                            ↓
-B: evaluator-only labels     Tool audit                 Trace and usage
+MORIARTY (keeps the answer)
+      |  broken copy of the pipeline, called an incident bundle
+      v
+Bundle adapter -> 12 read-only tools -> Investigation -> Verifier -> Diagnosis
+                  (masked, logged)      (playbooks)                      |
+                                                                         v
+Person <- Approval gate <- Sealed package <- Check on a copy <- Fix playbook
+  |  approve, reject
+  |  or look again ---------> HOLMES reads more and makes a new version
 ```
 
-The diagnosing agent receives the path to one synthetic bundle. It reads alerts, logs, runs, schema, metrics, lineage and other approved artifacts through Role D’s registry. C restricts tool arguments to bounded reads. A SQLite query compares the current summary with the raw table inside an in-memory snapshot. Git inspection is limited to recently observed commit IDs. The agent writes its diagnosis, trace and report outside the bundle. B compares the healthy and faulted bundle manifests before and after execution.
+| Part | What it does | Code |
+|---|---|---|
+| Adapter and tools | The only way to read a bundle. Paths cannot leave it | `agent/tools/` |
+| Investigation | Reads the alert, tests possible causes, scores them | `agent/core/` |
+| Playbooks | What to check and what to suggest, per failure class | `playbooks/`, `playbooks/remediation/` |
+| Remediation and approval | Builds the fix, checks it, seals the package, records decisions | `agent/remediation/`, `agent/approval/` |
+| MORIARTY | 41 repeatable faults in the public catalog, plus experimental ones | `faults/`, `platform_api/services/moriarty/` |
+| Evaluation | Scores answers with keys that the agent never sees | `benchmark/` |
+| App | Dashboard, incidents, Lab and results on the user's own computer | `platform_api/`, `web/` |
 
-D masks likely secrets and personal data, quarantines instruction-like lines, and records tool results with call IDs. HOLMES treats tool text as data. The verifier checks that quoted evidence occurs in the corresponding masked response. The renderer escapes untrusted text. These checks establish quote authenticity and safe presentation for the tested fixtures. Causal relevance still depends on the investigation.
+The app starts HOLMES in a separate process for each incident. It gives HOLMES the evidence and an output folder, never the answer. A bundle holds the alerts, logs, run history, metrics, settings, table samples, code history, dependency map, tickets and past incidents.
 
-The adapter confines paths to the authorized bundle and rejects traversal and symlink escapes. Role D’s registry applies output, row and query limits. The in-memory audit records masked results using the shared tool envelope. The write-denial self-test uses a disposable fixture.
+## 2. Investigation framework
 
-## Bundles, playbooks, and reporting
+1. **Detect.** Read the alerts. Group alerts only when timing and the dependency map connect them. Decide if there is a real incident.
+2. **Pick a playbook.** The failing step and the error point to one of nine classes. `generic.yaml` is used when nothing fits.
+3. **Test rival causes.** Each cause has checks and a rule-out condition. A missing column, for example, needs the error, the agreed columns and the real file header.
+4. **Score.** `score = (1 + support) / (2 + support + contradiction)`. Direct evidence counts 2, indirect 1, and repeats count once. Scores rank causes. They are not probabilities.
+5. **Set the confidence.** Independent sources that agree (0.30), rivals ruled out (0.25), a timeline that fits (0.25) and direct evidence (0.20), minus penalties for contradictions and dropped claims.
+6. **Verify.** Every quote must exist in real tool output. Claims with made-up quotes are dropped.
+7. **Answer.** Cause found, false alarm or not sure. "Not sure" lists the missing evidence and names no cause.
 
-Role A provides the evidence HOLMES reads and the report a human reads: seeded incident bundles, YAML playbooks, and a standalone HTML report. The adapter is the only code that knows the bundle layout, so supporting an organizer-specific format is confined to that boundary; the playbooks and report do not need to change.
+HOLMES works offline with fixed rules. Gemini is optional. It can review the answer or suggest a class for an unknown error, but it cannot add a cause that the evidence does not show.
 
-Practice bundles include run history, metrics, deployed and repository configuration, Git and change history, a dependency map with criticality and SLA metadata, and synthetic past incidents. The dependency map supports blast-radius analysis: downstream components are possible impacts, while the report labels only evidence-backed components as affected. Missing SLA, criticality, or business-impact metadata is reported as unknown.
+## 3. From the cause to the approval package
 
-Nine failure-class playbooks (`data_pipeline`, `schema_contract`, `sql_transform`, `gcp_service`, `auth_connectivity`, `infra_config`, `api_dependency`, `data_quality`, and `app_code`) define concrete checks and rule-out criteria; `generic.yaml` is the fallback. The HTML report renders the diagnosis, causal chain, hypotheses, evidence, timeline, confidence, verifier output, efficiency, limitations, and explicit false-alarm or inconclusive outcomes. It HTML-escapes all investigated text.
+A fix playbook for the class picks one action: change the code, change a setting, correct the data, wait and retry, escalate to the owner, look further, or do nothing.
 
-## Investigation workflow
+- **Exact changes need proof.** HOLMES tests the change on a copy or in memory: the patch must fit, and the check must show that the problem goes away. In practice incident 10 the query gives 0.00 as it is and 13,852.40 with the change, the same as the raw orders. Without proof, HOLMES gives advice instead of an edit.
+- **The package** holds the cause, evidence, exact change, prerequisites, expected effect, risks, checks, rollback, prevention and HOLMES's own doubts, as JSON and as one HTML page with a summary first.
+- **The seal.** The package and the evidence have SHA-256 fingerprints. If either changes, approval is refused.
+- **The gate.** Approval is also refused if the cause is not confirmed, confidence is low, a quote fails its second check or the fix looks unsafe. "Look again" makes HOLMES read more and keeps every earlier version.
+- **Nothing is applied.** No tool or button can do it. `applied` always stays `false`.
 
-1. Read and validate the alerts. Select the first pipeline-relevant alert. Group a second alert only when a documented downstream effect, lineage and event timing connect it to the same incident. Keep unmatched alert IDs in the trace.
-2. Read the current run and operational logs. Start from the generic playbook when the signal is ambiguous, then select the applicable domain playbook. Use its check order and approved read capabilities to guide follow-up.
-3. Test proposed mechanisms against independent artifacts when available. For example, a missing-column diagnosis requires a validator error, the expected schema and the actual input header. A transform diagnosis can compare an operative SQL diff with a recomputed aggregate. A formatting-only commit cannot establish a numeric discrepancy by itself.
-4. Compare hypotheses, verify quotes and identify the first affected lineage component. Record observed propagation and keep other reachable components as possible impact. Use recorded SLA targets and measured freshness or age where available. Report unknowns for unmeasured impact and SLA compliance.
-5. In offline mode, select from verified local candidates. In Gemini mode for practice bundles, the model reviews evidence-backed candidates and can withhold agreement. A response cannot add a cause absent from the local evidence. The hand-authored mock demo also exercises Gemini’s tool-calling loop in isolation.
-6. Validate the final JSON against the shared contract and render A’s HTML report. A false alarm requires current positive health that addresses the alert. An inconclusive result identifies the missing or conflicting evidence and contains no unverified cause claim.
+## 4. Tools
 
-## Scoring and reproducibility
+| Evidence | Tools |
+|---|---|
+| Logs, metrics, runs | `read_logs`, `read_metrics`, `read_runs` |
+| Files, settings | `list_files`, `read_file_head`, `read_config` |
+| Data | `run_sql` (one SELECT on an in-memory copy), `check_schema` |
+| Code | `git_log`, `git_show` |
+| Context | `lineage`, `search_past_incidents` |
 
-Individual hypothesis scores use `(1 + support) / (2 + support + contradiction)`, with weights 2 for direct and 1 for indirect observations. Evidence is grouped by underlying fact. Repeated statements do not increase its weight. Overall confidence uses independent sources, ruled-out alternatives, consistency of the observed timeline, and direct evidence, with penalties for contradiction and dropped claims. Competing explanations within 0.10 and insufficient support produce an inconclusive result.
+Each call returns masked text, a call number and safety flags. One incident may use at most 12 calls, 15 minutes and 60,000 tokens.
 
-The public comparison uses Member B’s 41 catalog cases with seeds 1 to 3. The baseline and the current version use the same evaluator. For a case designed to lack evidence, the evaluator checks the inconclusive status, matching domain, an actionable evidence gap and absence of a cause claim. It does not require a guessed cause keyword. Other root-cause cases retain B’s existing domain, keyword and symptom-echo checks. Evidence authenticity, component, severity, false alarm, grouping, runtime, tokens and tool calls are reported separately.
+## 5. Guardrails
 
-The benchmark runner supplies the agent only the faulted bundle and output path. The evaluator retains expected results separately. Public development runs exclude hidden development cases. The private set is scored separately by Member B.
+- **Read-only.** There is no write or free command tool. Fingerprints before and after each run show that the evidence did not change.
+- **Untrusted text.** Logs, commits and tickets are data. Lines that try to give orders are replaced with `[QUARANTINED]` and flagged.
+- **Secrets.** Known formats of passwords, keys and personal data are masked before a model, trace or report can see them.
+- **No hidden answers.** HOLMES never receives the answer keys. The app locks MORIARTY's answer before HOLMES starts.
+- **Hosted models.** The organizers have not confirmed permission yet, so only our own synthetic data may go to one. The default is no model.
 
-## Public validation
+## 6. Adding a new failure class
 
-Offline mode, 41 public faults with seeds 1 to 3 (123 cases). The baseline is revision `fe63bdf`.
+The agent code does not have to be rewritten:
 
-| Metric | Baseline | Current |
-|---|---:|---:|
-| Root-cause evaluator | 114/123 | 123/123 |
-| First affected component | 114/123 | 123/123 |
-| Severity | 78/123 | 123/123 |
-| Evidence authenticity | 123/123 | 123/123 |
-| Bundle integrity | 123/123 | 123/123 |
+1. Add `playbooks/<class>.yaml` with hypotheses, checks, rule-out conditions and error wordings.
+2. Add `playbooks/remediation/<class>.yaml` with the action, risks, checks and rollback.
+3. Add the class name to `contracts/diagnosis.schema.json`, and to one list if Gemini may suggest it.
+4. Add a fault to `faults/catalog/` and run the benchmark.
 
-The current run made 1,476 tool calls (12 per case) and used no model tokens. Three other synthetic pipelines with reworded alerts scored 12/12.
+A new wording for an existing class is one YAML entry. Unknown wordings fall back to clues in the files, such as a header that does not match, or stay "not sure". The full guide is in [ADD_A_FAILURE_CLASS.md](ADD_A_FAILURE_CLASS.md).
 
-On Member B’s private synthetic set, the first unseen run (`3904bb5`) scored 5/12. A later rerun of the same set (`706549c`) scored 7/12 offline and 8/12 with Gemini. The rerun is a regression check, not a new unseen result, and the current revision has not been scored on that set. We wrote the public faults and the rules, so the private set is the fairer guide. Details are in [the scorecards](../benchmark/scorecards/final/README.md).
+## 7. Results
 
-## Run the Level 1 demo
+Synthetic incidents, offline, no model, 29 December 2026. The private set ran on 24 December with earlier versions.
 
-Use Python 3.11 or newer and install the shared requirements in a project virtual environment.
+| Test | Result |
+|---|---:|
+| Right kind of cause, 41 known faults with 3 seeds each | 123 / 123 |
+| Same faults, 8 further seeds | 321 / 328 |
+| Same faults on 2 other pipelines and 4 file formats | 492 / 492 |
+| Exact changes that passed their check on a copy | 45 / 45 |
+| Approval refused after a package was edited | 114 / 114 |
+| Practice incidents where the action matches our key | 8 / 10 |
+| Private unseen set, first run | 5 / 12 |
+| Same private set after our updates | 7 / 12 |
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m benchmark.build_practice_bundles
-TRACE_DIR=runtime/level1-demo/traces .venv/bin/python -m agent.main --offline \
-  --bundle runtime/practice_bundles/practice_06_grouped_alerts \
-  --output runtime/level1-demo/diagnosis.json --report runtime/level1-demo/report.html
+We wrote both the known faults and the rules, so the private set is the fairer guide. All 7 misses in the second row mix up two causes at the outside email service: "cannot be found" and "wrong password". In the 2 action misses HOLMES suggests renaming the column back in the delivered file, which our key does not list. Runs with the same seed give the same answer. The commands are in the [README](../README.md).
 
-HOLMES_MODE=offline TRACE_DIR=traces .venv/bin/python -m benchmark.run_benchmark \
-  --split development --mode agent --no-hidden-dev --seeds 3
-.venv/bin/python -m pytest -q -k 'not test_private_directories_isolated_and_gitignored'
-```
+## 8. Known limits
 
-For the hand-authored mock Gemini demo, configure `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` and `LLM_MODEL` in the local environment or an ignored `.env` file. Run `.venv/bin/python -m agent.main --gemini --bundle agent/core/demo_bundle --report runtime/level1-demo/mock-gemini.html`. Organizer permission for hosted processing of competition-provided data has not been confirmed. The Level 1 demo uses synthetic bundles. Obtain written approval before any hosted processing of competition-provided data.
-
-## Limits
-
-The agent reads names from the bundle, but its approved reads and classifications were developed on synthetic pipelines with one shared layout. Bounded history may omit older changes. Masked timestamps and missing lineage can prevent reliable correlation, SLA assessment or component attribution. Grouping is conservative and the CLI produces one incident diagnosis per run. Exact quote checks do not establish semantic entailment. Conservative severity can differ from evaluation labels where operational impact is incompletely observed. Benchmarked development performance does not establish unseen performance.
+- All data is synthetic and follows one bundle layout. Another layout needs a change in the adapter.
+- HOLMES depends on known wordings and file clues. When we replaced error texts with meaningless codes, it solved 34 of 131 cases and said "not sure" in the rest. It gave no wrong cause.
+- Three experimental faults with new mechanisms, such as totals counted twice, are still beyond it. It answered "not sure" in all 30 tries.
+- A real quote proves that the evidence exists, not that it explains the failure.
+- A check on a copy is not a production test. A person must still test the fix.
+- Masking and the detection of planted orders use patterns and can miss unusual ones.
+- The app saves the reviewer's name but does not check who it is.
+- HOLMES gives one diagnosis per run. Two separate problems at once are not handled well.

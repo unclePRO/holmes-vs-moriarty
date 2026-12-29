@@ -31,15 +31,15 @@ const Rows = ({ items }: { items: MetricValue[] }) => <ul className="scores plai
 
 function AccuracyChart({ title, rows, target }: { title: string; rows: { name: string; pct: number; passed: number; total: number }[]; target?: number }) {
   if (!rows.length) return null;
-  const height = Math.max(180, rows.length * 32 + 48);
+  const height = Math.max(180, rows.length * 50 + 48);
   return (
     <Panel title={title}>
       <div className="rel-chart" role="img" aria-label={title}>
         <ResponsiveContainer width="100%" height={height}>
-          <BarChart data={rows} layout="vertical" margin={{ top: 8, right: 24, bottom: 8, left: 8 }}>
+          <BarChart data={rows} layout="vertical" margin={{ top: 22, right: 24, bottom: 8, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" horizontal={false} />
             <XAxis type="number" domain={[0, 100]} unit="%" stroke="var(--soft)" fontSize={12} />
-            <YAxis type="category" dataKey="name" width={160} stroke="var(--soft)" fontSize={12} tick={{ fill: "var(--ink)" }} />
+            <YAxis type="category" dataKey="name" width={190} interval={0} stroke="var(--soft)" fontSize={12} tick={{ fill: "var(--ink)" }} />
             <Tooltip
               cursor={{ fill: "var(--sunken)" }}
               contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "var(--radius)", color: "var(--ink)" }}
@@ -48,7 +48,7 @@ function AccuracyChart({ title, rows, target }: { title: string; rows: { name: s
                 return [`${row.pct.toFixed(1)}% (${row.passed} of ${row.total})`, "Score"];
               }}
             />
-            {target != null && <ReferenceLine x={target} stroke="var(--warn, #d97706)" strokeDasharray="4 4" label={{ value: `${target}% goal`, position: "insideTopRight", fill: "var(--soft)", fontSize: 11 }} />}
+            {target != null && <ReferenceLine x={target} stroke="var(--warn, #d97706)" strokeDasharray="4 4" label={{ value: `${target}% goal`, position: "top", fill: "var(--soft)", fontSize: 11 }} />}
             <ChartBar dataKey="pct" fill="var(--accent)" radius={[0, 4, 4, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>

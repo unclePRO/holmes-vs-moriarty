@@ -163,6 +163,8 @@ def _pick_scenario(req: ChallengeCreateRequest, rng: random.Random) -> tuple[str
     pool = list_scenarios()
     if req.cohort:
         pool = [s for s in pool if s.cohort == req.cohort]
+    else:  # A surprise. HOLMES cannot solve the experimental mechanisms yet, so they come only when somebody asks for them.
+        pool = [s for s in pool if s.scenario_key not in NOVEL_SCENARIOS]
     if req.difficulty:
         pool = [s for s in pool if s.difficulty == req.difficulty]
     # Filter to compatible pipeline when explicitly requested with robustness pipeline

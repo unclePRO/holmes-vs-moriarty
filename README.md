@@ -2,6 +2,35 @@
 
 HOLMES is a read-only, evidence-driven incident investigator. MORIARTY creates seeded synthetic faults in copies of healthy bundles, so diagnoses are tested against evidence rather than hard-coded stories.
 
+## Quick start
+
+You need Python 3.11 or newer, Git and Node.js 22 or newer. One command sets everything up and starts the app, on Linux, macOS and Windows:
+
+```bash
+python scripts/app.py
+```
+
+Then open http://127.0.0.1:8000. The first start takes a minute or two. Stop the app with Ctrl+C. If port 8000 is taken, add `--port 8001`.
+
+- **MORIARTY Lab:** break the sales report yourself and see if HOLMES finds out why.
+- **Incidents:** the ten practice incidents, with the cause, the evidence, the suggested fix and your decision.
+- **Reliability:** the test results, including the mistakes.
+
+Run HOLMES on any incident bundle without the app (run `python scripts/setup.py` once first and use the Python in `.venv`):
+
+```bash
+python -m agent.level2 --offline --bundle path/to/bundle --out runtime/l2/my_incident
+```
+
+| For the judges | Where |
+|---|---|
+| Approval packages and reasoning traces for every practice incident | [approval_packages/](approval_packages/README.md) |
+| Design document, 3 pages | [PDF](docs/DESIGN_DOCUMENT.pdf), [Markdown](docs/DESIGN_DOCUMENT.md) |
+| Models, tokens, tool calls and services used | [docs/USAGE_DECLARATION.md](docs/USAGE_DECLARATION.md) |
+| Results | [benchmark/scorecards/final/](benchmark/scorecards/final/README.md) |
+
+HOLMES never applies a fix. Every incident ends with a person who approves, rejects or asks for another look.
+
 ## Architecture
 
 ```

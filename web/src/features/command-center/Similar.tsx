@@ -3,7 +3,7 @@ import { paths, useApi } from "@shared/api/client";
 import type { CaseDetail } from "@shared/api/types";
 import { Empty, ErrorBox, LinkButton, Loading, Status } from "@shared/ui";
 import { APPROVAL, ATTACK, caseTitle, component, DIAGNOSIS, problem, titled, VERDICT } from "@shared/words";
-import { alike, useSimilar, why } from "../details/studio";
+import { alike, match, useSimilar, why } from "../details/studio";
 
 /** The incidents most like one other incident, with the reason for each. */
 export function Similar({ to }: { to: string }) {
@@ -17,7 +17,7 @@ export function Similar({ to }: { to: string }) {
           <tbody>{items.map(item => (
             <tr key={item.memory_id}>
               <td><Link to={`/incidents/${item.case_id}`}>{titled(item.title)}</Link>{item.attack && <> <Status label={ATTACK} /></>}{item.plain_cause && <div className="soft small">{item.plain_cause}</div>}</td>
-              <td>{why(item)}</td><td>{problem(item.failure_domain)}</td>
+              <td>{why(item)}<div className="soft small">{match(item)}</div></td><td>{problem(item.failure_domain)}</td>
               <td><div className="marks"><Status label={DIAGNOSIS[item.status]} />{item.checked && <Status label={VERDICT[item.checked]} />}</div></td>
               <td>{item.approval_state && item.approval_state !== "not_applicable" ? <Status label={APPROVAL[item.approval_state]} /> : <span className="soft">None</span>}</td><td>{component(item.first_affected_component) ?? <span className="soft">Unknown</span>}</td>
             </tr>

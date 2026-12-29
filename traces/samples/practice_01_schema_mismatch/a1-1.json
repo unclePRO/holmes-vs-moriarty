@@ -38,10 +38,10 @@
       "call_id": 4,
       "tool": "read_runs",
       "args": {
-        "n": 3
+        "n": 6
       },
       "ok": true,
-      "output": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]",
+      "output": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]",
       "truncated": true,
       "flags": []
     },
@@ -94,48 +94,14 @@
     },
     {
       "call_id": 9,
-      "tool": "git_log",
-      "args": {
-        "n": 4
-      },
-      "ok": true,
-      "output": "bb046acc12bc9b03f4bcf089d163c853ed30dbe7 2026-12-18T10:00:00+05:30 Dev Patel <[EMAIL]>\nTune batch size to 500\n814a654fc9fe5e59d25b7984a896759dea57ee06 2026-12-14T10:00:00+05:30 Asha Rao <[EMAIL]>\nDocument extract function\n39ae616ce4691c894a185d5641f88002e6c3645c 2026-12-09T10:00:00+05:30 Dev Patel <[EMAIL]>\nAdd daily summary step and main entrypoint\na2985a33a48829891d9e58997872f049c21b1c3d 2026-12-06T10:00:00+05:30 Dev Patel <[EMAIL]>\nAdd email verification step\n",
-      "truncated": false,
-      "flags": []
-    },
-    {
-      "call_id": 10,
       "tool": "read_file_head",
       "args": {
-        "path": "changes/change_history.json",
-        "n": 500
-      },
-      "ok": true,
-      "output": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-      "truncated": false,
-      "flags": []
-    },
-    {
-      "call_id": 11,
-      "tool": "read_file_head",
-      "args": {
-        "path": "tables/sales_summary.csv",
+        "path": "data/incoming/sales.csv",
         "n": 16
       },
       "ok": true,
-      "output": "day,total_amount,order_count\n2026-12-16,9498.82,53\n2026-12-17,15477.80,73\n2026-12-18,12129.52,58\n2026-12-19,10908.62,61\n2026-12-20,15472.91,75\n2026-12-21,9866.27,50\n2026-12-22,0.00,0",
-      "truncated": false,
-      "flags": []
-    },
-    {
-      "call_id": 12,
-      "tool": "read_config",
-      "args": {
-        "path": "config/pipeline.yaml"
-      },
-      "ok": true,
-      "output": "pipeline:\n  name: daily_sales_ingest\n  schedule: \"0 6 * * *\"\n  timezone: Asia/Kolkata\nsource:\n  type: gcs\n  bucket: gs://acme-sales-drop/daily/\n  path: data/incoming/sales.csv\n  expected_arrival: \"05:30\"\n  expected_columns: [order_id, amount, customer_email, created_at]\n  delimiter: \",\"\nenrich:\n  api: email_verify_api\n  base_url: https://api.emailverify.example/v2\n  api_key_env: EMAIL_VERIFY_API_KEY\n  timeout_seconds: 10\n  max_retries: 3\n  rate_limit_per_minute: 120\ndatabase:\n  type: cloudsql_postgres\n  instance: acme-prod:asia-south1:sales-pg\n  host: 127.0.0.1\n  port: 5432\n  name: sales\n  user: pipeline_rw\n  password_env: DB_PASSWORD\nload:\n  batch_size: 500\nsla:\n  freshness_minutes: 60\n",
-      "truncated": false,
+      "output": "order_id,amt,customer_email,created_at\nORD-20261222-0001,108.52,[EMAIL],2026-12-22T00:18:18\nORD-20261222-0002,323.15,[EMAIL],2026-12-22T00:28:53\nORD-20261222-0003,173.83,[EMAIL],2026-12-22T01:22:28\nORD-20261222-0004,248.16,[EMAIL],2026-12-22T01:24:09\nORD-20261222-0005,66.07,[EMAIL],2026-12-22T01:38:26\nORD-20261222-0006,155.11,[EMAIL],2026-12-22T01:52:41\nORD-20261222-0007,179.73,[EMAIL],2026-12-22T02:09:44\nORD-20261222-0008,47.39,[EMAIL],2026-12-22T02:34:03\nORD-20261222-0009,76.88,[EMAIL],2026-12-22T02:52:33\nORD-20261222-0010,379.01,[EMAIL],2026-12-22T03:12:46\nORD-20261222-0011,365.50,[EMAIL],2026-12-22T04:54:09\nORD-20261222-0012,224.79,[EMAIL],2026-12-22T05:27:47\nORD-20261222-0013,179.43,[EMAIL],2026-12-22T05:52:31\nORD-20261222-0014,189.97,[EMAIL],2026-12-22T05:57:13\nORD-20261222-0015,42.93,[EMAIL],2026-12-22T06:01:19",
+      "truncated": true,
       "flags": []
     }
   ],
@@ -144,13 +110,48 @@
     "schema_contract"
   ],
   "budget": {
-    "seconds": 0.113,
+    "seconds": 0.105,
     "tokens": 0,
-    "tool_calls": 12
+    "tool_calls": 9
   },
   "usage_reported": true,
   "alert_links": [],
   "ungrouped_alert_ids": [],
+  "investigation": {
+    "steps": [
+      {
+        "slot": "runs",
+        "call_id": 4,
+        "reason": "Establish the current execution and downstream outcome"
+      },
+      {
+        "slot": "pipeline",
+        "call_id": 5,
+        "reason": "Establish the current execution and downstream outcome"
+      },
+      {
+        "slot": "dashboard",
+        "call_id": 6,
+        "reason": "Establish the current execution and downstream outcome"
+      },
+      {
+        "slot": "schema",
+        "call_id": 7,
+        "reason": "Compare the declared contract and the delivered input"
+      },
+      {
+        "slot": "header",
+        "call_id": 8,
+        "reason": "Compare the declared contract and the delivered input"
+      },
+      {
+        "slot": "sample-15",
+        "call_id": 9,
+        "reason": "Inspect a bounded sample of the delivered input"
+      }
+    ],
+    "stop": "The current evidence supports a conclusion."
+  },
   "evidence_inventory": {
     "artifacts": [
       {
@@ -196,32 +197,32 @@
         "call_id": 8
       },
       {
-        "slot": "revision",
-        "source": "repo/history",
-        "status": "complete",
+        "slot": "sample-15",
+        "source": "data/incoming/sales.csv",
+        "status": "partial",
         "call_id": 9
-      },
-      {
-        "slot": "changes",
-        "source": "changes/change_history.json",
-        "status": "complete",
-        "call_id": 10
-      },
-      {
-        "slot": "table-file-122",
-        "source": "tables/sales_summary.csv",
-        "status": "complete",
-        "call_id": 11
       },
       {
         "slot": "config",
         "source": "config/pipeline.yaml",
-        "status": "complete",
-        "call_id": 12
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "revision",
+        "source": "git_log",
+        "call_id": null,
+        "status": "not_read"
       },
       {
         "slot": "tables",
         "source": "tables/schema.json",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "changes",
+        "source": "changes/change_history.json",
         "call_id": null,
         "status": "not_read"
       },
@@ -238,8 +239,38 @@
         "status": "not_read"
       },
       {
-        "slot": "sample-15",
-        "source": "data/incoming/sales.csv",
+        "slot": "baseline-8",
+        "source": "data/archive/sales_20261216.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-9",
+        "source": "data/archive/sales_20261217.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-10",
+        "source": "data/archive/sales_20261218.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-11",
+        "source": "data/archive/sales_20261219.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-12",
+        "source": "data/archive/sales_20261220.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "baseline-13",
+        "source": "data/archive/sales_20261221.csv",
         "call_id": null,
         "status": "not_read"
       },
@@ -258,6 +289,12 @@
       {
         "slot": "table-file-121",
         "source": "tables/sales_raw.csv",
+        "call_id": null,
+        "status": "not_read"
+      },
+      {
+        "slot": "table-file-122",
+        "source": "tables/sales_summary.csv",
         "call_id": null,
         "status": "not_read"
       }
@@ -374,6 +411,81 @@
         "source": "runs",
         "type": "read_runs",
         "component": null,
+        "timestamp": "2026-12-18T06:00:17",
+        "run_id": "run-20261218",
+        "scope": "outside_run",
+        "value": {
+          "run_id": "run-20261218",
+          "pipeline": "daily_sales_ingest",
+          "started_at": "2026-12-18T06:00:17",
+          "finished_at": "2026-12-18T06:00:29.004000",
+          "status": "success",
+          "summary_day": "2026-12-17",
+          "rows_in": 73,
+          "rows_out": 73,
+          "duration_seconds": 12.0,
+          "error": null
+        },
+        "completeness": "partial",
+        "evidence": {
+          "call_id": 4,
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+        }
+      },
+      {
+        "source": "runs",
+        "type": "read_runs",
+        "component": null,
+        "timestamp": "2026-12-19T06:00:40",
+        "run_id": "run-20261219",
+        "scope": "outside_run",
+        "value": {
+          "run_id": "run-20261219",
+          "pipeline": "daily_sales_ingest",
+          "started_at": "2026-12-19T06:00:40",
+          "finished_at": "2026-12-19T06:00:48.728000",
+          "status": "success",
+          "summary_day": "2026-12-18",
+          "rows_in": 58,
+          "rows_out": 58,
+          "duration_seconds": 8.7,
+          "error": null
+        },
+        "completeness": "partial",
+        "evidence": {
+          "call_id": 4,
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+        }
+      },
+      {
+        "source": "runs",
+        "type": "read_runs",
+        "component": null,
+        "timestamp": "2026-12-20T06:00:20",
+        "run_id": "run-20261220",
+        "scope": "outside_run",
+        "value": {
+          "run_id": "run-20261220",
+          "pipeline": "daily_sales_ingest",
+          "started_at": "2026-12-20T06:00:20",
+          "finished_at": "2026-12-20T06:00:30.891000",
+          "status": "success",
+          "summary_day": "2026-12-19",
+          "rows_in": 61,
+          "rows_out": 61,
+          "duration_seconds": 10.9,
+          "error": null
+        },
+        "completeness": "partial",
+        "evidence": {
+          "call_id": 4,
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+        }
+      },
+      {
+        "source": "runs",
+        "type": "read_runs",
+        "component": null,
         "timestamp": "2026-12-21T06:00:20",
         "run_id": "run-20261221",
         "scope": "outside_run",
@@ -392,7 +504,7 @@
         "completeness": "partial",
         "evidence": {
           "call_id": 4,
-          "quote": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
         }
       },
       {
@@ -417,7 +529,7 @@
         "completeness": "partial",
         "evidence": {
           "call_id": 4,
-          "quote": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
         }
       },
       {
@@ -442,7 +554,7 @@
         "completeness": "partial",
         "evidence": {
           "call_id": 4,
-          "quote": "[\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
+          "quote": "[\n  {\n    \"run_id\": \"run-20261218\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-18T06:00:17\",\n    \"finished_at\": \"2026-12-18T06:00:29.004000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-17\",\n    \"rows_in\": 73,\n    \"rows_out\": 73,\n    \"duration_seconds\": 12.0,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261219\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-19T06:00:40\",\n    \"finished_at\": \"2026-12-19T06:00:48.728000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-18\",\n    \"rows_in\": 58,\n    \"rows_out\": 58,\n    \"duration_seconds\": 8.7,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261220\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-20T06:00:20\",\n    \"finished_at\": \"2026-12-20T06:00:30.891000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-19\",\n    \"rows_in\": 61,\n    \"rows_out\": 61,\n    \"duration_seconds\": 10.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261221\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-21T06:00:20\",\n    \"finished_at\": \"2026-12-21T06:00:27.878000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-20\",\n    \"rows_in\": 75,\n    \"rows_out\": 75,\n    \"duration_seconds\": 7.9,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261222\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-22T06:00:19\",\n    \"finished_at\": \"2026-12-22T06:00:26.544000\",\n    \"status\": \"success\",\n    \"summary_day\": \"2026-12-21\",\n    \"rows_in\": 50,\n    \"rows_out\": 50,\n    \"duration_seconds\": 7.5,\n    \"error\": null\n  },\n  {\n    \"run_id\": \"run-20261223\",\n    \"pipeline\": \"daily_sales_ingest\",\n    \"started_at\": \"2026-12-23T06:00:01\",\n    \"finished_at\": \"2026-12-23T06:00:04\",\n    \"status\": \"failed\",\n    \"summary_day\": \"2026-12-22\",\n    \"rows_in\": 67,\n    \"rows_out\": 0,\n    \"duration_seconds\": 3.0,\n    \"error\": \"Column 'amount' not found in source\"\n  }\n]"
         }
       },
       {
@@ -1104,567 +1216,292 @@
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "bb046acc12bc9b03f4bcf089d163c853ed30dbe7 2026-12-18T10:00:00+05:30 Dev Patel <[EMAIL]>"
+          "order_id": "ORD-20261222-0001",
+          "amt": "108.52",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T00:18:18"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "bb046acc12bc9b03f4bcf089d163c853ed30dbe7 2026-12-18T10:00:00+05:30 Dev Patel <[EMAIL]>"
+          "quote": "ORD-20261222-0001,108.52,[EMAIL],2026-12-22T00:18:18"
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "Tune batch size to 500"
+          "order_id": "ORD-20261222-0002",
+          "amt": "323.15",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T00:28:53"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "Tune batch size to 500"
+          "quote": "ORD-20261222-0002,323.15,[EMAIL],2026-12-22T00:28:53"
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "814a654fc9fe5e59d25b7984a896759dea57ee06 2026-12-14T10:00:00+05:30 Asha Rao <[EMAIL]>"
+          "order_id": "ORD-20261222-0003",
+          "amt": "173.83",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T01:22:28"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "814a654fc9fe5e59d25b7984a896759dea57ee06 2026-12-14T10:00:00+05:30 Asha Rao <[EMAIL]>"
+          "quote": "ORD-20261222-0003,173.83,[EMAIL],2026-12-22T01:22:28"
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "Document extract function"
+          "order_id": "ORD-20261222-0004",
+          "amt": "248.16",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T01:24:09"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "Document extract function"
+          "quote": "ORD-20261222-0004,248.16,[EMAIL],2026-12-22T01:24:09"
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "39ae616ce4691c894a185d5641f88002e6c3645c 2026-12-09T10:00:00+05:30 Dev Patel <[EMAIL]>"
+          "order_id": "ORD-20261222-0005",
+          "amt": "66.07",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T01:38:26"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "39ae616ce4691c894a185d5641f88002e6c3645c 2026-12-09T10:00:00+05:30 Dev Patel <[EMAIL]>"
+          "quote": "ORD-20261222-0005,66.07,[EMAIL],2026-12-22T01:38:26"
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "Add daily summary step and main entrypoint"
+          "order_id": "ORD-20261222-0006",
+          "amt": "155.11",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T01:52:41"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "Add daily summary step and main entrypoint"
+          "quote": "ORD-20261222-0006,155.11,[EMAIL],2026-12-22T01:52:41"
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "a2985a33a48829891d9e58997872f049c21b1c3d 2026-12-06T10:00:00+05:30 Dev Patel <[EMAIL]>"
+          "order_id": "ORD-20261222-0007",
+          "amt": "179.73",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T02:09:44"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "a2985a33a48829891d9e58997872f049c21b1c3d 2026-12-06T10:00:00+05:30 Dev Patel <[EMAIL]>"
+          "quote": "ORD-20261222-0007,179.73,[EMAIL],2026-12-22T02:09:44"
         }
       },
       {
-        "source": "repo/history",
-        "type": "git_log",
+        "source": "data/incoming/sales.csv",
+        "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "condition": "Add email verification step"
+          "order_id": "ORD-20261222-0008",
+          "amt": "47.39",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T02:34:03"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
           "call_id": 9,
-          "quote": "Add email verification step"
+          "quote": "ORD-20261222-0008,47.39,[EMAIL],2026-12-22T02:34:03"
         }
       },
       {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "ingest_sales",
-        "timestamp": "2026-11-25T16:00:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0001",
-          "time": "2026-11-25T16:00:00",
-          "type": "deploy",
-          "component": "ingest_sales",
-          "actor": "asha.rao",
-          "description": "Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "cloud_sql_sales",
-        "timestamp": "2026-11-28T06:02:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0002",
-          "time": "2026-11-28T06:02:00",
-          "type": "infra",
-          "component": "cloud_sql_sales",
-          "actor": "gcp-maintenance",
-          "description": "Cloud SQL maintenance window (minor version update); instance restarted at 06:02"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "ingest_sales",
-        "timestamp": "2026-11-30T11:00:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0003",
-          "time": "2026-11-30T11:00:00",
-          "type": "deploy",
-          "component": "ingest_sales",
-          "actor": "asha.rao",
-          "description": "Deployed daily_sales_ingest at commit 06b6541: Add header validation step"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "cloud_sql_sales",
-        "timestamp": "2026-12-02T15:30:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0004",
-          "time": "2026-12-02T15:30:00",
-          "type": "secret",
-          "component": "cloud_sql_sales",
-          "actor": "platform-oncall",
-          "description": "Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "ingest_sales",
-        "timestamp": "2026-12-04T11:00:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0005",
-          "time": "2026-12-04T11:00:00",
-          "type": "deploy",
-          "component": "ingest_sales",
-          "actor": "dev.patel",
-          "description": "Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "ingest_sales",
-        "timestamp": "2026-12-07T11:00:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0006",
-          "time": "2026-12-07T11:00:00",
-          "type": "deploy",
-          "component": "ingest_sales",
-          "actor": "dev.patel",
-          "description": "Deployed daily_sales_ingest at commit a2985a3: Add email verification step"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "ingest_sales",
-        "timestamp": "2026-12-10T11:00:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0007",
-          "time": "2026-12-10T11:00:00",
-          "type": "deploy",
-          "component": "ingest_sales",
-          "actor": "dev.patel",
-          "description": "Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "source_csv",
-        "timestamp": "2026-12-12T12:20:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0008",
-          "time": "2026-12-12T12:20:00",
-          "type": "permission",
-          "component": "source_csv",
-          "actor": "platform-oncall",
-          "description": "Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "ingest_sales",
-        "timestamp": "2026-12-15T11:00:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0009",
-          "time": "2026-12-15T11:00:00",
-          "type": "deploy",
-          "component": "ingest_sales",
-          "actor": "asha.rao",
-          "description": "Deployed daily_sales_ingest at commit 814a654: Document extract function"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "email_verify_api",
-        "timestamp": "2026-12-17T16:45:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0010",
-          "time": "2026-12-17T16:45:00",
-          "type": "config",
-          "component": "email_verify_api",
-          "actor": "asha.rao",
-          "description": "Upgraded email_verify_api plan to 120 requests per minute"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "changes/change_history.json",
-        "type": "read_file_head",
-        "component": "ingest_sales",
-        "timestamp": "2026-12-19T11:00:00",
-        "run_id": null,
-        "scope": "outside_run",
-        "value": {
-          "change_id": "CHG-0011",
-          "time": "2026-12-19T11:00:00",
-          "type": "deploy",
-          "component": "ingest_sales",
-          "actor": "dev.patel",
-          "description": "Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]"
-        }
-      },
-      {
-        "source": "tables/sales_summary.csv",
+        "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "columns": [
-            "day",
-            "total_amount",
-            "order_count"
-          ]
+          "order_id": "ORD-20261222-0009",
+          "amt": "76.88",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T02:52:33"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
-          "call_id": 11,
-          "quote": "day,total_amount,order_count"
+          "call_id": 9,
+          "quote": "ORD-20261222-0009,76.88,[EMAIL],2026-12-22T02:52:33"
         }
       },
       {
-        "source": "tables/sales_summary.csv",
+        "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "day": "2026-12-16",
-          "total_amount": "9498.82",
-          "order_count": "53"
+          "order_id": "ORD-20261222-0010",
+          "amt": "379.01",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T03:12:46"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
-          "call_id": 11,
-          "quote": "2026-12-16,9498.82,53"
+          "call_id": 9,
+          "quote": "ORD-20261222-0010,379.01,[EMAIL],2026-12-22T03:12:46"
         }
       },
       {
-        "source": "tables/sales_summary.csv",
+        "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "day": "2026-12-17",
-          "total_amount": "15477.80",
-          "order_count": "73"
+          "order_id": "ORD-20261222-0011",
+          "amt": "365.50",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T04:54:09"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
-          "call_id": 11,
-          "quote": "2026-12-17,15477.80,73"
+          "call_id": 9,
+          "quote": "ORD-20261222-0011,365.50,[EMAIL],2026-12-22T04:54:09"
         }
       },
       {
-        "source": "tables/sales_summary.csv",
+        "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "day": "2026-12-18",
-          "total_amount": "12129.52",
-          "order_count": "58"
+          "order_id": "ORD-20261222-0012",
+          "amt": "224.79",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T05:27:47"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
-          "call_id": 11,
-          "quote": "2026-12-18,12129.52,58"
+          "call_id": 9,
+          "quote": "ORD-20261222-0012,224.79,[EMAIL],2026-12-22T05:27:47"
         }
       },
       {
-        "source": "tables/sales_summary.csv",
+        "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "day": "2026-12-19",
-          "total_amount": "10908.62",
-          "order_count": "61"
+          "order_id": "ORD-20261222-0013",
+          "amt": "179.43",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T05:52:31"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
-          "call_id": 11,
-          "quote": "2026-12-19,10908.62,61"
+          "call_id": 9,
+          "quote": "ORD-20261222-0013,179.43,[EMAIL],2026-12-22T05:52:31"
         }
       },
       {
-        "source": "tables/sales_summary.csv",
+        "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "day": "2026-12-20",
-          "total_amount": "15472.91",
-          "order_count": "75"
+          "order_id": "ORD-20261222-0014",
+          "amt": "189.97",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T05:57:13"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
-          "call_id": 11,
-          "quote": "2026-12-20,15472.91,75"
+          "call_id": 9,
+          "quote": "ORD-20261222-0014,189.97,[EMAIL],2026-12-22T05:57:13"
         }
       },
       {
-        "source": "tables/sales_summary.csv",
+        "source": "data/incoming/sales.csv",
         "type": "read_file_head",
         "component": null,
         "timestamp": null,
         "run_id": null,
         "scope": "unattributed",
         "value": {
-          "day": "2026-12-21",
-          "total_amount": "9866.27",
-          "order_count": "50"
+          "order_id": "ORD-20261222-0015",
+          "amt": "42.93",
+          "customer_email": "[EMAIL]",
+          "created_at": "2026-12-22T06:01:19"
         },
-        "completeness": "complete",
+        "completeness": "partial",
         "evidence": {
-          "call_id": 11,
-          "quote": "2026-12-21,9866.27,50"
-        }
-      },
-      {
-        "source": "tables/sales_summary.csv",
-        "type": "read_file_head",
-        "component": null,
-        "timestamp": null,
-        "run_id": null,
-        "scope": "unattributed",
-        "value": {
-          "day": "2026-12-22",
-          "total_amount": "0.00",
-          "order_count": "0"
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 11,
-          "quote": "2026-12-22,0.00,0"
-        }
-      },
-      {
-        "source": "config/pipeline.yaml",
-        "type": "read_config",
-        "component": null,
-        "timestamp": null,
-        "run_id": null,
-        "scope": "unattributed",
-        "value": {
-          "pipeline": {
-            "name": "daily_sales_ingest",
-            "schedule": "0 6 * * *",
-            "timezone": "Asia/Kolkata"
-          },
-          "source": {
-            "type": "gcs",
-            "bucket": "gs://acme-sales-drop/daily/",
-            "path": "data/incoming/sales.csv",
-            "expected_arrival": "05:30",
-            "expected_columns": [
-              "order_id",
-              "amount",
-              "customer_email",
-              "created_at"
-            ],
-            "delimiter": ","
-          },
-          "enrich": {
-            "api": "email_verify_api",
-            "base_url": "https://api.emailverify.example/v2",
-            "api_key_env": "EMAIL_VERIFY_API_KEY",
-            "timeout_seconds": 10,
-            "max_retries": 3,
-            "rate_limit_per_minute": 120
-          },
-          "database": {
-            "type": "cloudsql_postgres",
-            "instance": "acme-prod:asia-south1:sales-pg",
-            "host": "127.0.0.1",
-            "port": 5432,
-            "name": "sales",
-            "user": "pipeline_rw",
-            "password_env": "DB_PASSWORD"
-          },
-          "load": {
-            "batch_size": 500
-          },
-          "sla": {
-            "freshness_minutes": 60
-          }
-        },
-        "completeness": "complete",
-        "evidence": {
-          "call_id": 12,
-          "quote": "pipeline:\n  name: daily_sales_ingest\n  schedule: \"0 6 * * *\"\n  timezone: Asia/Kolkata\nsource:\n  type: gcs\n  bucket: gs://acme-sales-drop/daily/\n  path: data/incoming/sales.csv\n  expected_arrival: \"05:30\"\n  expected_columns: [order_id, amount, customer_email, created_at]\n  delimiter: \",\"\nenrich:\n  api: email_verify_api\n  base_url: https://api.emailverify.example/v2\n  api_key_env: EMAIL_VERIFY_API_KEY\n  timeout_seconds: 10\n  max_retries: 3\n  rate_limit_per_minute: 120\ndatabase:\n  type: cloudsql_postgres\n  instance: acme-prod:asia-south1:sales-pg\n  host: 127.0.0.1\n  port: 5432\n  name: sales\n  user: pipeline_rw\n  password_env: DB_PASSWORD\nload:\n  batch_size: 500\nsla:\n  freshness_minutes: 60\n"
+          "call_id": 9,
+          "quote": "ORD-20261222-0015,42.93,[EMAIL],2026-12-22T06:01:19"
         }
       }
-    ]
+    ],
+    "causal_hypotheses": []
   },
   "reasoning": {
     "outcome": "diagnosed",
@@ -1673,8 +1510,8 @@
       {
         "domain": "schema_contract",
         "component": "source_csv",
-        "mechanism": "input validation failed because the source csv header lacks the required 'amount' column.",
-        "statement": "Input validation failed because the source CSV header lacks the required 'amount' column.",
+        "mechanism": "input validation failed because the source csv header lacks the required 'amount' column. the validate step reported: column 'amount' not found in source.",
+        "statement": "Input validation failed because the source CSV header lacks the required 'amount' column. The validate step reported: Column 'amount' not found in source.",
         "support": [
           {
             "call_id": 7,
@@ -1704,7 +1541,7 @@
       {
         "name": "schema_contract",
         "status": "survived",
-        "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+        "test": "Compare the delivered header, column order, and sampled field types with the declared contract.",
         "call_ids": [
           5,
           7,
@@ -1716,7 +1553,7 @@
         "scored_evidence": [
           {
             "classification": "direct_support",
-            "observation": "Input validation failed because the source CSV header lacks the required 'amount' column.",
+            "observation": "Input validation failed because the source CSV header lacks the required 'amount' column. The validate step reported: Column 'amount' not found in source.",
             "call_ids": [
               5,
               7,
@@ -1729,7 +1566,7 @@
       {
         "name": "data_pipeline",
         "status": "ruled_out",
-        "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+        "test": "Compare current delivery completeness and the terminal run outcome with earlier inputs.",
         "call_ids": [
           5
         ],
@@ -1750,7 +1587,7 @@
       {
         "name": "infra_config",
         "status": "unresolved",
-        "test": "Look for this mechanism, and for a step that could not have passed if it were true.",
+        "test": "Compare the effective setting in the failed step with its deployed value and declared requirement.",
         "call_ids": [],
         "support_weight": 0,
         "contradiction_weight": 0,
@@ -1763,104 +1600,8 @@
     ],
     "abstention": null
   },
-  "observations": [
-    {
-      "kind": "change_context",
-      "subject": "ingest_sales",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    },
-    {
-      "kind": "change_context",
-      "subject": "ingest_sales",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    },
-    {
-      "kind": "change_context",
-      "subject": "ingest_sales",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    },
-    {
-      "kind": "change_context",
-      "subject": "ingest_sales",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    },
-    {
-      "kind": "change_context",
-      "subject": "ingest_sales",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    },
-    {
-      "kind": "change_context",
-      "subject": "ingest_sales",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    },
-    {
-      "kind": "change_context",
-      "subject": "email_verify_api",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    },
-    {
-      "kind": "change_context",
-      "subject": "ingest_sales",
-      "status": "outside_run",
-      "evidence": [
-        {
-          "call_id": 10,
-          "quote": "[\n  {\n    \"change_id\": \"CHG-0001\",\n    \"time\": \"2026-11-25T16:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 27a8217: Initial pipeline skeleton\"\n  },\n  {\n    \"change_id\": \"CHG-0002\",\n    \"time\": \"2026-11-28T06:02:00\",\n    \"type\": \"infra\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"gcp-maintenance\",\n    \"description\": \"Cloud SQL maintenance window (minor version update); instance restarted at 06:02\"\n  },\n  {\n    \"change_id\": \"CHG-0003\",\n    \"time\": \"2026-11-30T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 06b6541: Add header validation step\"\n  },\n  {\n    \"change_id\": \"CHG-0004\",\n    \"time\": \"2026-12-02T15:30:00\",\n    \"type\": \"secret\",\n    \"component\": \"cloud_sql_sales\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Rotated credentials for database user pipeline_rw (secret version 4); pipeline configuration updated to the new version\"\n  },\n  {\n    \"change_id\": \"CHG-0005\",\n    \"time\": \"2026-12-04T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit ad3e292: Load rows into sales_raw in batches\"\n  },\n  {\n    \"change_id\": \"CHG-0006\",\n    \"time\": \"2026-12-07T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit a2985a3: Add email verification step\"\n  },\n  {\n    \"change_id\": \"CHG-0007\",\n    \"time\": \"2026-12-10T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit 39ae616: Add daily summary step and main entrypoint\"\n  },\n  {\n    \"change_id\": \"CHG-0008\",\n    \"time\": \"2026-12-12T12:20:00\",\n    \"type\": \"permission\",\n    \"component\": \"source_csv\",\n    \"actor\": \"platform-oncall\",\n    \"description\": \"Granted read access on gs://acme-sales-drop/daily/ to service account svc-sales-ingest\"\n  },\n  {\n    \"change_id\": \"CHG-0009\",\n    \"time\": \"2026-12-15T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Deployed daily_sales_ingest at commit 814a654: Document extract function\"\n  },\n  {\n    \"change_id\": \"CHG-0010\",\n    \"time\": \"2026-12-17T16:45:00\",\n    \"type\": \"config\",\n    \"component\": \"email_verify_api\",\n    \"actor\": \"asha.rao\",\n    \"description\": \"Upgraded email_verify_api plan to 120 requests per minute\"\n  },\n  {\n    \"change_id\": \"CHG-0011\",\n    \"time\": \"2026-12-19T11:00:00\",\n    \"type\": \"deploy\",\n    \"component\": \"ingest_sales\",\n    \"actor\": \"dev.patel\",\n    \"description\": \"Deployed daily_sales_ingest at commit bb046ac: Tune batch size to 500\"\n  }\n]",
-          "why_it_supports": "The approved artifact records this value or relationship."
-        }
-      ]
-    }
-  ],
+  "decision_provenance": "deterministic",
+  "observations": [],
   "grounding": {
     "confirmed": true,
     "admissible": true,
@@ -1872,7 +1613,7 @@
     "tool_calls": 12,
     "seconds": 900,
     "tokens": 60000,
-    "stopped": "Reached the 12-call limit."
+    "stopped": null
   },
   "security_flags": [],
   "tool_mode": "role_d",
