@@ -12,7 +12,10 @@ addEventListener("pointerdown", event => { click = { x: event.clientX, y: event.
 function apply(next: Mode) {
   current = next;
   document.documentElement.dataset.mode = next;
-  document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href = next === "moriarty" ? "/icon-moriarty.svg" : "/icon.svg";
+  // A new element, because some browsers ignore a changed address on the old one.
+  const old = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!, icon = old.cloneNode() as HTMLLinkElement;
+  icon.href = `/tab-${next}.png`;
+  if (icon.href !== old.href) old.replaceWith(icon);
   listeners.forEach(listener => listener());
 }
 

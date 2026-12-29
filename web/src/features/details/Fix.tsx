@@ -4,11 +4,11 @@ import type { RunSummary } from "@shared/api/types";
 import { useCase } from "@shared/case";
 import { Code, ErrorBox, Facts, LinkButton, Panel, Status } from "@shared/ui";
 import { APPROVAL, problem, when } from "@shared/words";
-import { DecisionForm } from "./DecisionForm";
+import { DecisionForm, REVIEWER } from "./DecisionForm";
 import { usePackage } from "./data";
 import { Gate, List } from "./Gate";
 
-const DECIDED: Record<string, string> = { approve: "approved this", reject: "rejected this", send_back: "asked HOLMES to look again" };
+const DECIDED: Record<string, string> = { approve: "Approved", reject: "Rejected", send_back: "Sent back for another look" };
 const money = (value?: number | null) => (value === null || value === undefined ? "None" : value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const plain = (text: string) => text.replace(" (local_bundle_only)", "").replace("this bundle", "this copy").replace(" (not_provable)", "").replace(/\b[a-z]+_[a-z]+\b/g, name => (problem(name) === "Unknown" ? name : problem(name).toLowerCase()));
 
@@ -19,10 +19,10 @@ export function Fix() {
   return (
     <Gate run={run} loaded={loaded}>{data => {
       const fix = data.proposal, state = data.approval.state, proof = fix.fix_proof, open = (state === "proposed" && run!.diagnosis_status === "diagnosed") || (state === "needs_investigation" && Boolean(data.approval.error)), latest = run!.run_id === item.latest_run?.run_id;
-      async function decide(decision: string, reviewer: string, question: string) {
+      async function decide(decision: string, question: string) {
         setBusy(true);
         setFailed(null);
-        try { await request<RunSummary>(`${paths.run(run!.case_id, run!.run_id)}/decision`, { body: { decision, reviewer, question, seen: data.seal.package_sha256 } }); await reload(); }
+        try { await request<RunSummary>(`${paths.run(run!.case_id, run!.run_id)}/decision`, { body: { decision, reviewer: REVIEWER, question, seen: data.seal.package_sha256 } }); await reload(); }
         catch (error) { setFailed(error instanceof ApiError ? error : new ApiError(0, "unknown", "Something went wrong.")); await loaded.reload(); } finally { setBusy(false); }
       }
       const total = proof?.comparison, works = proof?.result === "passed", ladder = fix.ladder, label = APPROVAL[state as keyof typeof APPROVAL];
@@ -45,7 +45,7 @@ export function Fix() {
                 {data.revision > 1 && <p><strong>HOLMES looked again. This is version {data.revision}.</strong></p>}
                 {!latest ? <p className="soft">This is an older run. Decide on the newest one.</p> : open ? <DecisionForm approve={run!.approval_state && fix.patch ? "Approve the fix" : "Agree"} canApprove={state === "proposed" && fix.actionable === true} busy={busy} onDecide={decide} />
                   : <p>{state === "approved" ? "You approved this. Nothing was changed yet." : state === "rejected" ? "This was rejected. Nothing was changed." : "There is nothing to decide here."}</p>}
-                {data.approval.decisions.length > 0 && <ul className="plain stack tight">{data.approval.decisions.map((row, index) => <li key={index}>{row.reviewer} {DECIDED[row.decision] ?? row.decision}, <span className="soft">{when(row.time)}</span></li>)}</ul>}
+                {data.approval.decisions.length > 0 && <ul className="plain stack tight">{data.approval.decisions.map((row, index) => <li key={index}>{DECIDED[row.decision] ?? row.decision}, <span className="soft">{when(row.time)}</span></li>)}</ul>}
                 {item.attack && <div><LinkButton to={`/attack/${item.case_id}`}>Back to the attack</LinkButton></div>}
               </Panel>
               {(fix.risks?.length ?? 0) > 0 && <Panel title="What could go wrong"><ul className="dots">{fix.risks!.map(row => <li key={row.risk}>{row.risk}<div className="soft">{row.mitigation}</div></li>)}</ul></Panel>}

@@ -83,7 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         root = settings.web.resolve()
         file = (root / path).resolve()
         if path and file.is_file() and file.is_relative_to(root):
-            return FileResponse(file)
+            return FileResponse(file, headers={"Cache-Control": "no-cache"})  # Kept, but checked for a newer version.
         if not (root / "index.html").is_file():
             return _error(503, "web_not_built", "The web app is not built yet. Run: bash scripts/app.sh")
         return FileResponse(root / "index.html")

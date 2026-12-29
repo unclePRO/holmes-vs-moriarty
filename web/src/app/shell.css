@@ -1,11 +1,14 @@
 .wide { max-width: calc(var(--wide) + 2 * var(--edge)); margin-inline: auto; padding-inline: var(--edge); }
-.bar { background: var(--shell); color: var(--on-shell); } .bar .wide { display: flex; align-items: center; gap: var(--s5); min-height: 64px; } .bar a { color: inherit; text-decoration: none; } .bar :focus-visible { outline-color: var(--on-shell); }
-.bar .brand { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 700; } .logo { flex: none; } .bar nav { min-width: 0; overflow-x: auto; scrollbar-width: none; } .bar ul { display: flex; gap: var(--s1); }
-.bar li a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius); white-space: nowrap; } .bar li a:hover { background: rgb(255 255 255 / .1); } .bar li a.active { background: var(--on-shell); color: var(--shell); font-weight: 700; }
-.bar .theme { margin-left: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .bar .theme:hover { background: rgb(255 255 255 / .12); }
+.bar { background: var(--shell); color: var(--on-shell); } /* Three fixed areas: logo, tabs in the exact middle, tools. The sides are equally wide, so a longer name moves nothing. */
+.bar .wide { display: grid; grid-template-columns: minmax(170px, 1fr) auto minmax(44px, 1fr); align-items: center; gap: var(--s3); min-height: 64px; } .bar a { color: inherit; text-decoration: none; } .bar :focus-visible { outline-color: var(--on-shell); }
+.bar .brand { grid-column: 1; justify-self: start; display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 700; } .logo { flex: none; } .bar nav { grid-column: 2; min-width: 0; overflow-x: auto; scrollbar-width: none; } .bar ul { display: flex; gap: var(--s1); }
+.bar li a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius); white-space: nowrap; } .bar li a:hover { background: rgb(255 255 255 / .1); } .bar li a.active { background: var(--on-shell); color: var(--shell); font-weight: 700; }
+.bar li a::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; } /* Bold is wider. This keeps its room free. */
+.bar .tools { grid-column: 3; justify-self: end; display: flex; gap: var(--s1); }
+.bar .theme { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .bar .theme:hover { background: rgb(255 255 255 / .12); }
 .top { position: sticky; top: 0; z-index: 4; } main { outline: none; }
 .sample { background: var(--wait-ground); color: var(--wait); padding: 6px var(--edge); font-weight: 600; font-size: var(--small); text-align: center; }
 .skip { position: absolute; left: -999px; z-index: 5; } .skip:focus { left: 8px; top: 8px; background: var(--surface); padding: 8px 14px; }
-@media (max-width: 860px) { .top { position: static; } .bar .wide { flex-wrap: wrap; gap: 0 var(--s3); padding-block: 6px; min-height: 56px; } .bar nav { order: 3; flex-basis: 100%; } .bar li a { padding: 0 12px; } }
+@media (max-width: 900px) { .top { position: static; } .bar .wide { grid-template-columns: 1fr auto; gap: 0; padding-block: 6px; min-height: 56px; } .bar .tools { grid-column: 2; grid-row: 1; } .bar nav { grid-column: 1 / -1; grid-row: 2; } .bar li a { padding: 0 12px; } }
 /* Entering and leaving MORIARTY's side: the new colours spread from where you clicked. See mode.ts. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

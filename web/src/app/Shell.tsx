@@ -9,7 +9,7 @@ const LINKS = [["/center", "Dashboard"], ["/incidents", "Incidents"], ["/lab", "
 
 /** The same bar on the landing page and in the app. */
 export const TopBar = ({ mode = "holmes", children }: { mode?: Mode; children?: ReactNode }) => (
-  <div className="bar"><div className="wide"><Link to="/" className="brand"><Logo mode={mode} />{mode === "moriarty" ? "MORIARTY" : "HOLMES"}</Link>{children}<ThemeButton /></div></div>
+  <div className="bar"><div className="wide"><Link to="/" className="brand"><Logo mode={mode} />{mode === "moriarty" ? "MORIARTY" : "HOLMES"}</Link>{children}<div className="tools"><ThemeButton /></div></div></div>
 );
 
 export function Shell() {
@@ -22,7 +22,7 @@ export function Shell() {
   return (
     <>
       <a className="skip" href="#main">Skip to the page</a>
-      <header className="top"><TopBar mode={mode}><nav aria-label="Main"><ul className="plain">{LINKS.map(([to, text]) => <li key={to}><NavLink to={to}>{text}</NavLink></li>)}</ul></nav></TopBar></header>
+      <header className="top"><TopBar mode={mode}><nav aria-label="Main"><ul className="plain">{LINKS.map(([to, text]) => <li key={to}><NavLink to={to} data-text={text}>{text}</NavLink></li>)}</ul></nav></TopBar></header>
       {SAMPLE_MODE && <div className="sample">Sample data, saved from earlier runs</div>}
       <main id="main" ref={main} tabIndex={-1}><Outlet /></main>
     </>

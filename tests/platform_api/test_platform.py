@@ -249,6 +249,13 @@ def test_the_web_app_answers_every_page_address(client, tmp_path):
     assert "platform_api" not in client.get("/..%2f..%2fREADME.md").text
 
 
+def test_the_tab_icons_are_real_pictures(practice, tmp_path):
+    with TestClient(create_app(Settings(data=tmp_path / "data", practice=practice, web=REPO / "web" / "public")), base_url="http://127.0.0.1:8000") as client:
+        for name in ("favicon.ico", "tab-holmes.png", "tab-moriarty.png"):
+            reply = client.get(f"/{name}")
+            assert reply.status_code == 200 and reply.headers["content-type"].startswith("image/") and reply.headers["cache-control"] == "no-cache"
+
+
 # -------------------------------------------------------------------- the shared format
 
 def test_typescript_types_match_the_server():

@@ -6,5 +6,5 @@
 .dots { padding-left: 20px; display: flex; flex-direction: column; gap: var(--s2); }
 .totals { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); } .totals span { display: block; } .totals strong { font-size: 32px; line-height: 1.2; font-variant-numeric: tabular-nums; } .totals .was { color: var(--bad); } .totals .will { color: var(--good); }
 .safety li { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); } .safety li:last-child { border: 0; }
-.field.name { max-width: 280px; } .field .ask { color: var(--bad); } .row.end { align-items: flex-end; }
+.row.end { align-items: flex-end; }
 @media (max-width: 860px) { .timeline li { grid-template-columns: minmax(0, 1fr); gap: 0; } }

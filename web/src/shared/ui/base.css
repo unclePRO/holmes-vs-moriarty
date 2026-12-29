@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+html { overflow-y: scroll; } /* A long page must not push everything sideways. */
 body { margin: 0; background: var(--ground); color: var(--ink); font: var(--body)/1.5 var(--font); }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 h1 { font-size: var(--title); line-height: 1.15; font-weight: 700; text-wrap: balance; outline: none; }

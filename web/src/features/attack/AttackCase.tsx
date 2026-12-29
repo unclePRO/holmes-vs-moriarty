@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError, request, startRun, useApi } from "@shared/api/client";
 import { Button, Code, Empty, ErrorBox, LinkButton, Loading, Page } from "@shared/ui";
-import { DecisionForm } from "../details/DecisionForm";
+import { DecisionForm, REVIEWER } from "../details/DecisionForm";
 import "../details/details.css";
 import { afterFix, attackPath, fingerprint, type Answer, type AttackState, type View } from "./data";
 import { Report } from "./Report";
@@ -47,7 +47,7 @@ function Proof({ view, caseId }: { view: View; caseId: string }) {
   );
 }
 
-function Found({ view, caseId, busy, onDecide, onAnswer }: { view: View; caseId: string; busy: boolean; onDecide: (decision: string, name: string, question: string) => void; onAnswer: () => void }) {
+function Found({ view, caseId, busy, onDecide, onAnswer }: { view: View; caseId: string; busy: boolean; onDecide: (decision: string, question: string) => void; onAnswer: () => void }) {
   const open = view.ready && ["proposed", "needs_investigation"].includes(view.decision.state), state = view.decision.state, what = view.changes ? "the fix" : "the advice";
   return (
     <div className="stack">
@@ -95,8 +95,8 @@ export function AttackCase() {
   const step = !view || asked === "watch" ? "watch" : asked === "found" ? "found" : answer ? "answer" : "found";
   const show = (next: string) => { setParams({ step: next }); window.scrollTo(0, 0); };
   const open = async () => { await request(`${attackPath(caseId)}/open`, { body: {} }); await reload(); show("answer"); };
-  const decide = (decision: string, reviewer: string, question: string) => work(async () => {
-    await request(`${attackPath(caseId)}/decide`, { body: { decision, reviewer, question, seen: view!.decision.seen } });
+  const decide = (decision: string, question: string) => work(async () => {
+    await request(`${attackPath(caseId)}/decide`, { body: { decision, reviewer: REVIEWER, question, seen: view!.decision.seen } });
     if (decision === "send_back") await reload(); else await open();
   });
   const title = step === "watch" ? WATCH[data.report.looks] : step === "answer" ? RESULT[answer!.result] : view!.status === "diagnosed" ? `Found it. ${view!.title}` : view!.title;
