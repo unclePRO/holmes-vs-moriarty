@@ -22,8 +22,6 @@ import { Inbox } from "./features/command-center/Inbox";
 import { NewIncident } from "./features/command-center/NewIncident";
 import { Empty, LinkButton } from "@shared/ui";
 
-// The first line says what the page is for. The rest says what it will do.
-const RELIABILITY = ["How often HOLMES is right.", "See how many test problems HOLMES got right, wrong or was not sure about", "See which kinds of problems are hardest for it"];
 
 /** Memory is part of Incidents now. Old links still work. */
 function OldMemory() {
@@ -53,7 +51,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="*" element={<Lost />} />
           </Route>
           <Route path="lab" element={<FeaturePage name="moriarty" title="MORIARTY Lab"><Lab /></FeaturePage>} />
-          <Route path="reliability" element={<FeaturePage name="reliability" title="Reliability" soon={RELIABILITY} />} />
+          <Route path="reliability" element={<FeaturePage name="reliability" title="Reliability" />} />
           <Route path="memory" element={<OldMemory />} />
           <Route path="*" element={<Lost />} />
         </Route>

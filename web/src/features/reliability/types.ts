@@ -189,6 +189,7 @@ export interface SafetyOverviewResponse {
 }
 
 export interface FailureAnalysisRecord {
+  label: string | null;
   challenge_id: string | null;
   case_id: string;
   run_id: string;
