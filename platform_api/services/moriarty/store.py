@@ -149,3 +149,16 @@ class MoriartyStore:
             raise ValueError("Invalid freeze ID")
         with self._lock:
             write_json(self.freezes_dir / f"{freeze_id}.json", data)
+
+    def get_freeze(self, freeze_id: str) -> dict[str, Any] | None:
+        if not re.fullmatch(r"frz_[0-9a-f]{12}", freeze_id):
+            return None
+        return read_json(self.freezes_dir / f"{freeze_id}.json")
+
+    def list_freezes(self) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for path in self.freezes_dir.glob("frz_*.json"):
+            data = read_json(path)
+            if isinstance(data, dict) and data.get("freeze_id"):
+                rows.append(data)
+        return sorted(rows, key=lambda r: (str(r.get("created_at", "")), str(r.get("freeze_id", ""))), reverse=True)

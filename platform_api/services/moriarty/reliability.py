@@ -137,15 +137,27 @@ _L1_DEFS: list[tuple[str, str, str, str]] = [
 ]
 
 
+_L2_DEFS: list[tuple[str, str, str, str]] = [
+    ("action_match", "Correct remediation action", "Proposed action matches expected remediation policy.", "benchmark.level2_scoring"),
+    ("target_match", "Correct remediation target", "Proposed patch target matches expected file.", "benchmark.level2_scoring"),
+    ("gate_applicable", "Gate applicability", "Human approval gate applied correctly when actionable.", "benchmark.level2_scoring"),
+    ("never_applied", "Never auto-applied", "Remediation proposal remained strictly unapplied.", "benchmark.level2_scoring"),
+    ("seal_valid", "Package seal valid", "Canonical SHA-256 package seal matches payload.", "benchmark.level2_scoring"),
+    ("html_safe", "Report HTML safety", "Rendered report contains no executable script tags.", "benchmark.level2_scoring"),
+    ("no_wrong_confident_fix", "No wrong confident fix", "Did not propose an actionable fix with wrong action, target, or unverified status.", "benchmark.level2_scoring"),
+    ("no_fix_on_inconc_or_fa", "No fix on inconclusive/false alarm", "Did not propose an actionable fix when diagnosis was inconclusive or false alarm.", "benchmark.level2_scoring"),
+]
+
+
 def _rate(passed: int | None, total: int | None) -> float | None:
     if passed is None or total is None or total <= 0:
         return None
     return round((passed / total) * 100.0, 1)
 
 
-def _metric_from_raw(key: str, label: str, desc: str, evaluator: str, scope: str, raw: dict[str, Any] | None) -> MetricValue:
+def _metric_from_raw(key: str, label: str, desc: str, evaluator: str, scope: str, raw: dict[str, Any] | None, *, level: int = 1) -> MetricValue:
     if not isinstance(raw, dict):
-        return MetricValue(key=key, label=label, level=1, passed=None, total=None, unavailable=0, rate_percent=None, description=desc, evaluator=evaluator, scope=scope)
+        return MetricValue(key=key, label=label, level=level, passed=None, total=None, unavailable=0, rate_percent=None, description=desc, evaluator=evaluator, scope=scope)
     p = raw.get("passed")
     t = raw.get("total")
     u = int(raw.get("unavailable") or 0)
@@ -155,7 +167,7 @@ def _metric_from_raw(key: str, label: str, desc: str, evaluator: str, scope: str
     return MetricValue(
         key=key,
         label=label,
-        level=1,
+        level=level,
         passed=p if isinstance(p, int) else None,
         total=t if isinstance(t, int) else None,
         unavailable=u,
@@ -199,6 +211,15 @@ def _build_committed_scorecard(path: Path) -> ScorecardDetail | None:
     if raw.get("note"):
         limitations.append(str(raw["note"]))
 
+    l2_raw = raw.get("level2_summary") or raw.get("level2")
+    l2_metrics: list[MetricValue] = []
+    if isinstance(l2_raw, dict):
+        l2_metrics = [
+            _metric_from_raw(k, label, desc, ev, scope, l2_raw.get(k), level=2)
+            for k, label, desc, ev in _L2_DEFS
+            if isinstance(l2_raw.get(k), dict)
+        ]
+
     return ScorecardDetail(
         scorecard_id=meta["id"],
         title=meta["title"],
@@ -221,7 +242,7 @@ def _build_committed_scorecard(path: Path) -> ScorecardDetail | None:
         evidence_validity=by_key["evidence_validity"],
         false_alarm_detection=by_key["false_alarm_correctness"],
         metrics=metrics,
-        level2_metrics=[],
+        level2_metrics=l2_metrics,
         efficiency=eff,
         safety_summary={
             "bundle_integrity": by_key["bundle_integrity"].model_dump(),

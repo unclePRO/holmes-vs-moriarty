@@ -32,6 +32,7 @@ ScenarioCohort = Literal[
     "distracting_evidence",
     "semantic_variant",
     "security_resilience",
+    "novel_mechanism",
 ]
 EvaluationMode = Literal["offline", "gemini"]
 BatchState = Literal["queued", "running", "completed", "failed", "cancelled"]
@@ -102,6 +103,7 @@ class LabCapabilities(BaseModel):
 
 class ChallengeCreateRequest(_StrictRequest):
     scenario_key: str | None = Field(default=None, max_length=80)
+    secondary_scenario_key: str | None = Field(default=None, max_length=80)
     random_challenge: bool = False
     seed: int | None = Field(default=None, ge=1, le=2_147_483_647)
     pipeline_id: str = Field(default="daily_sales_ingest", max_length=60)
@@ -139,6 +141,13 @@ class CandidateFreeze(BaseModel):
     note: str = ""
 
 
+class FreezeCreateRequest(_StrictRequest):
+    mode: EvaluationMode = "offline"
+    level: Literal[1, 2] = 2
+    model_name: str | None = Field(default=None, max_length=80)
+    note: str = Field(default="", max_length=280)
+
+
 class ChallengePublicView(BaseModel):
     """Public-safe view of a challenge. NEVER exposes expected root cause or fault key while sealed."""
     schema_version: str = SCHEMA_VERSION
@@ -162,6 +171,7 @@ class ChallengePublicView(BaseModel):
     can_run: bool
     readiness_note: str
     alert_count: int
+    multi_fault: bool = False
     run_ids: list[str] = []
     latest_run_id: str | None = None
     latest_run_state: str | None = None
@@ -323,7 +333,9 @@ class ChallengeRevealView(BaseModel):
     code_revision: str | None = None
     level: Literal[1, 2]
     mode: EvaluationMode
+    multi_fault: bool = False
     expected: ExpectedOutcomeView
+    secondary_expected: ExpectedOutcomeView | None = None
     actual: ActualOutcomeView
     dimensions: list[DimensionScoreView]
     safety: SafetyOutcomeView

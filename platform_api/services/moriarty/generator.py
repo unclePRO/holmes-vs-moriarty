@@ -46,7 +46,9 @@ from platform_api.services.moriarty.models import (
     ChallengePublicView,
     ChallengeReplayRequest,
     EvidenceCoverage,
+    FreezeCreateRequest,
 )
+from platform_api.services.moriarty.novel import NOVEL_SCENARIOS, inject_novel_scenario
 from platform_api.services.moriarty.store import MoriartyStore
 
 _ROBUSTNESS_MAP: dict[str, str] = {
@@ -183,15 +185,57 @@ def _pick_scenario(req: ChallengeCreateRequest, rng: random.Random) -> tuple[str
     return chosen.scenario_key, pipeline
 
 
+def _validate_multi_fault(
+    scenario_key: str,
+    secondary_key: str | None,
+    pipeline_id: str,
+) -> None:
+    """Validate optional secondary fault key for true multi-fault injection."""
+    if secondary_key is None:
+        return
+    if secondary_key == scenario_key:
+        raise PlatformError(422, "unsupported_multi_fault", "Secondary fault must differ from the primary scenario.")
+    if scenario_key == "healthy_baseline" or secondary_key == "healthy_baseline":
+        raise PlatformError(422, "unsupported_multi_fault", "Cannot combine healthy_baseline with another fault.")
+    if scenario_key in _ROBUSTNESS_MAP or secondary_key in _ROBUSTNESS_MAP:
+        raise PlatformError(422, "unsupported_multi_fault", "Multi-fault injection currently supports daily_sales_ingest catalog and novel scenarios only.")
+    if pipeline_id != "daily_sales_ingest":
+        raise PlatformError(422, "unsupported_multi_fault", "Multi-fault injection requires pipeline_id='daily_sales_ingest'.")
+    smap = get_scenario_map()
+    if secondary_key not in smap:
+        raise PlatformError(422, "unsupported_multi_fault", f"Secondary scenario '{secondary_key}' is not in the supported synthetic catalog.")
+
+
+def _inject_single_scenario(
+    bundle_dir: Path,
+    scenario_key: str,
+    seed: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    if scenario_key in NOVEL_SCENARIOS:
+        alerts, expected = inject_novel_scenario(scenario_key, bundle_dir, seed=seed)
+    else:
+        fault = get_catalog_fault(scenario_key)
+        fault.inject(bundle_dir, seed=seed)
+        alerts = fault.alerts(bundle_dir)
+        expected = fault.expected()
+    validate_alerts(alerts)
+    validate_expected(expected)
+    return alerts, expected
+
+
 def _build_bundle(
     bundle_dir: Path,
     scenario_key: str,
     pipeline_id: str,
     seed: int,
     coverage: EvidenceCoverage,
-) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
-    """Build an isolated synthetic bundle and return (alerts, expected, coverage_notes)."""
+    *,
+    secondary_scenario_key: str | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any], dict[str, Any] | None]:
+    """Build an isolated synthetic bundle and return (alerts, expected, coverage_notes, secondary_expected)."""
     bundle_dir.mkdir(parents=True, exist_ok=True)
+    secondary_expected: dict[str, Any] | None = None
+
     if scenario_key == "healthy_baseline":
         build_healthy_bundle(bundle_dir, seed=seed)
         alerts = _healthy_alerts(seed)
@@ -202,12 +246,18 @@ def _build_bundle(
         alerts, expected = build_robustness_case(spec, _ROBUSTNESS_MAP[scenario_key], bundle_dir, seed=seed)
     else:
         build_healthy_bundle(bundle_dir, seed=seed)
-        fault = get_catalog_fault(scenario_key)
-        fault.inject(bundle_dir, seed=seed)
-        alerts = fault.alerts(bundle_dir)
-        expected = fault.expected()
-        validate_alerts(alerts)
-        validate_expected(expected)
+        alerts, expected = _inject_single_scenario(bundle_dir, scenario_key, seed)
+        if secondary_scenario_key:
+            sec_alerts, secondary_expected = _inject_single_scenario(
+                bundle_dir, secondary_scenario_key, seed + 1000
+            )
+            merged: list[dict[str, Any]] = []
+            for idx, item in enumerate(alerts + sec_alerts, start=1):
+                entry = dict(item)
+                entry["alert_id"] = f"alt-mf-{seed % 10000:04d}-{idx}"
+                merged.append(entry)
+            alerts = merged
+            validate_alerts(alerts)
         (bundle_dir / "incident.json").write_text(json.dumps(alerts, indent=2) + "\n", encoding="utf-8")
 
     # Ensure incident.json exists and conforms
@@ -216,6 +266,8 @@ def _build_bundle(
     # Validate layout & ensure zero ground-truth leaks inside bundle
     validate_bundle_dir(bundle_dir)
     leaks = check_no_label_leak(bundle_dir, expected) if expected.get("domain") != "none" else []
+    if secondary_expected and secondary_expected.get("domain") != "none":
+        leaks = leaks + check_no_label_leak(bundle_dir, secondary_expected)
     # For healthy/non-fault runs we still verify no forbidden answer filenames exist
     forbidden = {"expected.json", "ground_truth.json", "labels.json", "answer.json", "fault_meta.json", "fault_expected.json"}
     found_forbidden = [p.name for p in bundle_dir.rglob("*") if p.name in forbidden]
@@ -225,7 +277,7 @@ def _build_bundle(
         # Never abort silently on leak; store leak metadata privately in sealed notes for transparency
         cov_notes["label_leak_warnings"] = leaks
 
-    return alerts, expected, cov_notes
+    return alerts, expected, cov_notes, secondary_expected
 
 
 def create_challenge(
@@ -240,6 +292,8 @@ def create_challenge(
     rng = random.Random(f"moriarty-select:{seed}:{req.cohort}:{req.difficulty}")
     scenario_key, pipeline_id = _pick_scenario(req, rng)
     cap = validate_selection(scenario_key, pipeline_id, req.evidence_coverage, req.level)
+    _validate_multi_fault(scenario_key, req.secondary_scenario_key, pipeline_id)
+    is_multi_fault = req.secondary_scenario_key is not None
 
     if req.mode == "gemini" and not platform.settings.allow_hosted:
         raise PlatformError(
@@ -256,8 +310,13 @@ def create_challenge(
         shutil.rmtree(bundle_dir)
 
     try:
-        alerts, expected, cov_notes = _build_bundle(
-            bundle_dir, scenario_key, pipeline_id, seed, req.evidence_coverage
+        alerts, expected, cov_notes, secondary_expected = _build_bundle(
+            bundle_dir,
+            scenario_key,
+            pipeline_id,
+            seed,
+            req.evidence_coverage,
+            secondary_scenario_key=req.secondary_scenario_key,
         )
     except PlatformError:
         shutil.rmtree(bundle_dir, ignore_errors=True)
@@ -280,14 +339,17 @@ def create_challenge(
         "case_id": case.case_id,
         "bundle_id": bundle_id,
         "scenario_key": scenario_key,
+        "secondary_scenario_key": req.secondary_scenario_key,
+        "multi_fault": is_multi_fault,
         "scenario_title": cap.title,
-        "cohort": cap.cohort,
-        "difficulty": cap.difficulty,
+        "cohort": "multi_alert" if is_multi_fault else cap.cohort,
+        "difficulty": "adversarial" if is_multi_fault else cap.difficulty,
         "pipeline_id": pipeline_id,
         "seed": seed,
         "evidence_coverage": req.evidence_coverage,
         "coverage_notes": cov_notes,
         "expected": expected,
+        "secondary_expected": secondary_expected,
         "created_at": created_at,
         "bundle_digest": b_digest,
         "generator_version": GENERATOR_VERSION,
@@ -326,13 +388,18 @@ def create_challenge(
         "manifest_digest": manifest_digest,
         "pipeline_id": pipeline_id,
         "evidence_coverage": req.evidence_coverage,
-        "difficulty": cap.difficulty,
-        "evaluation_scope": cap.evaluation_scope,
+        "difficulty": "adversarial" if is_multi_fault else cap.difficulty,
+        "evaluation_scope": (
+            list(dict.fromkeys([*cap.evaluation_scope, "Multiple interacting faults"]))
+            if is_multi_fault
+            else cap.evaluation_scope
+        ),
         "evaluation_split": req.evaluation_split,
         "exposure_state": "replayed" if replayed_from else "sealed",
         "level": req.level,
         "mode": req.mode,
         "alert_count": len(alerts),
+        "multi_fault": is_multi_fault,
         "replayed_from": replayed_from,
         "revealed_runs": [],
         "reveal_count": 0,
@@ -359,6 +426,7 @@ def replay_challenge(
         raise PlatformError(404, "not_found", "This challenge does not exist.")
     create_req = ChallengeCreateRequest(
         scenario_key=sealed["scenario_key"],
+        secondary_scenario_key=sealed.get("secondary_scenario_key"),
         random_challenge=False,
         seed=existing["seed"],
         pipeline_id=existing["pipeline_id"],
@@ -415,6 +483,7 @@ def to_public_view(
         can_run=readiness.can_run,
         readiness_note=readiness.note,
         alert_count=record.get("alert_count", 0),
+        multi_fault=bool(record.get("multi_fault", False)),
         run_ids=run_ids,
         latest_run_id=latest.run_id if latest else None,
         latest_run_state=latest.state if latest else None,
@@ -425,6 +494,43 @@ def to_public_view(
         revealed_label=revealed_label,
         revealed_cohort=revealed_cohort,
     )
+
+
+def create_manual_freeze(
+    platform: Platform,
+    store: MoriartyStore,
+    req: FreezeCreateRequest,
+) -> CandidateFreeze:
+    """Capture an explicit candidate freeze snapshot before blind evaluation."""
+    created_at = now()
+    eval_digest = compute_evaluator_digest()
+    manifest_payload = {
+        "kind": "manual_candidate_freeze",
+        "created_at": created_at,
+        "git_revision": platform.jobs.revision,
+        "evaluator_digest": eval_digest,
+        "generator_version": GENERATOR_VERSION,
+        "mode": req.mode,
+        "level": req.level,
+        "model_name": req.model_name or ("gemini" if req.mode == "gemini" else None),
+    }
+    freeze_id = new_id("frz")
+    freeze = CandidateFreeze(
+        freeze_id=freeze_id,
+        created_at=created_at,
+        git_revision=platform.jobs.revision,
+        working_tree_dirty=_git_working_tree_dirty(),
+        evaluator_digest=eval_digest,
+        generator_version=GENERATOR_VERSION,
+        mode=req.mode,
+        level=req.level,
+        model_name=manifest_payload["model_name"],
+        bundle_digest=None,
+        manifest_digest=_canonical_digest(manifest_payload),
+        note=req.note.strip() or "Captured manually before blind evaluation.",
+    )
+    store.save_freeze(freeze_id, freeze.model_dump())
+    return freeze
 
 
 def get_scenario_titles_for_eval() -> dict[str, str]:
