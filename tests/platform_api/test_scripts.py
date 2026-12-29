@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import socket
 import sys
 from types import SimpleNamespace
 
@@ -80,3 +81,17 @@ def test_missing_tools_are_explained(monkeypatch):
         app.build()
     with pytest.raises(SystemExit, match="Git is required"):
         setup.main()
+
+
+def test_an_app_that_is_still_running_is_noticed_before_the_build(monkeypatch):
+    assert app.port(["--port", "8123"]) == app.port(["--port=8123"]) == 8123
+    monkeypatch.setenv("PORT", "9000")
+    assert app.port([]) == 9000
+    with socket.create_server(("127.0.0.1", 0)) as other:
+        used = other.getsockname()[1]
+        assert app.is_taken(used)
+        monkeypatch.setattr(sys, "argv", ["app.py", "--port", str(used)])
+        monkeypatch.setattr(app, "build", lambda: pytest.fail("it must stop before building"))
+        with pytest.raises(SystemExit, match="still running"):
+            app.main()
+    assert not app.is_taken(used)

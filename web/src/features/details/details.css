@@ -17,4 +17,4 @@
 button.box { cursor: pointer; } button.box:hover { border-color: var(--ink); } button.box[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); } button.box:focus-visible { outline-offset: -3px; }
 .replay, .about { display: flex; flex-direction: column; gap: var(--s3); padding-top: var(--s4); border-top: 1px solid var(--line); } .replay input { flex: 1 1 160px; min-width: 0; accent-color: var(--accent); } .replay > div:last-child { min-height: 5.2em; }
 .before li { display: flex; flex-direction: column; gap: 2px; padding: var(--s2) 0; border-bottom: 1px solid var(--line); } .before li:last-child { border: 0; }
-.button.little { min-height: 36px; padding: 4px 14px; font-size: var(--small); } .reads .button.little { margin-top: var(--s2); } .anchor { scroll-margin-top: 80px; } .timeline li:last-child { border: 0; }
+.button.little[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); } .button.little { min-height: 36px; padding: 4px 14px; font-size: var(--small); } .reads .button.little { margin-top: var(--s2); } .anchor { scroll-margin-top: 80px; } .timeline li:last-child { border: 0; }

@@ -8,8 +8,10 @@ The first start also does the setup and builds the web pages. It needs Python 3.
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 
@@ -58,7 +60,25 @@ def build() -> None:
     BUILT.write_text(before, encoding="utf-8")
 
 
+def port(arguments: list[str]) -> int:
+    for place, item in enumerate(arguments):
+        value = item.partition("=")[2] if item.startswith("--port=") else arguments[place + 1] if item == "--port" and place + 1 < len(arguments) else ""
+        if value.isdigit():
+            return int(value)
+    return int(os.environ.get("PORT", "8000"))
+
+
+def is_taken(number: int) -> bool:
+    try:
+        socket.create_connection(("127.0.0.1", number), timeout=1).close()
+        return True
+    except OSError:
+        return False
+
+
 def main() -> int:
+    if is_taken(port(sys.argv[1:])):  # Checked before building: an old app that keeps running would answer the new pages.
+        raise SystemExit(f"Port {port(sys.argv[1:])} is in use, probably by a HOLMES app that is still running.\nStop it with Ctrl+C in its terminal and start again, or use another one: python scripts/app.py --port 8001")
     if not setup.is_ready():
         setup.main()
     if needs_build():

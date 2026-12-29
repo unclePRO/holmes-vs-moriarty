@@ -15,7 +15,7 @@ export function Flow({ label, columns, lines, height = 62, heads, wide, picked, 
   }, []);
   const count = columns.length, most = Math.max(...columns.map(column => column.length)), width = Math.max(room, wide ?? 0), upright = !wide && room < count * 150;
   const fit = (boxes: number) => Math.floor(upright ? Math.min(210, (width - (boxes - 1) * 8) / boxes) : Math.min(wide ? 270 : 200, (width - (count - 1) * 40) / count)), size = fit(1);
-  const tallBox = upright && most > 2 ? height + 14 : height, row = tallBox + (upright ? 34 : 14), top = heads ? 32 : 0;
+  const tallBox = upright && most > 2 ? height + 26 : height, row = tallBox + (upright ? 34 : 14), top = heads ? 32 : 0;
   const tall = upright ? count * row - 34 : most * row - 14 + top, spots = new Map<string, [number, number, number]>();
   columns.forEach((column, major) => column.forEach((box, minor) => { const own = fit(column.length); spots.set(box.id, upright
     ? [(width - column.length * (own + 8) + 8) / 2 + minor * (own + 8), major * row, own]
