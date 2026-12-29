@@ -11,19 +11,23 @@ import { applySavedTheme } from "./app/theme";
 import { CaseLayout } from "./features/command-center/CaseLayout";
 import { CaseOverview } from "./features/command-center/CaseOverview";
 import { CommandCenter } from "./features/command-center/CommandCenter";
+import { Demo } from "./features/demo/Demo";
+import { Landing } from "./features/landing/Landing";
 import { Inbox } from "./features/command-center/Inbox";
 import { NewIncident } from "./features/command-center/NewIncident";
 import { Empty, LinkButton } from "@shared/ui";
 
-const Lost = () => <div className="page"><Empty title="There is no page here" action={<LinkButton to="/">Go to the Command Center</LinkButton>} /></div>;
+const Lost = () => <div className="page"><Empty title="There is no page here" action={<LinkButton to="/center">Go to the Command Center</LinkButton>} /></div>;
 
 applySavedTheme();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
+        <Route index element={<Landing />} />
+        <Route path="demo" element={<Demo />} />
         <Route element={<Shell />}>
-          <Route index element={<CommandCenter />} />
+          <Route path="center" element={<CommandCenter />} />
           <Route path="incidents" element={<Inbox />} />
           <Route path="incidents/new" element={<NewIncident />} />
           <Route path="incidents/:caseId" element={<CaseLayout />}>

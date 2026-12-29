@@ -5,10 +5,10 @@
 .side ul { display: flex; flex-direction: column; gap: 2px; } .side .about { font-size: 13px; font-weight: 400; color: var(--on-shell-soft); } .side a.active .about { color: inherit; }
 .side li a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 7px var(--s3); line-height: 1.35; border-radius: var(--radius); }
 .side li a:hover { background: rgb(255 255 255 / .08); } .side li a.active { background: var(--on-shell); color: var(--shell); font-weight: 700; }
-.side .brand { font-size: 22px; font-weight: 700; padding: 0 var(--s3); } .side .theme { margin-top: auto; align-self: flex-start; min-height: 44px; padding: 0 var(--s3); border: 0; background: none; color: var(--on-shell-soft); cursor: pointer; text-decoration: underline; }
+.side .brand { font-size: 22px; font-weight: 700; padding: 0 var(--s3); } .side .to-demo { margin-top: auto; padding: 0 var(--s3); text-decoration: underline; color: var(--on-shell-soft); } .side .theme { margin-top: calc(-1 * var(--s4)); align-self: flex-start; min-height: 44px; padding: 0 var(--s3); border: 0; background: none; color: var(--on-shell-soft); cursor: pointer; text-decoration: underline; }
 .sample { background: var(--wait-ground); color: var(--wait); padding: 6px var(--s6); font-weight: 600; font-size: var(--small); }
 .skip { position: absolute; left: -999px; z-index: 5; } .skip:focus { left: 8px; top: 8px; background: var(--surface); padding: 8px 14px; }
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .side { position: relative; height: auto; padding: var(--s3); gap: var(--s2); } .side ul { flex-direction: row; overflow-x: auto; } .side li a { white-space: nowrap; } .side .about { display: none; } .side .theme { position: absolute; right: 8px; top: 8px; } .sample { padding-inline: var(--s4); }
+  .side { position: relative; height: auto; padding: var(--s3); gap: var(--s2); } .side ul { flex-direction: row; overflow-x: auto; } .side li a { white-space: nowrap; } .side .about, .side .to-demo { display: none; } .side .theme { position: absolute; right: 8px; top: 8px; } .sample { padding-inline: var(--s4); }
 }

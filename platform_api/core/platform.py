@@ -17,6 +17,7 @@ class Platform:
         self.store = CaseStore(settings.data, self.catalog)
         self.jobs = Jobs(settings, self.store)
         self.features: list[str] = []
+        self.demo = None  # Made by routers/demo.py on first use.
 
 
 def _platform(request: Request) -> Platform:

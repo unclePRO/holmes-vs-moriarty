@@ -18,6 +18,8 @@ cd web && npm install && npm run dev                     # terminal 2
 
 `npm run sample` works without the server. It shows real results saved from real runs, marked as sample data.
 
+The first page is the landing page. `/demo` is the short demo and `/center` is the Command Center.
+
 ## Add your page
 
 Nobody has to edit a shared file. Create a file with the right name and the app finds it. Restart `platform_api` after you add a router.
@@ -98,6 +100,7 @@ A page outside a case (`moriarty`, `reliability`, `memory`) starts with `<Page t
 
 | Route | Meaning |
 |---|---|
+| `GET /api/demo`, `POST /api/demo/break`, `POST /api/demo/{id}/investigate`, `decide`, `reveal` | The short demo, on its own copies. It never mixes with cases |
 | `GET /api/overview` | Command Center numbers, what needs a person, recent activity |
 | `GET /api/bundles`, `GET /api/bundles/{id}/readiness` | Incidents to pick from, and what evidence they hold |
 | `POST /api/cases`, `GET /api/cases`, `GET /api/cases/{id}` | Open, search (`view`, `search`, `limit`, `offset`) and read a case with all its runs |

@@ -1,0 +1,9 @@
+.landing { min-height: 100vh; display: flex; flex-direction: column; font-size: 18px; }
+.hero { background: var(--shell); color: var(--on-shell); padding: var(--s4) 6% 56px; flex-grow: 1; display: flex; flex-direction: column; } .hero > header { display: flex; justify-content: space-between; align-items: center; min-height: 44px; } .hero > header strong { font-size: 24px; } .hero > header a { color: inherit; }
+.hero :focus-visible { outline-color: var(--on-shell); }
+.hero > main { flex-grow: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 40px 72px; align-items: center; padding-top: var(--s5); } .hero > main > * { min-width: 0; }
+.hero h1 span { display: block; text-wrap: balance; } .hero h1 { font-size: clamp(38px, 4vw, 72px); line-height: 1.05; letter-spacing: -.015em; } .hero main p { max-width: 30em; }
+.hero > main > div:first-child > p { font-size: 21px; margin: 22px 0 30px; }
+.see { display: inline-flex; align-items: center; min-height: 58px; padding: 0 30px; border-radius: var(--radius); background: var(--on-shell); color: #0f2a22; font-size: 21px; font-weight: 700; text-decoration: none; } .see:hover { background: #fff; }
+.steps { padding: 40px 6% 28px; } .steps ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s5) 56px; } .steps p { color: var(--soft); margin-top: var(--s1); }
+.landing footer { padding: 0 6% 32px; color: var(--soft); font-size: 16px; } .landing .bars { height: max(200px, 27vh); }
