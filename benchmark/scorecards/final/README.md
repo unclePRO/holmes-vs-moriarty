@@ -2,6 +2,15 @@
 
 All scorecards in this folder are **aggregate-only** summaries. Private unseen injectors, bundles, traces, and expected labels remain strictly local and are **never** committed.
 
+## Current Level 2 version (`8e81766`, 29 December)
+
+| Suite | Mode | Cases | Root cause | Domain | Component | Severity | Evidence validity* | Integrity |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Public dev (41 faults, seeds 1–3) | `offline` | 123 | 123/123 (100.0%) | 123/123 | 123/123 | 123/123 | 123/123 | 123/123 |
+| Same 41 faults, further seeds 4–11 | `offline` | 328 | 321/328 (97.9%) | 321/328 | 324/328 | 328/328 | 328/328 | 328/328 |
+
+All 7 misses are one mix-up in the enrich step: a DNS failure of the external API is called `auth_connectivity`, and a `401` from it is called `api_dependency`. These are known kinds of problems, so this is not an unseen score.
+
 ## Before vs. after PR #4 (`3734254` — agent code identical at `706549c`)
 
 | Suite | Revision | Mode | Model | Cases | Root cause | Domain | Component | Severity | False alarm | Real/FA | Evidence validity* | Schema | Integrity |
