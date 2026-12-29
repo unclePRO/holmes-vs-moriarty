@@ -286,3 +286,62 @@ def test_batch_suites_and_bounds_validation(tmp_path: Path) -> None:
     assert client.post("/api/lab/batches", json={"suite_id": "arbitrary_cmd"}).status_code == 422
     # Clean unused import check
     assert _store is not None
+
+
+def test_candidate_freeze_endpoints(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    assert client.get("/api/lab/freezes").json() == []
+    assert client.get("/api/lab/freezes/frz_000000000000").status_code == 404
+    assert client.get("/api/lab/freezes/bad-id").status_code == 404
+
+    created = client.post(
+        "/api/lab/freezes",
+        json={"mode": "offline", "level": 2, "note": "Pre-blind candidate freeze"},
+    )
+    assert created.status_code == 201
+    freeze = created.json()
+    assert freeze["freeze_id"].startswith("frz_")
+    assert freeze["note"] == "Pre-blind candidate freeze"
+    assert freeze["bundle_digest"] is None
+
+    # Fetch single & list
+    fetched = client.get(f"/api/lab/freezes/{freeze['freeze_id']}")
+    assert fetched.status_code == 200
+    assert fetched.json()["manifest_digest"] == freeze["manifest_digest"]
+
+    listed = client.get("/api/lab/freezes").json()
+    assert len(listed) == 1
+    assert listed[0]["freeze_id"] == freeze["freeze_id"]
+
+
+def test_committed_scorecard_parses_optional_level2_summary(tmp_path: Path) -> None:
+    from platform_api.services.moriarty.reliability import _build_committed_scorecard
+
+    path = tmp_path / "dev_offline_current_aggregate.json"
+    path.write_text(
+        json.dumps(
+            {
+                "git_revision": "abc1234",
+                "scheduled_cases": 10,
+                "completed_cases": 10,
+                "summary": {
+                    "root_cause_match": {"passed": 9, "total": 10},
+                },
+                "level2_summary": {
+                    "never_applied": {"passed": 10, "total": 10},
+                    "seal_valid": {"passed": 10, "total": 10},
+                    "html_safe": {"passed": 10, "total": 10},
+                    "action_match": {"passed": 8, "total": 10},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    card = _build_committed_scorecard(path)
+    assert card is not None
+    by_key = {m.key: m for m in card.level2_metrics}
+    assert set(by_key) == {"never_applied", "seal_valid", "html_safe", "action_match"}
+    assert by_key["action_match"].passed == 8
+    assert by_key["action_match"].total == 10
+    assert by_key["action_match"].rate_percent == 80.0
+    assert by_key["never_applied"].level == 2

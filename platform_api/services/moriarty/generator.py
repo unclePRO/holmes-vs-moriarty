@@ -46,6 +46,7 @@ from platform_api.services.moriarty.models import (
     ChallengePublicView,
     ChallengeReplayRequest,
     EvidenceCoverage,
+    FreezeCreateRequest,
 )
 from platform_api.services.moriarty.store import MoriartyStore
 
@@ -425,6 +426,43 @@ def to_public_view(
         revealed_label=revealed_label,
         revealed_cohort=revealed_cohort,
     )
+
+
+def create_manual_freeze(
+    platform: Platform,
+    store: MoriartyStore,
+    req: FreezeCreateRequest,
+) -> CandidateFreeze:
+    """Capture an explicit candidate freeze snapshot before blind evaluation."""
+    created_at = now()
+    eval_digest = compute_evaluator_digest()
+    manifest_payload = {
+        "kind": "manual_candidate_freeze",
+        "created_at": created_at,
+        "git_revision": platform.jobs.revision,
+        "evaluator_digest": eval_digest,
+        "generator_version": GENERATOR_VERSION,
+        "mode": req.mode,
+        "level": req.level,
+        "model_name": req.model_name or ("gemini" if req.mode == "gemini" else None),
+    }
+    freeze_id = new_id("frz")
+    freeze = CandidateFreeze(
+        freeze_id=freeze_id,
+        created_at=created_at,
+        git_revision=platform.jobs.revision,
+        working_tree_dirty=_git_working_tree_dirty(),
+        evaluator_digest=eval_digest,
+        generator_version=GENERATOR_VERSION,
+        mode=req.mode,
+        level=req.level,
+        model_name=manifest_payload["model_name"],
+        bundle_digest=None,
+        manifest_digest=_canonical_digest(manifest_payload),
+        note=req.note.strip() or "Captured manually before blind evaluation.",
+    )
+    store.save_freeze(freeze_id, freeze.model_dump())
+    return freeze
 
 
 def get_scenario_titles_for_eval() -> dict[str, str]:

@@ -15,11 +15,17 @@ from platform_api.core.platform import Platform, PlatformDep
 from platform_api.services.moriarty.batches import BatchRunner, list_suites
 from platform_api.services.moriarty.capabilities import build_capabilities
 from platform_api.services.moriarty.evaluator import reveal_challenge, save_failure_override
-from platform_api.services.moriarty.generator import create_challenge, replay_challenge, to_public_view
+from platform_api.services.moriarty.generator import (
+    create_challenge,
+    create_manual_freeze,
+    replay_challenge,
+    to_public_view,
+)
 from platform_api.services.moriarty.models import (
     BatchCreateRequest,
     BatchJobView,
     BatchSuiteOption,
+    CandidateFreeze,
     ChallengeCreateRequest,
     ChallengeHistoryItem,
     ChallengeHistoryPage,
@@ -30,6 +36,7 @@ from platform_api.services.moriarty.models import (
     Difficulty,
     EvaluationSplit,
     FailureOverrideRequest,
+    FreezeCreateRequest,
     LabCapabilities,
 )
 from platform_api.services.moriarty.reliability import export_challenge_history
@@ -225,3 +232,24 @@ def get_batch(batch_id: str, platform: PlatformDep) -> BatchJobView:
 @router.post("/batches/{batch_id}/cancel")
 def cancel_batch(batch_id: str, platform: PlatformDep) -> BatchJobView:
     return _runner(platform).cancel(batch_id)
+
+
+# ------------------------------------------------------------------ Candidate Freezes
+
+
+@router.get("/freezes")
+def list_freezes(platform: PlatformDep) -> list[CandidateFreeze]:
+    return [CandidateFreeze(**f) for f in _store(platform).list_freezes()]
+
+
+@router.get("/freezes/{freeze_id}")
+def get_freeze(freeze_id: str, platform: PlatformDep) -> CandidateFreeze:
+    data = _store(platform).get_freeze(freeze_id)
+    if data is None:
+        raise PlatformError(404, "not_found", "This candidate freeze does not exist.")
+    return CandidateFreeze(**data)
+
+
+@router.post("/freezes", status_code=201)
+def post_freeze(body: FreezeCreateRequest, platform: PlatformDep) -> CandidateFreeze:
+    return create_manual_freeze(platform, _store(platform), body)

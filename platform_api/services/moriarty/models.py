@@ -139,6 +139,13 @@ class CandidateFreeze(BaseModel):
     note: str = ""
 
 
+class FreezeCreateRequest(_StrictRequest):
+    mode: EvaluationMode = "offline"
+    level: Literal[1, 2] = 2
+    model_name: str | None = Field(default=None, max_length=80)
+    note: str = Field(default="", max_length=280)
+
+
 class ChallengePublicView(BaseModel):
     """Public-safe view of a challenge. NEVER exposes expected root cause or fault key while sealed."""
     schema_version: str = SCHEMA_VERSION
