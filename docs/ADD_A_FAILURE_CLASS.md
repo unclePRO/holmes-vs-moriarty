@@ -37,8 +37,9 @@ clues:
 ## Add a new class
 
 1. Create `playbooks/<class>.yaml` with `class`, `description`, `typical_hypotheses`, `first_evidence_to_gather`, `error_signatures` and, if useful, `clues`.
-2. Add the class name to `failure_domain` in `contracts/diagnosis.schema.json`. This is a contract change, so the whole team must agree.
-3. To let Gemini suggest the class for unknown wordings, add it to `FAILURE_CLASSES` in `agent/core/practice_diagnosis.py`.
+2. Create `playbooks/remediation/<class>.yaml` with the suggested action, its prerequisites, risks, checks and rollback. Copy an existing one.
+3. Add the class name to `failure_domain` in `contracts/diagnosis.schema.json`. This is a contract change, so the whole team must agree.
+4. To let Gemini suggest the class for unknown wordings, add it to `FAILURE_CLASSES` in `agent/core/practice_diagnosis.py`.
 
 ## Rules that still apply
 
