@@ -19,5 +19,5 @@ All Gemini runs used synthetic bundles only. No organizer evidence was sent to a
 | Private synthetic set, rerun | `706549c` | `gemini-3.5-flash-lite` | 12 | 3,501 | 8/12 |
 
 - Details: [the validation record](LEVEL1_FINAL_VALIDATION.md) and [the scorecards](../benchmark/scorecards/final/README.md).
-- Offline mode uses no model and no tokens. The public benchmark, the tests and the demo run in this mode.
+- Offline mode uses no model and no tokens. The public benchmark, the Level 2 runner (`--offline`), `benchmark.eval_reports`, the tests, and the demo run in this mode.
 - External services: Gemini only, and only when `--gemini` or Gemini mode is selected.

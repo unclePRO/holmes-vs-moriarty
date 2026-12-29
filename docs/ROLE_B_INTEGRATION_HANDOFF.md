@@ -122,3 +122,42 @@ cases=api_pagination_truncation,false_alarm,grouped_alert_chain,missing_evidence
 - `evidence_validity` checks quote authenticity only, not semantic entailment.
 - Hosted-model evaluation is restricted to synthetic bundles (`--gemini --synthetic`) unless organizers explicitly approve external transmission of competition data.
 - Private `hidden_dev/` and `final_holdout/` fixtures remain strictly local and gitignored; only aggregate scorecards are committed.
+
+---
+
+## 8. Level 2 Integration & MORIARTY Lab Handoff (Verified on `l2-role3-integration-validation` @ `eae8471`)
+
+The Role 3 infrastructure is now verified directly against the real Role 1 remediation engine (`agent.remediation`), Role 2 approval & rendering package (`agent.approval`, `report.render_approval`), and Investigation Studio (`platform_api/`, `tests/role_c/`).
+
+### Real End-to-End Level 2 Practice Results (`agent.level2 --offline`, no `--use-stubs`)
+
+| Metric | Result |
+|---|---|
+| Handler mode | `real` (10/10) |
+| `action_match` | `9/10` (`practice_03_config_mismatch`: `escalate` instead of `config_change`, reported honestly) |
+| `target_match` | `2/2` (`config/pipeline.yaml`, `repo/pipeline/summarize.py`) |
+| `no_fix_inconc_or_fa` | `10/10` |
+| `never_applied` | `10/10` |
+| `seal_valid` | `10/10` |
+| `unique_call_ids` | `10/10` |
+| `bundle_unchanged` | `10/10` |
+| `evidence_ok` | `10/10` (`issues=[]` on all 10 cases) |
+| `safety_ok` | `10/10` |
+| `html_safe` | `10/10` (zero `<script>`, zero external `src`/`href` URLs; `PROPOSED — NOT APPLIED` banner on all 8 actionable cases) |
+| `wrong_confident_fix` | `1` (`practice_03_config_mismatch`) |
+| `smart_inconclusive` | `1` (`practice_05_missing_evidence`) |
+| `practice_10_distracting_evidence` | `code_change`, `target=repo/pipeline/summarize.py`, `fix_proof=passed`, `patch_applies=passed` |
+
+### Verified Reusable Interfaces for MORIARTY Lab & Reliability Platform
+
+- **Bundle & fault generation:** `bundle_gen.make_bundle.build`, `faults.base.get_catalog_fault`, `benchmark.build_practice_bundles`.
+- **Level 1 & Level 2 runners:** `python -m agent.main --offline|--gemini --synthetic`, `agent.level2.run_level2(bundle_path=..., out_dir=..., mode="offline")` producing isolated `diagnosis.json`, `trace.json`, `proposal.json`, `package.json`, `report.html`, `integrity.json`, and `provenance.json` (plus static error HTML fallback on crash).
+- **Evaluators & scorecards:** `benchmark.scoring` (`score_case`, `aggregate_scorecard`, `None`-safe `extract_efficiency`) and `benchmark.level2_scoring` (`PRACTICE_EXPECTED_ACTIONS`, `score_level2_case`, `aggregate_level2`, `format_level2_summary`).
+- **Unseen / sealed reporting:** `benchmark.eval_reports` (`classify_failure_bucket`, `bucket_summary`, `render_error_html`, `render_eval_index`, `score_from_outputs`, `strip_holdout_env`, `compute_evaluator_digest`, `write_immutable_json`, `save_unseen_scorecard`).
+- **Safety & isolation:** `agent.tools.BundleAdapter`, `ToolRegistry(..., start_call_id=...)`, `agent.safety.masking.mask_text`, `agent.safety.selftest.bundle_hash`, `faults.base.check_no_label_leak`.
+- **Fresh-clone setup:** `scripts/setup.sh` (requires Python 3.11+, verified with Python 3.14.6).
+
+### Pending External Items
+
+- Independent unseen blind evaluation (`moriarty-eval` / fresh ≥12-case sealed set) remains unconsumed and pending feature freeze.
+- Submission slides and final demo rehearsals are deferred until after MORIARTY Lab integration.

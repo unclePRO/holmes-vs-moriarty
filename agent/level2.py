@@ -20,11 +20,14 @@ import importlib
 import json
 import os
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
 from agent.main import main as level1_main
 from agent.safety.selftest import bundle_hash, integrity_result
+from benchmark.eval_reports import get_git_revision, render_error_html
 from report.render_html import render as render_l1_html
 
 
@@ -92,66 +95,96 @@ def run_level2(
 
     out.mkdir(parents=True, exist_ok=True)
     before = bundle_hash(bundle)
+    started = time.perf_counter()
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    git_rev = get_git_revision()
 
-    # 1. Run Level 1 into this case's own isolated folder (prevents a1-1.json overwrites)
-    diag_path = out / "diagnosis.json"
-    l1_report_path = out / "l1_report.html"
-    prev_trace_dir = os.environ.get("TRACE_DIR")
-    os.environ["TRACE_DIR"] = str(out)
     try:
-        argv = ["--bundle", str(bundle), "--output", str(diag_path), "--report", str(l1_report_path)]
-        argv.append("--offline" if mode == "offline" else "--gemini")
-        if mode == "gemini" and synthetic:
-            argv.append("--synthetic")
-        rc = level1_main(argv)
-    finally:
-        if prev_trace_dir is None:
-            os.environ.pop("TRACE_DIR", None)
+        # 1. Run Level 1 into this case's own isolated folder (prevents a1-1.json overwrites)
+        diag_path = out / "diagnosis.json"
+        l1_report_path = out / "l1_report.html"
+        prev_trace_dir = os.environ.get("TRACE_DIR")
+        os.environ["TRACE_DIR"] = str(out)
+        try:
+            argv = ["--bundle", str(bundle), "--output", str(diag_path), "--report", str(l1_report_path)]
+            argv.append("--offline" if mode == "offline" else "--gemini")
+            if mode == "gemini" and synthetic:
+                argv.append("--synthetic")
+            rc = level1_main(argv)
+        finally:
+            if prev_trace_dir is None:
+                os.environ.pop("TRACE_DIR", None)
+            else:
+                os.environ["TRACE_DIR"] = prev_trace_dir
+
+        if rc != 0 or not diag_path.is_file():
+            raise RuntimeError(f"Level 1 failed (exit={rc}) on bundle {bundle}")
+
+        diagnosis = json.loads(diag_path.read_text(encoding="utf-8"))
+        raw_trace = out / f"{diagnosis['incident_id']}.json"
+        trace_path = out / "trace.json"
+        if raw_trace.is_file():
+            trace = json.loads(raw_trace.read_text(encoding="utf-8"))
+            if raw_trace != trace_path:
+                raw_trace.replace(trace_path)
         else:
-            os.environ["TRACE_DIR"] = prev_trace_dir
+            trace = {"alert_id": diagnosis["incident_id"], "tool_calls": []}
+            _write_json(trace_path, trace)
 
-    if rc != 0 or not diag_path.is_file():
-        raise RuntimeError(f"Level 1 failed (exit={rc}) on bundle {bundle}")
+        # 2. Run R1 propose()
+        proposal = propose_fn(diagnosis, trace, bundle)
+        _write_json(out / "proposal.json", proposal)
 
-    diagnosis = json.loads(diag_path.read_text(encoding="utf-8"))
-    raw_trace = out / f"{diagnosis['incident_id']}.json"
-    trace_path = out / "trace.json"
-    if raw_trace.is_file():
-        trace = json.loads(raw_trace.read_text(encoding="utf-8"))
-        if raw_trace != trace_path:
-            raw_trace.replace(trace_path)
-    else:
-        trace = {"alert_id": diagnosis["incident_id"], "tool_calls": []}
-        _write_json(trace_path, trace)
+        # 3. Run R2 build_package()
+        package = build_package_fn(diagnosis, trace, proposal, bundle, revision=1, loops=[], prior_decisions=[])
+        _write_json(out / "package.json", package)
 
-    # 2. Run R1 propose()
-    proposal = propose_fn(diagnosis, trace, bundle)
-    _write_json(out / "proposal.json", proposal)
+        # 4. Render standalone HTML (prefer R2's approval renderer; fall back to L1 renderer with null guard)
+        if render_approval_fn is not None:
+            report_html = render_approval_fn(package)
+        else:
+            lineage = None
+            lin_file = bundle / "lineage.json"
+            if lin_file.is_file():
+                try:
+                    lineage = json.loads(lin_file.read_text(encoding="utf-8"))
+                except ValueError:
+                    lineage = None
+            sanitized = dict(diagnosis)
+            if sanitized.get("severity_justification") is None:
+                sanitized["severity_justification"] = {}
+            report_html = render_l1_html(sanitized, lineage)
+        (out / "report.html").write_text(report_html, encoding="utf-8")
+    except Exception as exc:
+        (out / "report.html").write_text(render_error_html(out.name, str(exc)), encoding="utf-8")
+        integrity = integrity_result(bundle, before)
+        _write_json(out / "integrity.json", integrity)
+        _write_json(
+            out / "provenance.json",
+            {
+                "git_revision": git_rev,
+                "timestamp": timestamp,
+                "mode": mode,
+                "handler_mode": handler_mode,
+                "elapsed_seconds": round(time.perf_counter() - started, 3),
+                "bundle_sha256_before": before,
+                "error": str(exc),
+            },
+        )
+        raise
 
-    # 3. Run R2 build_package()
-    package = build_package_fn(diagnosis, trace, proposal, bundle, revision=1, loops=[], prior_decisions=[])
-    _write_json(out / "package.json", package)
-
-    # 4. Render standalone HTML (prefer R2's approval renderer; fall back to L1 renderer with null guard)
-    if render_approval_fn is not None:
-        report_html = render_approval_fn(package)
-    else:
-        lineage = None
-        lin_file = bundle / "lineage.json"
-        if lin_file.is_file():
-            try:
-                lineage = json.loads(lin_file.read_text(encoding="utf-8"))
-            except ValueError:
-                lineage = None
-        sanitized = dict(diagnosis)
-        if sanitized.get("severity_justification") is None:
-            sanitized["severity_justification"] = {}
-        report_html = render_l1_html(sanitized, lineage)
-    (out / "report.html").write_text(report_html, encoding="utf-8")
-
-    # 5. Bundle integrity check
+    # 5. Bundle integrity check + provenance record
     integrity = integrity_result(bundle, before)
     _write_json(out / "integrity.json", integrity)
+    provenance = {
+        "git_revision": git_rev,
+        "timestamp": timestamp,
+        "mode": mode,
+        "handler_mode": handler_mode,
+        "elapsed_seconds": round(time.perf_counter() - started, 3),
+        "bundle_sha256_before": before,
+    }
+    _write_json(out / "provenance.json", provenance)
 
     return {
         "handler_mode": handler_mode,
@@ -161,6 +194,7 @@ def run_level2(
         "proposal": proposal,
         "package": package,
         "integrity": integrity,
+        "provenance": provenance,
     }
 
 
