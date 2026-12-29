@@ -448,6 +448,26 @@ def reveal_challenge(
         expected_action=_expected_actions_for_domain(expected)[0] if matching_run.level == 2 else None,
     )
 
+    is_multi_fault = bool(sealed.get("multi_fault") or record.get("multi_fault"))
+    sec_raw = sealed.get("secondary_expected")
+    sec_view: ExpectedOutcomeView | None = None
+    if isinstance(sec_raw, dict):
+        from platform_api.services.moriarty.generator import get_scenario_titles_for_eval
+        sec_key = str(sealed.get("secondary_scenario_key") or "")
+        sec_title = get_scenario_titles_for_eval().get(sec_key, sec_key.replace("_", " ").capitalize() or "Secondary fault")
+        sec_view = ExpectedOutcomeView(
+            scenario_title=sec_title,
+            cohort="multi_alert",
+            expected_status=_expected_status(sec_raw),
+            expected_domain=str(sec_raw.get("domain", "other")),
+            expected_component=str(sec_raw.get("component", "")),
+            acceptable_components=[str(c) for c in (sec_raw.get("acceptable_components") or [])],
+            expected_severity=str(sec_raw["severity"]) if sec_raw.get("severity") else None,
+            is_real_incident=bool(sec_raw.get("is_real", True)),
+            cause_keywords=[str(k) for k in (sec_raw.get("cause_keywords") or [])],
+            expected_action=_expected_actions_for_domain(sec_raw)[0] if matching_run.level == 2 else None,
+        )
+
     failure = _classify_failure(challenge_id, case_id, run_id, expected, diagnosis, trace, dimensions)
     override = store.get_override(challenge_id, run_id)
     if failure and override:
@@ -488,7 +508,9 @@ def reveal_challenge(
         code_revision=matching_run.code_revision,
         level=matching_run.level,
         mode=matching_run.mode,
+        multi_fault=is_multi_fault,
         expected=exp_view,
+        secondary_expected=sec_view,
         actual=actual,
         dimensions=dimensions,
         safety=SafetyOutcomeView(

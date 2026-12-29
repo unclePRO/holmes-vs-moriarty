@@ -283,7 +283,8 @@ def test_batch_suites_and_bounds_validation(tmp_path: Path) -> None:
     client, _ = _make_client(tmp_path)
     suites = client.get("/api/lab/batches/suites")
     assert suites.status_code == 200
-    assert len(suites.json()) == 4
+    assert len(suites.json()) == 5
+    assert any(s["suite_id"] == "novel_mechanisms" for s in suites.json())
     # Over max_cases rejected
     assert client.post("/api/lab/batches", json={"suite_id": "public_smoke", "max_cases": 99}).status_code == 422
     # Unknown suite rejected
@@ -387,7 +388,7 @@ def test_novel_mechanism_cohort_generates_real_contradictions_without_leaks(tmp_
 
 
 def test_multi_fault_injection_merges_alerts_and_validates_pairs(tmp_path: Path) -> None:
-    client, _ = _make_client(tmp_path)
+    client, settings = _make_client(tmp_path)
     # Invalid pairs rejected cleanly with 422
     assert client.post(
         "/api/lab/challenges",
@@ -442,6 +443,15 @@ def test_multi_fault_injection_merges_alerts_and_validates_pairs(tmp_path: Path)
     rep_sealed = store.get_sealed(rep.json()["challenge_id"])
     assert rep_sealed is not None
     assert rep_sealed["secondary_scenario_key"] == "novel_retry_exhaustion"
+
+    # Reveal surfaces both primary and secondary expectations
+    run_id = _seed_completed_run(client, settings, c)
+    rev = client.post(f"/api/lab/challenges/{c['challenge_id']}/reveal", json={"run_id": run_id})
+    assert rev.status_code == 200, rev.text
+    rev_body = rev.json()
+    assert rev_body["multi_fault"] is True
+    assert rev_body["secondary_expected"] is not None
+    assert rev_body["secondary_expected"]["expected_domain"] == "api_dependency"
 
 
 def test_batch_runner_cancel_and_full_denominator(tmp_path: Path) -> None:

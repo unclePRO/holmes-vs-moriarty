@@ -16,6 +16,7 @@ function Truth({ view }: { view: ChallengeRevealView }) {
       <Panel title="The real answer">
         <p className="answer strong">{outcome({ ...view, status: view.actual.status }).text}</p>
         <p>What MORIARTY did: <strong>{view.expected.scenario_title}</strong></p>
+        {view.secondary_expected && <p className="soft">Second problem added at the same time: <strong>{view.secondary_expected.scenario_title}</strong> ({view.secondary_expected.expected_domain})</p>}
         <div className="scroll"><table className="table bare"><thead><tr><th><span className="hidden">What</span></th><th>MORIARTY</th><th>HOLMES</th></tr></thead>
           <tbody>{compared(view).map(([name, real, said]) => <tr key={name}><td className="soft">{name}</td><td>{real}</td><td><strong>{said}</strong></td></tr>)}</tbody></table></div>
         {wrong && <div className="stack tight"><h3>What went wrong</h3><p>{MISTAKE[wrong.reviewer_override_category ?? wrong.primary_category ?? ""] ?? "Unknown"}. {wrong.explanation}</p><p className="soft">What could help: {HELP[wrong.reviewer_override_category ?? wrong.primary_category ?? ""] ?? wrong.suggested_improvement}</p></div>}
@@ -52,7 +53,7 @@ export function Challenge({ id, onOpen }: { id: string; onOpen: (id: string) => 
           <LinkButton to={`/incidents/${data.case_id}`}>Open the incident</LinkButton>
           <Button disabled={busy || active(state)} onClick={again}>Attack the same way again</Button>
         </div>
-        <details><summary>Details of this attack</summary><Facts items={[["System", SYSTEM[data.pipeline_id] ?? data.pipeline_id], ["Evidence", EVIDENCE[data.evidence_coverage]], ["Difficulty", LEVEL[data.difficulty]], ["Number", data.seed], ["HOLMES", `${data.level === 2 ? "Cause and fix" : "Cause only"}, ${aiSmall(data.mode)}`], ["Made", when(data.created_at)],
+        <details><summary>Details of this attack</summary><Facts items={[["System", SYSTEM[data.pipeline_id] ?? data.pipeline_id], ["Evidence", EVIDENCE[data.evidence_coverage]], ["Difficulty", LEVEL[data.difficulty]], ...(data.multi_fault ? [["Faults", "Two problems at once"] as [string, string]] : []), ["Number", data.seed], ["HOLMES", `${data.level === 2 ? "Cause and fix" : "Cause only"}, ${aiSmall(data.mode)}`], ["Made", when(data.created_at)],
           ["Fingerprint of the answer", <code key="a">{data.manifest_digest}</code>], ["Fingerprint of the evidence", <code key="b">{data.bundle_digest}</code>], ["Fingerprint of the scoring", <code key="c">{data.evaluator_digest}</code>], ...(data.replayed_from ? [["Copy of", <Link key="d" to={`/lab?tab=custom&challenge=${data.replayed_from}`}>an earlier attack</Link>] as [string, React.ReactNode]] : [])]} /></details>
       </Panel>
       {open && (truth.data ? <Truth view={truth.data} /> : truth.error ? <ErrorBox error={truth.error} retry={truth.reload} /> : <Loading />)}

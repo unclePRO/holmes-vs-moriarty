@@ -66,6 +66,15 @@ SUITES: list[BatchSuiteOption] = [
         difficulty_range="intermediate → adversarial",
         cohorts=["healthy_or_false_alarm", "insufficient_evidence", "distracting_evidence", "security_resilience"],
     ),
+    BatchSuiteOption(
+        suite_id="novel_mechanisms",
+        title="Structurally Novel Mechanisms Suite",
+        description="Tests join fan-out inflation, unit conversion discrepancy, and bounded HTTP 429 retry exhaustion.",
+        default_case_count=3,
+        max_cases=MAX_BATCH_CASES,
+        difficulty_range="intermediate → adversarial",
+        cohorts=["novel_mechanism"],
+    ),
 ]
 
 _SUITE_SPECS: dict[str, list[tuple[str, str]]] = {
@@ -110,6 +119,11 @@ _SUITE_SPECS: dict[str, list[tuple[str, str]]] = {
         ("html_xss_log_payload", "daily_sales_ingest"),
         ("legitimate_zero_amount_orders", "daily_sales_ingest"),
         ("healthy_baseline", "daily_sales_ingest"),
+    ],
+    "novel_mechanisms": [
+        ("novel_join_cardinality", "daily_sales_ingest"),
+        ("novel_unit_conversion", "daily_sales_ingest"),
+        ("novel_retry_exhaustion", "daily_sales_ingest"),
     ],
 }
 

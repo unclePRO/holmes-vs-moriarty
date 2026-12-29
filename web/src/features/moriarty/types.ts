@@ -90,6 +90,7 @@ export interface ChallengePublicView {
   can_run: boolean;
   readiness_note: string;
   alert_count: number;
+  multi_fault?: boolean;
   run_ids: string[];
   latest_run_id: string | null;
   latest_run_state: string | null;
@@ -146,6 +147,7 @@ export interface ChallengeRevealView {
   code_revision: string | null;
   level: 1 | 2;
   mode: EvaluationMode;
+  multi_fault?: boolean;
   expected: {
     scenario_title: string;
     cohort: string;
@@ -158,6 +160,18 @@ export interface ChallengeRevealView {
     cause_keywords: string[];
     expected_action: string | null;
   };
+  secondary_expected?: {
+    scenario_title: string;
+    cohort: string;
+    expected_status: string;
+    expected_domain: string;
+    expected_component: string;
+    acceptable_components: string[];
+    expected_severity: string | null;
+    is_real_incident: boolean;
+    cause_keywords: string[];
+    expected_action: string | null;
+  } | null;
   actual: {
     status: string | null;
     failure_domain: string | null;

@@ -333,7 +333,9 @@ class ChallengeRevealView(BaseModel):
     code_revision: str | None = None
     level: Literal[1, 2]
     mode: EvaluationMode
+    multi_fault: bool = False
     expected: ExpectedOutcomeView
+    secondary_expected: ExpectedOutcomeView | None = None
     actual: ActualOutcomeView
     dimensions: list[DimensionScoreView]
     safety: SafetyOutcomeView
