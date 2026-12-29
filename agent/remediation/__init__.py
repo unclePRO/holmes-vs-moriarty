@@ -7,6 +7,7 @@ import re
 import yaml
 
 from agent.remediation.change import Change, find_change
+from agent.remediation.restore import restore
 from agent.safety.masking import mask_text
 from agent.tools import BundleAdapter, ToolRegistry
 from agent.tools.base import ToolError
@@ -122,6 +123,19 @@ def _alert_time(trace, incident_id):
     return matches[0] if len(matches) == 1 else None
 
 
+def _specific_steps(action, change):
+    """How to check and undo this one fix, ahead of the playbook's general advice."""
+    if change.proof != "passed" or action not in _CHANGES or not change.target:
+        return [], []
+    total = change.comparison
+    checks = [{"check": "Rerun the failed day after a person applies the fix",
+               "expected": f"The run succeeds and the published total is {total['after']:.2f}" if total else "The run succeeds and the published total equals the loaded rows"}]
+    name = change.target["file"]
+    undo = [f"Apply the same patch in reverse (git apply -R) to return {name} to how it is now." if change.patch and change.patch_applies == "passed"
+            else f"Change {name} back to the name or content it has now."]
+    return checks, undo
+
+
 def propose(diagnosis, trace, bundle_path):
     """Return a complete proposal even when a diagnosis or its evidence is incomplete."""
     diagnosis = diagnosis if isinstance(diagnosis, dict) else {}
@@ -146,18 +160,23 @@ def propose(diagnosis, trace, bundle_path):
     change = Change()
     check_unavailable = False
     blocked_change = None
-    if action in _CHANGES and verified and status == "diagnosed":
+    if action not in _ADVISORIES - {"escalate"} and reviewed and verified and status == "diagnosed":
         preflight = fix_gate(diagnosis, action, level="medium", reviewed=reviewed, target=True, applied=False)
         if preflight["passed"]:
             try:
                 registry = ToolRegistry(BundleAdapter(bundle_path))
-                change = find_change(registry, calls, trace["tool_calls"], evidence, action,
-                                     diagnosis["failure_domain"], _alert_time(trace, incident_id))
+                if action in _CHANGES:
+                    change = find_change(registry, calls, trace["tool_calls"], evidence, action,
+                                         diagnosis["failure_domain"], _alert_time(trace, incident_id))
+                if change.proof != "passed":
+                    # Try to return to the last known good state before handing the case to a person.
+                    if restored := restore(registry, calls, trace["tool_calls"], evidence, diagnosis["failure_domain"], _alert_time(trace, incident_id)):
+                        action, change = restored
             except (OSError, TypeError, ValueError, ToolError):
                 blocked_change = "The bundle or change evidence could not be safely read."
             if change.proof == "failed" or change.patch_applies == "failed":
                 blocked_change = "The local proof or patch check failed."
-            elif change.proof == "not_provable":
+            elif change.proof == "not_provable" and action in _CHANGES:
                 # §3.10: a change that cannot be proven goes to its owner. It is not dropped.
                 action = "escalate"
                 if not change.suggestion:
@@ -192,6 +211,7 @@ def propose(diagnosis, trace, bundle_path):
     ladder = book.get("ladder", {"contain": "", "correct": "", "prevent": ""})
     if planned and change.suggestion:
         ladder = {**ladder, "correct": change.suggestion}
+    checks, undo = _specific_steps(action, change) if planned else ([], [])
     return {
         "incident_id": mask_text(incident_id) if isinstance(incident_id, str) else None,
         "actionable": gate["passed"],
@@ -209,10 +229,11 @@ def propose(diagnosis, trace, bundle_path):
         "risks": book.get("risks", []) if not false_alarm else [],
         "alternatives": [],
         "affected_components": [mask_text(component)] if isinstance(component, str) and component else [],
-        "validation": book.get("validation", []) if not false_alarm else [],
-        "rollback": book.get("rollback", []) if not false_alarm else [],
+        "validation": [*checks, *(book.get("validation", []) if not false_alarm else [])],
+        "rollback": [*undo, *(book.get("rollback", []) if not false_alarm else [])],
         "ladder": ladder,
-        "fix_proof": {"result": change.proof, "scope": "local_bundle_only", "method": change.method, "detail": change.detail},
+        "fix_proof": {"result": change.proof, "scope": "local_bundle_only", "method": change.method, "detail": change.detail,
+                      **({"comparison": change.comparison} if change.comparison else {})},
         "evidence": [*(evidence or ()), *change.evidence],
         "remediation_calls": calls,
         "gate": gate,

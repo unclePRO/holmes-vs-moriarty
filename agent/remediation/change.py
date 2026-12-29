@@ -41,6 +41,7 @@ class Change:
     detail: str = "Retrieved evidence does not establish a local correction."
     suggestion: str | None = None
     evidence: tuple = ()
+    comparison: dict | None = None  # The published figure now and after the fix, when both could be computed.
 
 
 def resolve_target(registry, path, setting=None):
@@ -65,12 +66,15 @@ def resolve_target(registry, path, setting=None):
 
 
 def make_patch(path, before, after):
-    unsafe = any(mask_text(text) != text or _REDACTIONS.search(text) for text in (before, after))
-    if unsafe:
-        return "[REDACTED] Patch display withheld because its context contains protected content."
-    rows = unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True),
-                        fromfile=f"a/{path}", tofile=f"b/{path}", n=2)
-    return "".join(row if row.endswith("\n") else row + "\n\\ No newline at end of file\n" for row in rows) or None
+    for context in (2, 1):  # A protected line further away must not hide a safe edit.
+        rows = unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True),
+                            fromfile=f"a/{path}", tofile=f"b/{path}", n=context)
+        patch = "".join(row if row.endswith("\n") else row + "\n\\ No newline at end of file\n" for row in rows)
+        if not patch:
+            return None
+        if mask_text(patch) == patch and not _REDACTIONS.search(patch):
+            return patch
+    return "[REDACTED] Patch display withheld because its context contains protected content."
 
 
 def check_patch(registry, path, patch):
