@@ -1,0 +1,5 @@
+.guides { display: flex; flex-direction: column; gap: var(--s3); } .guides .panel { padding: var(--s4) var(--s5); }
+.guides summary { cursor: pointer; } .guides summary > span { display: inline-flex; flex-direction: column; vertical-align: top; max-width: calc(100% - 2em); }
+.guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--s5); padding-top: var(--s4); } .guide h3 { margin-bottom: var(--s2); }
+.keep { white-space: nowrap; }
+.guide p + ul { margin-top: var(--s2); }

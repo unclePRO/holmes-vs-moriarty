@@ -17,12 +17,12 @@ import { Evidence } from "./features/details/Evidence";
 import { Fix } from "./features/details/Fix";
 import { Safety } from "./features/details/Safety";
 import { Landing } from "./features/landing/Landing";
+import { Memory } from "./features/memory/Memory";
 import { Inbox } from "./features/command-center/Inbox";
 import { NewIncident } from "./features/command-center/NewIncident";
 import { Empty, LinkButton } from "@shared/ui";
 
 // The first line says what the page is for. The rest says what it will do.
-const MEMORY = ["Similar problems from before.", "Search past incidents", "See what fixed a similar problem last time"];
 const RELIABILITY = ["How often HOLMES is right.", "See how many test problems HOLMES got right, wrong or was not sure about", "See which kinds of problems are hardest for it"];
 
 const Lost = () => <div className="page"><Empty title="There is no page here" action={<LinkButton to="/center">Go to the dashboard</LinkButton>} /></div>;
@@ -48,7 +48,7 @@ createRoot(document.getElementById("root")!).render(
           </Route>
           <Route path="lab" element={<FeaturePage name="moriarty" title="MORIARTY Lab"><Lab /></FeaturePage>} />
           <Route path="reliability" element={<FeaturePage name="reliability" title="Reliability" soon={RELIABILITY} />} />
-          <Route path="memory" element={<FeaturePage name="memory" title="Incident Memory" soon={MEMORY} />} />
+          <Route path="memory" element={<FeaturePage name="memory" title="Memory"><Memory /></FeaturePage>} />
           <Route path="*" element={<Lost />} />
         </Route>
       </Routes>
