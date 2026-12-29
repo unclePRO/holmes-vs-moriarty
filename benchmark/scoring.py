@@ -925,7 +925,7 @@ def score_alert_grouping(
 
 
 def extract_efficiency(
-    diagnosis: dict[str, Any] | None, elapsed_seconds: float
+    diagnosis: dict[str, Any] | None, elapsed_seconds: float | None
 ) -> dict[str, Any]:
     """Extract runtime, token usage, and tool-call count (null when unavailable)."""
     budget = diagnosis.get("budget", {}) if isinstance(diagnosis, dict) else {}
@@ -942,7 +942,7 @@ def extract_efficiency(
         else None
     )
     return {
-        "seconds": round(elapsed_seconds, 3),
+        "seconds": round(elapsed_seconds, 3) if elapsed_seconds is not None else None,
         "tokens": tokens,
         "tool_calls": tool_calls,
         "tokens_available": tokens is not None,
@@ -1070,7 +1070,11 @@ def aggregate_scorecard(
     cases: list[dict[str, Any]], metadata: dict[str, Any]
 ) -> dict[str, Any]:
     """Aggregate individual case records into a full benchmark scorecard dict."""
-    seconds_vals = [c["efficiency"]["seconds"] for c in cases]
+    seconds_vals = [
+        c["efficiency"]["seconds"]
+        for c in cases
+        if c["efficiency"].get("seconds") is not None
+    ]
     token_vals = [c["efficiency"]["tokens"] for c in cases if c["efficiency"]["tokens"] is not None]
     tool_vals = [c["efficiency"]["tool_calls"] for c in cases if c["efficiency"]["tool_calls"] is not None]
     private_dev_cases = [c for c in cases if c.get("is_private_dev")]
@@ -1112,7 +1116,7 @@ def aggregate_scorecard(
             },
         },
         "efficiency": {
-            "total_seconds": round(sum(seconds_vals), 3),
+            "total_seconds": round(sum(seconds_vals), 3) if seconds_vals else None,
             "mean_seconds": round(sum(seconds_vals) / len(seconds_vals), 3) if seconds_vals else None,
             "total_tokens": sum(token_vals) if token_vals else None,
             "tokens_unavailable_cases": len(cases) - len(token_vals),
