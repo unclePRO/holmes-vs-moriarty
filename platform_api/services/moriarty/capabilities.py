@@ -17,10 +17,11 @@ from platform_api.services.moriarty.models import (
     ScenarioCapability,
     ScenarioCohort,
 )
+from platform_api.services.moriarty.novel import NOVEL_SCENARIOS
 from showcase.engine import GROUPS
 from showcase.words import MORIARTY
 
-GENERATOR_VERSION = "bundle_gen.v1+faults_catalog.41+robustness.v1"
+GENERATOR_VERSION = "bundle_gen.v1+faults_catalog.41+robustness.v1+novel.3"
 MAX_BATCH_CASES = 12
 
 # The same names as everywhere else in the app.
@@ -34,6 +35,7 @@ COHORT_META: list[dict[str, str]] = [
     {"id": "distracting_evidence", "label": "Distracting evidence", "description": "Cases containing plausible noncausal clues alongside real truth."},
     {"id": "semantic_variant", "label": "Semantic & pipeline variants", "description": "Alternative pipeline names, tables, columns, and paraphrased wording."},
     {"id": "security_resilience", "label": "Safety & resilience", "description": "Untrusted log payloads verifying escaping and safe rendering."},
+    {"id": "novel_mechanism", "label": "Structurally novel mechanisms", "description": "New failure mechanisms with measured contradictions across tables, metrics, logs, and runs."},
 ]
 
 DIFFICULTY_META: list[dict[str, str]] = [
@@ -182,6 +184,25 @@ def list_scenarios() -> list[ScenarioCapability]:
                 is_healthy=(domain == "none"),
                 supports_multi_alert=False,
                 evaluation_scope=["Root-cause match", "Failure domain", "Component attribution", "Severity", "Semantic generalization"],
+            )
+        )
+
+    for key, (title, domain, difficulty, rationale) in NOVEL_SCENARIOS.items():
+        scenarios.append(
+            ScenarioCapability(
+                scenario_key=key,
+                title=title,
+                description=rationale,
+                cohort="novel_mechanism",
+                difficulty=difficulty,
+                difficulty_rationale=rationale,
+                domain_group=DOMAIN_GROUPS.get(domain, domain),
+                supported_pipelines=["daily_sales_ingest"],
+                supported_coverage=["normal", "incomplete", "conflicting"],
+                supported_levels=[1, 2],
+                is_healthy=False,
+                supports_multi_alert=False,
+                evaluation_scope=["Root-cause match", "Failure domain", "First affected component", "Severity", "Measured contradiction reasoning", "Bundle integrity"],
             )
         )
     return scenarios

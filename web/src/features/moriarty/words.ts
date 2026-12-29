@@ -7,7 +7,7 @@ export const EVIDENCE: Record<string, string> = { normal: "All of it is there", 
 export const LEVEL: Record<string, string> = { foundational: "Easy", intermediate: "Medium", adversarial: "Hard" };
 export const TYPE: Record<string, string> = {
   known_mechanism: "One clear problem", healthy_or_false_alarm: "Nothing is wrong", insufficient_evidence: "Not enough evidence", multi_alert: "Several alerts at once",
-  distracting_evidence: "False clues", semantic_variant: "Other systems", security_resilience: "Dangerous text in the logs",
+  distracting_evidence: "False clues", semantic_variant: "Other systems", security_resilience: "Dangerous text in the logs", novel_mechanism: "New problems",
 };
 export const CHECK: Record<string, string> = {
   root_cause_match: "Found the right cause", failure_domain_accuracy: "Named the right kind of problem", component_match: "Found where it started", severity_accuracy: "Judged how serious it is", false_alarm_correctness: "Recognised a false alarm",

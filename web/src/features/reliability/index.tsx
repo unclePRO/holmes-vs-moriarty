@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Bar as ChartBar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, request, SAMPLE_MODE, useApi } from "@shared/api/client";
 import { Button, Empty, ErrorBox, Facts, LinkButton, Loading, Notice, Page, Panel, Status } from "@shared/ui";
 import { problem, when } from "@shared/words";
@@ -28,6 +29,34 @@ const Bar = ({ metric }: { metric: MetricValue }) => <span className="score"><sp
 const Load = <T,>({ path, children }: { path: string; children: (data: T, reload: () => Promise<void>) => ReactNode }) => { const { data, error, reload } = useApi<T>(path); return data ? <>{children(data, reload)}</> : error ? <ErrorBox error={error} retry={reload} /> : <Loading />; };
 const Rows = ({ items }: { items: MetricValue[] }) => <ul className="scores plain">{items.map(item => <li key={item.key}><span>{CHECK[item.key] ?? item.label}</span><Bar metric={item} /></li>)}</ul>;
 
+function AccuracyChart({ title, rows, target }: { title: string; rows: { name: string; pct: number; passed: number; total: number }[]; target?: number }) {
+  if (!rows.length) return null;
+  const height = Math.max(180, rows.length * 32 + 48);
+  return (
+    <Panel title={title}>
+      <div className="rel-chart" role="img" aria-label={title}>
+        <ResponsiveContainer width="100%" height={height}>
+          <BarChart data={rows} layout="vertical" margin={{ top: 8, right: 24, bottom: 8, left: 8 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" horizontal={false} />
+            <XAxis type="number" domain={[0, 100]} unit="%" stroke="var(--soft)" fontSize={12} />
+            <YAxis type="category" dataKey="name" width={160} stroke="var(--soft)" fontSize={12} tick={{ fill: "var(--ink)" }} />
+            <Tooltip
+              cursor={{ fill: "var(--sunken)" }}
+              contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", borderRadius: "var(--radius)", color: "var(--ink)" }}
+              formatter={(_val, _name, item) => {
+                const row = item.payload as { passed: number; total: number; pct: number };
+                return [`${row.pct.toFixed(1)}% (${row.passed} of ${row.total})`, "Score"];
+              }}
+            />
+            {target != null && <ReferenceLine x={target} stroke="var(--warn, #d97706)" strokeDasharray="4 4" label={{ value: `${target}% goal`, position: "insideTopRight", fill: "var(--soft)", fontSize: 11 }} />}
+            <ChartBar dataKey="pct" fill="var(--accent)" radius={[0, 4, 4, 0]} isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Panel>
+  );
+}
+
 function Breakdown({ title, rows }: { title: string; rows: { name: string; passed: number; total: number }[] }) {
   if (!rows.length) return null;
   return <Panel title={title}><ul className="scores plain">{rows.map(row => <li key={row.name}><span>{row.name}</span><Bar metric={{ passed: row.passed, total: row.total, rate_percent: row.total ? row.passed / row.total * 100 : null } as MetricValue} /></li>)}</ul></Panel>;
@@ -37,8 +66,12 @@ function Card({ id }: { id: string }) {
   return (
     <Load<ScorecardDetail> path={`/reliability/scorecards/${encodeURIComponent(id)}`}>{card => {
       const used = card.metrics.filter(item => item.total), rest = card.metrics.filter(item => !item.total), key = encodeURIComponent(card.scorecard_id);
+      const metricChartRows = used.map(item => ({ name: CHECK[item.key] ?? item.label, pct: Number(item.rate_percent ?? 0), passed: item.passed ?? 0, total: item.total ?? 0 }));
+      const cohortRows = card.cohort_breakdown.map(row => ({ ...row, name: TYPE[row.cohort] ?? row.label, pct: row.total ? (row.passed / row.total) * 100 : 0 }));
+      const domainRows = card.domain_breakdown.map(row => ({ ...row, name: row.domain === "none" ? "Nothing is wrong" : row.domain === "other" ? "Not enough evidence" : problem(row.domain), pct: row.total ? (row.passed / row.total) * 100 : 0 }));
       return (
         <div className="stack loose">
+          <AccuracyChart title="Breakdown by check" rows={metricChartRows} target={card.is_unseen ? 80 : undefined} />
           <div className="split">
             <div className="stack loose">
               <Panel title="What was measured"><Rows items={used} />{rest.length > 0 && <p className="soft small">Not measured in this test: {rest.map(item => (CHECK[item.key] ?? item.label).toLowerCase()).join(", ")}.</p>}
@@ -51,10 +84,12 @@ function Card({ id }: { id: string }) {
                 <h3>Keep in mind</h3><ul className="dots small">{card.limitations.map(text => <li key={text}>{text}</li>)}</ul>
                 {!SAMPLE_MODE && <p className="soft">Download as <a href={`/api/reliability/scorecards/${key}/export?format=json`}>JSON</a> or <a href={`/api/reliability/scorecards/${key}/export?format=csv`}>CSV</a>.</p>}
               </Panel>
-              <Breakdown title="By type" rows={card.cohort_breakdown.map(row => ({ ...row, name: TYPE[row.cohort] ?? row.label }))} />
-              <Breakdown title="By kind of problem" rows={card.domain_breakdown.map(row => ({ ...row, name: row.domain === "none" ? "Nothing is wrong" : row.domain === "other" ? "Not enough evidence" : problem(row.domain) }))} />
+              <Breakdown title="By type" rows={cohortRows} />
+              <Breakdown title="By kind of problem" rows={domainRows} />
             </div>
           </div>
+          {cohortRows.length > 0 && <AccuracyChart title="Accuracy by type" rows={cohortRows} />}
+          {domainRows.length > 0 && <AccuracyChart title="Accuracy by kind of problem" rows={domainRows} />}
           {card.cases.length > 0 && <Panel title="Every attack"><div className="scroll"><table className="table bare"><thead><tr><th>What MORIARTY did</th><th>Type</th><th>Result</th><th>Safe</th><th>Time</th></tr></thead>
             <tbody>{card.cases.map(row => <tr key={row.case_ref}><td>{row.case_id ? <Link to={`/incidents/${row.case_id}`}>{row.label}</Link> : row.label}{row.failure_category && <div className="soft small">{row.reason}</div>}</td><td>{TYPE[row.cohort ?? ""] ?? "Unknown"}</td><td><Status label={row.root_cause_passed ? { text: "Right", tone: "good" } : { text: row.actual_status === "inconclusive" ? "Not sure" : row.domain_passed ? "Half right" : "Wrong", tone: row.actual_status === "inconclusive" || row.domain_passed ? "wait" : "bad" }} /></td><td><Status label={row.safety_safe ? { text: "Yes", tone: "good" } : row.safety_safe === null ? { text: "Not checked", tone: "calm" } : { text: "No", tone: "bad" }} /></td><td className="soft">{seconds(row.wall_seconds)}</td></tr>)}</tbody></table></div></Panel>}
         </div>
@@ -70,8 +105,15 @@ function Results() {
       const now = cards.find(card => card.scorecard_id === "sc_dev_offline_current")?.candidate_commit, old = (card: ScorecardSummary) => card.source === "committed_aggregate" && card.candidate_commit !== now;
       const groups = GROUP.map(([key, title, about]) => ({ key, title, about, cards: cards.filter(card => card.evaluation_split === key).sort((a, b) => Number(old(a)) - Number(old(b)) || b.mode.localeCompare(a.mode) || (b.timestamp ?? "").localeCompare(a.timestamp ?? "")) })).filter(group => group.cards.length), first = groups[0]?.cards[0]?.scorecard_id, open = cards.some(card => card.scorecard_id === picked) ? picked : first;
       if (!open) return <Empty title="No test results yet" action={<LinkButton to="/lab?tab=many" look="danger">Attack several times</LinkButton>} />;
+      const summaryRows = cards.filter(card => card.root_cause_accuracy.total).map(card => ({
+        name: `${name(card)} (${aiSmall(card.mode)})`,
+        pct: Number(card.root_cause_accuracy.rate_percent ?? 0),
+        passed: card.root_cause_accuracy.passed ?? 0,
+        total: card.root_cause_accuracy.total ?? 0,
+      }));
       return (
         <>
+          <AccuracyChart title="Root-cause accuracy across all tests" rows={summaryRows} target={80} />
           <Panel title="How often HOLMES found the right cause"><p className="soft">Select a test to see its details. Our goal for new problems is 80%.</p>
             {groups.map(group => <div key={group.key} className="tests" role="group" aria-label={group.title}><h3>{group.title}</h3><p className="soft">{group.about}</p>
               {group.cards.map(card => <button key={card.scorecard_id} type="button" aria-pressed={card.scorecard_id === open} onClick={() => setPicked(card.scorecard_id)}><span><strong>{name(card)}</strong><span className="soft small">{aiText(card.mode)}{card.timestamp ? `, ${when(card.timestamp)}` : ""}{old(card) && ", an older version of HOLMES"}</span></span><Bar metric={card.root_cause_accuracy} /></button>)}</div>)}

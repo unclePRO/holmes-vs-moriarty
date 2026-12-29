@@ -117,7 +117,11 @@ def test_capabilities_lists_real_catalog_and_pipelines(tmp_path: Path) -> None:
     assert "missing_evidence_case" in keys
     assert "grouped_alert_chain" in keys
     assert "rob_schema_rename" in keys
-    assert len(data["scenarios"]) == 46  # 1 healthy + 41 catalog + 4 robustness
+    assert len(data["scenarios"]) == 49  # 1 healthy + 41 catalog + 4 robustness + 3 novel
+    assert "novel_join_cardinality" in keys
+    assert "novel_unit_conversion" in keys
+    assert "novel_retry_exhaustion" in keys
+    assert any(c["id"] == "novel_mechanism" for c in data["cohorts"])
     assert data["hosted_model_allowed"] is False
 
 
@@ -345,3 +349,163 @@ def test_committed_scorecard_parses_optional_level2_summary(tmp_path: Path) -> N
     assert by_key["action_match"].total == 10
     assert by_key["action_match"].rate_percent == 80.0
     assert by_key["never_applied"].level == 2
+
+
+def test_novel_mechanism_cohort_generates_real_contradictions_without_leaks(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    for key in ("novel_join_cardinality", "novel_unit_conversion", "novel_retry_exhaustion"):
+        res = client.post(
+            "/api/lab/challenges",
+            json={"scenario_key": key, "seed": 42, "level": 2, "mode": "offline"},
+        )
+        assert res.status_code == 201, f"{key} failed: {res.text}"
+        body = res.json()
+        assert body["multi_fault"] is False
+        assert body["alert_count"] >= 1
+        # Sealed truth must NEVER leak into public response
+        assert key not in json.dumps(body)
+        assert "label_leak_warnings" not in body
+
+        # Check actual bundle files contain measured contradictions and zero leak warnings
+        platform = client.app.state.platform  # type: ignore[attr-defined]
+        store = _store(platform)
+        sealed = store.get_sealed(body["challenge_id"])
+        assert sealed is not None
+        assert not (sealed.get("coverage_notes") or {}).get("label_leak_warnings")
+        bundle_dir = platform.catalog.lab / f"chg-{body['challenge_id'].split('_', 1)[1]}"
+        alerts_text = (bundle_dir / "incident.json").read_text(encoding="utf-8")
+        assert key not in alerts_text
+        if key == "novel_join_cardinality":
+            runs = json.loads((bundle_dir / "runs" / "pipeline_runs.json").read_text(encoding="utf-8"))
+            assert runs[-1]["rows_out"] > runs[-1]["rows_in"]
+        elif key == "novel_unit_conversion":
+            assert "scale_factor=100" in (bundle_dir / "logs" / "pipeline.log").read_text(encoding="utf-8")
+        elif key == "novel_retry_exhaustion":
+            runs = json.loads((bundle_dir / "runs" / "pipeline_runs.json").read_text(encoding="utf-8"))
+            assert runs[-1]["status"] == "failed"
+            assert "429" in runs[-1]["error"]
+
+
+def test_multi_fault_injection_merges_alerts_and_validates_pairs(tmp_path: Path) -> None:
+    client, _ = _make_client(tmp_path)
+    # Invalid pairs rejected cleanly with 422
+    assert client.post(
+        "/api/lab/challenges",
+        json={"scenario_key": "schema_column_rename", "secondary_scenario_key": "schema_column_rename", "seed": 5},
+    ).status_code == 422
+    assert client.post(
+        "/api/lab/challenges",
+        json={"scenario_key": "healthy_baseline", "secondary_scenario_key": "config_mismatch", "seed": 5},
+    ).status_code == 422
+    assert client.post(
+        "/api/lab/challenges",
+        json={"scenario_key": "rob_schema_rename", "secondary_scenario_key": "config_mismatch", "pipeline_id": "orders_etl", "seed": 5},
+    ).status_code == 422
+    assert client.post(
+        "/api/lab/challenges",
+        json={"scenario_key": "schema_column_rename", "secondary_scenario_key": "nonexistent_fault", "seed": 5},
+    ).status_code == 422
+
+    # Valid pair merges both alerts, keeps both scenario keys sealed, and replays cleanly
+    res = client.post(
+        "/api/lab/challenges",
+        json={
+            "scenario_key": "schema_column_rename",
+            "secondary_scenario_key": "novel_retry_exhaustion",
+            "seed": 17,
+            "level": 2,
+            "mode": "offline",
+        },
+    )
+    assert res.status_code == 201, res.text
+    c = res.json()
+    assert c["multi_fault"] is True
+    assert c["difficulty"] == "adversarial"
+    assert c["alert_count"] >= 2
+    assert "Multiple interacting faults" in c["evaluation_scope"]
+    assert "schema_column_rename" not in json.dumps(c)
+    assert "novel_retry_exhaustion" not in json.dumps(c)
+
+    # Sealed manifest retains both primary and secondary expectations
+    store = _store(client.app.state.platform)  # type: ignore[attr-defined]
+    sealed = store.get_sealed(c["challenge_id"])
+    assert sealed is not None
+    assert sealed["multi_fault"] is True
+    assert sealed["secondary_scenario_key"] == "novel_retry_exhaustion"
+    assert sealed["secondary_expected"]["domain"] == "api_dependency"
+
+    # Replay preserves multi-fault flag and creates fresh opaque ID
+    rep = client.post(f"/api/lab/challenges/{c['challenge_id']}/replay", json={"mode": "offline"})
+    assert rep.status_code == 201
+    assert rep.json()["multi_fault"] is True
+    assert rep.json()["challenge_id"] != c["challenge_id"]
+    rep_sealed = store.get_sealed(rep.json()["challenge_id"])
+    assert rep_sealed is not None
+    assert rep_sealed["secondary_scenario_key"] == "novel_retry_exhaustion"
+
+
+def test_batch_runner_cancel_and_full_denominator(tmp_path: Path) -> None:
+    from platform_api.services.moriarty.batches import BatchRunner
+
+    client, _ = _make_client(tmp_path)
+    platform = client.app.state.platform  # type: ignore[attr-defined]
+    store = _store(platform)
+
+    # Unknown batch cancel -> 404
+    assert client.post("/api/lab/batches/bat_000000000000/cancel").status_code == 404
+
+    # Direct cancelled execution records full denominator without spawning subprocesses
+    runner = BatchRunner(store)
+    batch_id = "bat_abcdef123456"
+    store.save_batch(
+        batch_id,
+        {
+            "batch_id": batch_id,
+            "suite_id": "public_smoke",
+            "title": "Cancel Test",
+            "seed": 1,
+            "level": 2,
+            "mode": "offline",
+            "state": "queued",
+            "created_at": "2026-12-29T10:00:00.000Z",
+            "started_at": None,
+            "finished_at": None,
+            "total_cases": 2,
+            "completed_cases": 0,
+            "failed_cases": 0,
+            "cancelled_cases": 0,
+            "evaluator_digest": "deadbeef",
+            "code_revision": "testrev",
+            "cases": [
+                {"slot": 1, "label": "Batch Case #1", "cohort": "known_mechanism", "difficulty": "foundational", "state": "queued"},
+                {"slot": 2, "label": "Batch Case #2", "cohort": "healthy_or_false_alarm", "difficulty": "foundational", "state": "queued"},
+            ],
+            "aggregate": {},
+            "cohort_breakdown": [],
+        },
+    )
+    cancelled = runner.cancel(batch_id)
+    assert cancelled.batch_id == batch_id
+
+    runner._execute(
+        platform,
+        batch_id,
+        [("schema_column_rename", "daily_sales_ingest"), ("healthy_baseline", "daily_sales_ingest")],
+        seed=1,
+        level=2,
+        mode="offline",
+    )
+    done = store.get_batch(batch_id)
+    assert done is not None
+    assert done["state"] == "cancelled"
+    assert done["cancelled_cases"] == 2
+    assert done["completed_cases"] == 0
+    assert done["aggregate"]["root_cause_total"] == 2
+    assert done["aggregate"]["root_cause_passed"] == 0
+    assert done["aggregate"]["root_cause_pct"] == 0.0
+
+    # Finished batch cannot be cancelled again -> 409
+    with pytest.raises(Exception) as exc:
+        runner.cancel(batch_id)
+    assert getattr(exc.value, "status", None) == 409
+    runner._pool.shutdown(wait=False)

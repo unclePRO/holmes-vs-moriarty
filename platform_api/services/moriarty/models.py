@@ -32,6 +32,7 @@ ScenarioCohort = Literal[
     "distracting_evidence",
     "semantic_variant",
     "security_resilience",
+    "novel_mechanism",
 ]
 EvaluationMode = Literal["offline", "gemini"]
 BatchState = Literal["queued", "running", "completed", "failed", "cancelled"]
@@ -102,6 +103,7 @@ class LabCapabilities(BaseModel):
 
 class ChallengeCreateRequest(_StrictRequest):
     scenario_key: str | None = Field(default=None, max_length=80)
+    secondary_scenario_key: str | None = Field(default=None, max_length=80)
     random_challenge: bool = False
     seed: int | None = Field(default=None, ge=1, le=2_147_483_647)
     pipeline_id: str = Field(default="daily_sales_ingest", max_length=60)
@@ -169,6 +171,7 @@ class ChallengePublicView(BaseModel):
     can_run: bool
     readiness_note: str
     alert_count: int
+    multi_fault: bool = False
     run_ids: list[str] = []
     latest_run_id: str | None = None
     latest_run_state: str | None = None
