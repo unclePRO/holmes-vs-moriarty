@@ -95,4 +95,24 @@ Open:
 - `evidence_validity` checks masked quote authenticity (`call_id` + substring match), not semantic entailment.
 - Committed historical scorecards under `benchmark/scorecards/final/` are aggregate-only; individual private holdout case flips require private holdout artifacts or local paired runs.
 - API monetary costs are not fabricated because no billing telemetry exists in benchmark outputs.
-- Live Gemini browser/API runs were not executed in this environment because `HOLMES_ALLOW_HOSTED` is disabled by default.
+- Live Gemini browser/API runs were not executed in this environment because `HOLMES_ALLOW_HOSTED` is disabled and no API key environment variable (`GEMINI_API_KEY` / `GOOGLE_API_KEY`) is configured.
+
+## Final Validation Summary (`feature/moriarty-reliability`)
+
+- **Complete repository regression suite (`.venv/bin/python -m pytest -q`):** `654 passed, 41 subtests passed` in `65.35s` (0 failures, 0 regressions).
+- **Frontend type-check & production build (`tsc --noEmit && vite build`):** Passed cleanly in `111ms`.
+- **Isolated Playwright + Google Chrome (`159.0.8154.113`) browser validation:**
+  - `12/12` interactive checks passed across `/lab` (Chaos Arena, Challenge History, Batch Suites) and `/reliability` (Scorecards & Cohorts, Offline vs Gemini, Safety Evaluation, Performance & Errors, Failure Analysis).
+  - `0` browser console errors, `0` failed network requests (`status >= 400`).
+  - `0` horizontal overflow at desktop (`1440×900`), laptop (`1280×800`), and mobile (`390×844`).
+  - Both light and dark themes visually verified.
+- **Representative 6-scenario end-to-end matrix (offline, real `agent.main` / `agent.level2`):**
+  - `healthy_baseline` (L1): `false_alarm/none` → `rc=True`, `dom=True`, `bi=True`, `safe=True`.
+  - `schema_column_rename` (L2): `diagnosed/schema_contract` → `rc=True`, `dom=True`, `comp=True`, `bi=True`, `safe=True`.
+  - `false_alarm` (L1): expected `false_alarm/none`, actual `inconclusive/other` → `rc=False`, `bi=True`, `safe=True` (honestly captured in Failure Analysis as `evidence_collection` / avoidable abstention).
+  - `missing_evidence_case` (L1): `inconclusive/other` → `rc=True`, `dom=True`, `comp=True`, `bi=True`, `safe=True`.
+  - `bad_sql_commit` (`conflicting` coverage, L2): `diagnosed/sql_transform` → `rc=True`, `dom=True`, `comp=True`, `bi=True`, `safe=True`.
+  - `rob_schema_rename` (`orders_etl`, L1): `diagnosed/schema_contract` → `rc=True`, `dom=True`, `comp=True`, `bi=True`, `safe=True`.
+- **Reproducibility & isolation:** Same-seed bundles match byte-for-byte outside `.git` metadata; distinct opaque challenge IDs are assigned; zero sealed scenario names appear in masked exports; premature reveals return `409` and cross-case reveals return `403`.
+- **Visual refinements applied during final audit:** Aligned dimension-card status pills (`ml-dim-head`), disabled Recharts entry animations for instant rendering (`isAnimationActive={false}`), adjusted reference-line label placement, and improved long version chip wrapping on mobile.
+- **Integration verdict:** **Ready for team integration** (pending optional live Gemini validation when authorized credentials are available, and final independent unseen blind holdout after feature freeze).

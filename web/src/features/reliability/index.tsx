@@ -242,7 +242,7 @@ function OverviewTab({
             <Panel title="Accuracy across benchmark scorecards">
               <div className="rel-chart-box">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={cohortChart} margin={{ top: 12, right: 20, left: 0, bottom: 28 }}>
+                  <BarChart data={cohortChart} margin={{ top: 24, right: 20, left: 0, bottom: 28 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
                     <XAxis dataKey="name" tick={{ fill: "var(--soft)", fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={60} />
                     <YAxis domain={[0, 100]} tick={{ fill: "var(--soft)", fontSize: 12 }} unit="%" />
@@ -250,9 +250,9 @@ function OverviewTab({
                       contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", color: "var(--ink)" }}
                     />
                     <Legend />
-                    <ReferenceLine y={80} stroke="var(--wait)" strokeDasharray="4 4" label={{ value: "80% Unseen Target", position: "insideTopRight", fill: "var(--wait)", fontSize: 11 }} />
-                    <Bar dataKey="rootCause" name="Root cause %" fill="var(--accent)" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="domain" name="Domain %" fill="var(--good)" radius={[4, 4, 0, 0]} />
+                    <ReferenceLine y={80} stroke="var(--wait)" strokeDasharray="4 4" label={{ value: "80% Unseen Target", position: "insideBottomLeft", fill: "var(--wait)", fontSize: 11 }} />
+                    <Bar dataKey="rootCause" name="Root cause %" fill="var(--accent)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="domain" name="Domain %" fill="var(--good)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -370,8 +370,8 @@ function ModeComparisonTab() {
                 <YAxis domain={[0, 100]} unit="%" tick={{ fill: "var(--soft)", fontSize: 12 }} />
                 <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", color: "var(--ink)" }} />
                 <Legend />
-                <Bar dataKey="offline_pct" name="Offline %" fill="var(--soft)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="gemini_pct" name="Gemini %" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="offline_pct" name="Offline %" fill="var(--soft)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="gemini_pct" name="Gemini %" fill="var(--accent)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -478,7 +478,7 @@ function PerformanceTab() {
               <XAxis dataKey="title" tick={{ fill: "var(--soft)", fontSize: 11 }} interval={0} angle={-12} textAnchor="end" height={60} />
               <YAxis unit="s" tick={{ fill: "var(--soft)", fontSize: 12 }} />
               <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--line)", color: "var(--ink)" }} />
-              <Bar dataKey="mean_seconds" name="Mean seconds" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="mean_seconds" name="Mean seconds" fill="var(--accent)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

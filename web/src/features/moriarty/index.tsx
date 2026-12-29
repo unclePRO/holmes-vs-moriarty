@@ -531,7 +531,7 @@ function RevealComparisonPanel({ data }: { data: ChallengeRevealView }) {
         <div className="ml-dim-list">
           {data.dimensions.map((d) => (
             <div key={d.key} className="ml-dim-card">
-              <div className="row spread">
+              <div className="ml-dim-head">
                 <strong className="small">{d.label}</strong>
                 <Status label={{ text: d.status, tone: toneFor(d.passed) }} />
               </div>
