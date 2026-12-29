@@ -137,6 +137,9 @@ export interface Counts {
   waiting_review: number;
   inconclusive: number;
   no_action: number;
+  attacks: number;
+  attacks_right: number;
+  attacks_missed: number;
 }
 
 export interface Overview {
