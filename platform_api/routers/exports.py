@@ -47,8 +47,27 @@ def dossier(case_id: str, run_id: str, platform: PlatformDep) -> Response:
     with platform.store.lock(run_id):
         files = platform.store.files(case_id, run_id)
         parts = dict(reversed(_content(files, kind)) for kind in files.manifest.artifacts)
+    package = files.json("package") if "package" in files.manifest.artifacts else None
+    review_summary = None
+    if isinstance(package, dict):
+        approval = package.get("approval") or {}
+        verification = package.get("verification") or {}
+        review_summary = {
+            "revision": package.get("revision"),
+            "approval_state": approval.get("state"),
+            "identity_mode": approval.get("identity_mode"),
+            "decisions": mask_value(approval.get("decisions") or []),
+            "verification": {
+                "evidence_ok": verification.get("evidence_ok"),
+                "safety_ok": verification.get("safety_ok"),
+                "target_exists": verification.get("target_exists"),
+                "gate_rechecked": verification.get("gate_rechecked"),
+                "issues": verification.get("issues") or [],
+            },
+            "proposal_applied": False,
+        }
     record = {"case_id": case_id, "run_id": run_id, "exported_at": now(), "synthetic": files.manifest.synthetic, "bundle_digest": files.manifest.bundle_digest,
-              "code_revision": files.manifest.code_revision, "applied": False, "note": "Secrets are masked. The original evidence is not included. An approved fix has not been applied.",
+              "code_revision": files.manifest.code_revision, "applied": False, "review_summary": review_summary, "note": "Secrets are masked. The original evidence is not included. An approved fix has not been applied.",
               "sha256": {name: hashlib.sha256(body.encode("utf-8")).hexdigest() for name, body in parts.items()}}
     memory = io.BytesIO()
     with zipfile.ZipFile(memory, "w", zipfile.ZIP_DEFLATED) as archive:
