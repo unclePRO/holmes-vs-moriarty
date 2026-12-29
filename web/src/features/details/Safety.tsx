@@ -2,13 +2,14 @@ import { useCase } from "@shared/case";
 import { Facts, Panel, Status } from "@shared/ui";
 import type { ReactNode } from "react";
 import type { Tone } from "@shared/words";
-import { modeText, useDiagnosis, useIntegrity, usePackage, useTrace } from "./data";
-import { Gate } from "./Gate";
+import { CANNOT } from "./advice";
+import { modeText, READS, useAllowed, useDiagnosis, useIntegrity, usePackage, useTrace } from "./data";
+import { Gate, List } from "./Gate";
 
 const yes = (ok: boolean | null | undefined, good = "Passed", bad = "Failed"): { text: string; tone: Tone } => (ok === true ? { text: good, tone: "good" } : ok === false ? { text: bad, tone: "bad" } : { text: "Unknown", tone: "wait" });
 
 export function Safety() {
-  const { run } = useCase(), integrity = useIntegrity(run), whole = usePackage(run).data, trace = useTrace(run).data, diagnosis = useDiagnosis(run).data;
+  const { run } = useCase(), integrity = useIntegrity(run), whole = usePackage(run).data, trace = useTrace(run).data, diagnosis = useDiagnosis(run).data, allowed = useAllowed(run).data;
   return (
     <Gate run={run} loaded={integrity}>{data => {
       const checks = whole?.verification, links = checks?.evidence_links ?? [], real = links.filter(link => link.verified).length, calls = trace?.tool_calls ?? [];
@@ -32,7 +33,9 @@ export function Safety() {
             <Panel title="The checks"><ul className="safety plain">{rows.map(([title, text, label]) => <li key={title}><div><strong>{title}</strong><p className="soft">{text}</p></div><Status label={label} /></li>)}</ul></Panel>
             <div className="stack loose">
               <Panel title="What HOLMES used"><Facts items={[["Steps", limit ? `${calls.length} of at most ${limit}` : calls.length], ["Time", trace?.budget?.seconds !== undefined ? `${trace.budget.seconds.toFixed(2)} seconds` : null], ["AI model", run!.mode === "offline" ? "None" : `Gemini, ${run!.model_requests ?? "unknown"} requests`],
-                ["Statements checked", diagnosis?.verifier?.claims_checked], ["Statements dropped", diagnosis?.verifier?.dropped]]} /><p className="soft">{modeText(run!.mode)}</p></Panel>
+                ["Statements checked", diagnosis?.verifier?.claims_checked], ["Statements dropped", diagnosis?.verifier?.dropped]]} /><p className="soft">{modeText(run!.mode)}</p>{allowed?.provider.fallback && <p>Gemini could not be used, so HOLMES went on without it{allowed.provider.fallback_reason ? `: ${allowed.provider.fallback_reason}` : ""}.</p>}</Panel>
+              {allowed && <Panel title="What HOLMES is allowed to do"><p>In this run it only did this: {allowed.execution_policy.permitted.map(name => (READS[name] ?? name).toLowerCase()).join(", ")}.</p>
+                <h3>It has no way to</h3><List items={allowed.execution_policy.denied_or_unavailable.filter(name => name !== "network" || !allowed.provider.hosted_requests).map(name => CANNOT[name] ?? name)} /><p className="soft">Only a person decides. The app saves each decision, but it does not check who you are.</p></Panel>}
               <Panel title="Fingerprints"><p className="soft">If anybody changes the evidence or the result later, these no longer match and approving is refused.</p>
                 <Facts items={[["Evidence before", <code key="a">{data.before.slice(0, 16)}</code>], ["Evidence after", <code key="b">{data.after.slice(0, 16)}</code>], ...(whole ? [["Result", <code key="c">{whole.seal.package_sha256.slice(0, 16)}</code>] as [string, ReactNode]] : []), ["HOLMES version", run!.code_revision ? <code key="d">{run!.code_revision.slice(0, 7)}</code> : null]]} /></Panel>
             </div>

@@ -42,6 +42,16 @@ export function useDiagnosis(run: RunSummary | null) {
   return run?.artifacts.includes("package") ? { ...whole, data: whole.data?.diagnosis ?? null, links: whole.data?.verification?.evidence_links ?? [] } : { ...alone, links: [] };
 }
 
+/** Role D's extra view of the fix and of what HOLMES was allowed to do. */
+export interface FixExtras { proposal_id: string; revision: number; alternatives: { action_category?: string; rationale?: string }[]; prevention: unknown[]; regression_tests: unknown[] }
+export interface Allowed { execution_policy: { permitted: string[]; denied_or_unavailable: string[] }; provider: { hosted_requests: number; fallback: boolean; fallback_reason: string | null } }
+export interface FixCheck { created_at: string; checks: { kind: string; status: string }[] }
+export interface FixChanges { proposal_changes: Record<string, { before: unknown; after: unknown }> }
+const extra = (run: RunSummary | null, name: string) => (run?.state === "completed" && run.artifacts.includes("package") ? `${paths.run(run.case_id, run.run_id)}/${name}?version=${run.revision}-${run.approval_state}` : null);
+export const useFixExtras = (run: RunSummary | null) => useApi<FixExtras>(extra(run, "remediation"));
+export const useAllowed = (run: RunSummary | null) => useApi<Allowed>(extra(run, "trust"));
+export const useFixChanges = (run: RunSummary, from: number, to: number) => useApi<FixChanges>(from < to ? `${paths.run(run.case_id, run.run_id)}/revisions/compare-fix?base=${from}&target=${to}` : null);
+
 export const READS: Record<string, string> = {
   read_logs: "Read the log", read_file_head: "Looked at a file", list_files: "Listed the files", read_config: "Read the settings", read_metrics: "Read the measurements", read_runs: "Compared earlier runs",
   run_sql: "Added up the tables", check_schema: "Checked the agreed columns", git_log: "Listed recent code changes", git_show: "Opened a code change", lineage: "Read the system map", search_past_incidents: "Searched past incidents",
