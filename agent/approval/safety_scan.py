@@ -55,6 +55,8 @@ def scan(proposal: dict) -> list[str]:
     """Issues that make a proposal unsafe to approve."""
     issues = []
     for path, text in _strings(proposal):
+        if path in {"patch_applies", "action_type"}:
+            continue  # Fixed words from the contract, checked by the schema.
         if leaks_secret(text):
             issues.append(f"secret_or_personal_data:{path}")
         if path.startswith(("evidence[", "remediation_calls[")):

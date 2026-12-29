@@ -1,0 +1,10 @@
+.lead { display: flex; flex-direction: column; gap: var(--s2); } .lead .answer.strong { max-width: 44ch; }
+.scroll { overflow-x: auto; } .table.bare th:first-child, .table.bare td:first-child { padding-left: 0; } .table.bare tbody tr:hover { background: none; } .table.bare td { min-width: 130px; }
+.timeline li { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); } .timeline time { color: var(--soft); }
+.claim { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.reads li { border-bottom: 1px solid var(--line); } .reads summary { display: flex; align-items: baseline; gap: var(--s3); padding: 9px 0; cursor: pointer; } .reads summary > span:nth-child(2) { flex: 1; min-width: 0; } .reads .number { min-width: 1.6em; color: var(--soft); } .reads .why { display: block; } .reads details[open] { padding-bottom: var(--s3); } .reads details .code { margin-top: var(--s2); max-height: 320px; }
+.dots { padding-left: 20px; display: flex; flex-direction: column; gap: var(--s2); }
+.totals { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); } .totals span { display: block; } .totals strong { font-size: 32px; line-height: 1.2; font-variant-numeric: tabular-nums; } .totals .was { color: var(--bad); } .totals .will { color: var(--good); }
+.safety li { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--line); } .safety li:last-child { border: 0; }
+.row.end { align-items: flex-end; }
+@media (max-width: 860px) { .timeline li { grid-template-columns: minmax(0, 1fr); gap: 0; } }

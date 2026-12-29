@@ -1,1 +1,1 @@
-"""HOLMES × MORIARTY Platform API package (Role C investigation endpoints)."""
+"""The local HOLMES application server. It runs the existing investigator and never changes a bundle."""

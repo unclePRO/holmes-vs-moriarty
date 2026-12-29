@@ -1,0 +1,29 @@
+/* Colours, type and spacing for the whole app. Use these names; do not write hex values in a feature. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --ground: #edf2ee; --surface: #ffffff; --sunken: #dfe9e3; --shell: #0f2a22; --on-shell: #eef5f0; --on-shell-soft: #a9c2b5;
+  --ink: #0f2a22; --soft: #476157; --line: #c3d3c9; --field: #82998d;
+  --accent: #174a86; --on-accent: #ffffff;
+  --good: #14663a; --good-ground: #dcefe3; --wait: #7a4a00; --wait-ground: #fbe9c6; --bad: #a71f19; --bad-ground: #fbe0dd; --calm: #35504a; --calm-ground: #dfe9e3;
+  --font: "Cabin Variable", "Gill Sans", system-ui, sans-serif; --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  --small: 15px; --body: 17px; --large: 21px; --title: 36px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px; --radius: 6px; --wide: 1240px; --edge: clamp(16px, 4vw, 48px);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #101a17; --surface: #182521; --sunken: #0c1412; --shell: #0a1210; --on-shell: #e6efe9; --on-shell-soft: #9fb5aa;
+  --ink: #e6efe9; --soft: #a7bcb1; --line: #2c3f38; --field: #6f887c;
+  --accent: #8fbcf5; --on-accent: #0a1a30;
+  --good: #8fdcac; --good-ground: #17382a; --wait: #f3c878; --wait-ground: #3f2f10; --bad: #ffaca4; --bad-ground: #4a1f1c; --calm: #c3d5cb; --calm-ground: #273a33;
+}
+/* MORIARTY's side. Red only for the bar, the chosen option and the main button. The rest stays quiet, in light and in dark. */
+:root[data-mode="moriarty"] {
+  --ground: #f7f3f2; --surface: #ffffff; --sunken: #efe6e5; --shell: #6b0f1f; --on-shell: #fff4f3; --on-shell-soft: #ecc3c4;
+  --ink: #2a1518; --soft: #69494d; --line: #e2d3d2; --field: #a68488;
+  --accent: #8f1428; --on-accent: #ffffff; --bad: #a3182d; --bad-ground: #fbeaea; --calm: #5b3a3f; --calm-ground: #efe6e5;
+}
+:root[data-mode="moriarty"][data-theme="dark"] {
+  --ground: #161112; --surface: #20181a; --sunken: #110d0e; --shell: #4a0c17; --on-shell: #fbeceb; --on-shell-soft: #d9a9ab;
+  --ink: #f3e8e7; --soft: #c4adae; --line: #3b2c2f; --field: #8a6e72;
+  --accent: #ffb3b5; --on-accent: #2b070d; --danger: #b3263a; --on-danger: #ffffff; --bad: #ffa9ad; --bad-ground: #3b161c; --calm: #dcc7c8; --calm-ground: #33262a;
+}

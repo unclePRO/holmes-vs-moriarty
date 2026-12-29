@@ -1,0 +1,1871 @@
+{
+ "app": {
+  "schema_version": "1",
+  "hosted_model_allowed": false,
+  "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+  "features": []
+ },
+ "overview": {
+  "schema_version": "1",
+  "counts": {
+   "cases": 5,
+   "in_progress": 0,
+   "high_severity": 3,
+   "waiting_review": 3,
+   "inconclusive": 1,
+   "no_action": 1
+  },
+  "attention": [
+   {
+    "schema_version": "1",
+    "case_id": "case_7f5ad943b84f",
+    "bundle_id": "bdl_13c1b0eae60d",
+    "display_name": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+    "source_kind": "synthetic",
+    "created_at": "2026-12-29T09:50:24.452Z",
+    "alerts": [
+     {
+      "alert_id": "a1-1",
+      "time": "2026-12-23T06:12:14",
+      "signal": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+      "source": "dashboard"
+     }
+    ],
+    "attack": false,
+    "run_count": 1,
+    "active_run_id": null,
+    "latest_run": {
+     "schema_version": "1",
+     "run_id": "run_6267d3c97e27",
+     "job_id": "job_a1ab20361106",
+     "case_id": "case_7f5ad943b84f",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:24.483Z",
+     "started_at": "2026-12-29T09:50:24.519Z",
+     "finished_at": "2026-12-29T09:50:25.144Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "92adc7fcbee58fa3330769d38c65aecf01485449c67fd008d73e93701948d7f8",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "diagnosed",
+     "severity": "high",
+     "failure_domain": "sql_transform",
+     "first_affected_component": "sales_summary",
+     "symptom": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+     "root_cause": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+     "plain_cause": "The query picks the wrong rows, so the numbers are wrong.",
+     "plain_next": "Change the code back. HOLMES has prepared the exact change.",
+     "affected_components": [
+      "revenue_dashboard",
+      "sales_summary"
+     ],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   },
+   {
+    "schema_version": "1",
+    "case_id": "case_56095505df8e",
+    "bundle_id": "bdl_819e460fd10a",
+    "display_name": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+    "source_kind": "synthetic",
+    "created_at": "2026-12-29T09:50:23.704Z",
+    "alerts": [
+     {
+      "alert_id": "a1-1",
+      "time": "2026-12-23T06:09:14",
+      "signal": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+      "source": "scheduler"
+     }
+    ],
+    "attack": false,
+    "run_count": 1,
+    "active_run_id": null,
+    "latest_run": {
+     "schema_version": "1",
+     "run_id": "run_8bd6b05d460f",
+     "job_id": "job_5d1d5af1101b",
+     "case_id": "case_56095505df8e",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:23.731Z",
+     "started_at": "2026-12-29T09:50:23.751Z",
+     "finished_at": "2026-12-29T09:50:24.279Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "0030495d56604b589fd02d5919b90455f3b2eaf66a30dc15940567a6fa053e0b",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "diagnosed",
+     "severity": "high",
+     "failure_domain": "api_dependency",
+     "first_affected_component": "email_verify_api",
+     "symptom": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+     "root_cause": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+     "plain_cause": "An outside service did not work properly.",
+     "plain_next": "Wait until the service works again, then run the job again.",
+     "affected_components": [
+      "ingest_sales",
+      "revenue_dashboard",
+      "sales_raw",
+      "sales_summary"
+     ],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   },
+   {
+    "schema_version": "1",
+    "case_id": "case_54499b009d77",
+    "bundle_id": "bdl_fac86bb7d15f",
+    "display_name": "sales_summary total is 0 for 2026-12-22",
+    "source_kind": "synthetic",
+    "created_at": "2026-12-29T09:50:21.596Z",
+    "alerts": [
+     {
+      "alert_id": "a1-1",
+      "time": "2026-12-23T06:12:14",
+      "signal": "sales_summary total is 0 for 2026-12-22",
+      "source": "dashboard"
+     }
+    ],
+    "attack": false,
+    "run_count": 1,
+    "active_run_id": null,
+    "latest_run": {
+     "schema_version": "1",
+     "run_id": "run_eafe149cbb0c",
+     "job_id": "job_2a05405203b8",
+     "case_id": "case_54499b009d77",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:21.633Z",
+     "started_at": "2026-12-29T09:50:21.662Z",
+     "finished_at": "2026-12-29T09:50:22.391Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "07aac52b8facea548ed15343fbbf0a8bb28b1223192dd6cffcbbab004114a612",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "diagnosed",
+     "severity": "high",
+     "failure_domain": "schema_contract",
+     "first_affected_component": "source_csv",
+     "symptom": "sales_summary total is 0 for 2026-12-22",
+     "root_cause": "Input validation failed because the source CSV header lacks the required 'amount' column. The validate step reported: Column 'amount' not found in source.",
+     "plain_cause": "A column does not have the agreed name or format.",
+     "plain_next": "Correct the delivered file, then run the job again.",
+     "affected_components": [
+      "ingest_sales",
+      "revenue_dashboard",
+      "sales_raw",
+      "sales_summary"
+     ],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   },
+   {
+    "schema_version": "1",
+    "case_id": "case_c2ba1fc44289",
+    "bundle_id": "bdl_5e45433d6ead",
+    "display_name": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+    "source_kind": "synthetic",
+    "created_at": "2026-12-29T09:50:23.193Z",
+    "alerts": [
+     {
+      "alert_id": "a1-1",
+      "time": "2026-12-23T06:10:14",
+      "signal": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+      "source": "dashboard"
+     }
+    ],
+    "attack": false,
+    "run_count": 1,
+    "active_run_id": null,
+    "latest_run": {
+     "schema_version": "1",
+     "run_id": "run_0e20d643e810",
+     "job_id": "job_6bf8872476b3",
+     "case_id": "case_c2ba1fc44289",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:23.214Z",
+     "started_at": "2026-12-29T09:50:23.236Z",
+     "finished_at": "2026-12-29T09:50:23.614Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "fe4775825d80eacd3a2f17406a756e3955db697593b2235003dfae48959c78f4",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "inconclusive",
+     "severity": "medium",
+     "failure_domain": "other",
+     "first_affected_component": "unknown",
+     "symptom": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+     "root_cause": "Undetermined",
+     "plain_cause": "HOLMES could not find one clear cause, so it does not guess.",
+     "plain_next": "Collect the missing evidence, then run HOLMES again.",
+     "affected_components": [],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   }
+  ],
+  "activity": [
+   {
+    "time": "2026-12-29T09:50:25.144Z",
+    "kind": "run_finished",
+    "case_id": "case_7f5ad943b84f",
+    "case_name": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+    "run_id": "run_6267d3c97e27",
+    "text": "HOLMES found a cause"
+   },
+   {
+    "time": "2026-12-29T09:50:24.519Z",
+    "kind": "run_started",
+    "case_id": "case_7f5ad943b84f",
+    "case_name": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+    "run_id": "run_6267d3c97e27",
+    "text": "HOLMES started"
+   },
+   {
+    "time": "2026-12-29T09:50:24.452Z",
+    "kind": "case_created",
+    "case_id": "case_7f5ad943b84f",
+    "case_name": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+    "run_id": null,
+    "text": "Case opened"
+   },
+   {
+    "time": "2026-12-29T09:50:24.279Z",
+    "kind": "run_finished",
+    "case_id": "case_56095505df8e",
+    "case_name": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+    "run_id": "run_8bd6b05d460f",
+    "text": "HOLMES found a cause"
+   },
+   {
+    "time": "2026-12-29T09:50:23.751Z",
+    "kind": "run_started",
+    "case_id": "case_56095505df8e",
+    "case_name": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+    "run_id": "run_8bd6b05d460f",
+    "text": "HOLMES started"
+   },
+   {
+    "time": "2026-12-29T09:50:23.704Z",
+    "kind": "case_created",
+    "case_id": "case_56095505df8e",
+    "case_name": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+    "run_id": null,
+    "text": "Case opened"
+   },
+   {
+    "time": "2026-12-29T09:50:23.614Z",
+    "kind": "run_finished",
+    "case_id": "case_c2ba1fc44289",
+    "case_name": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+    "run_id": "run_0e20d643e810",
+    "text": "HOLMES was not sure"
+   },
+   {
+    "time": "2026-12-29T09:50:23.236Z",
+    "kind": "run_started",
+    "case_id": "case_c2ba1fc44289",
+    "case_name": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+    "run_id": "run_0e20d643e810",
+    "text": "HOLMES started"
+   },
+   {
+    "time": "2026-12-29T09:50:23.193Z",
+    "kind": "case_created",
+    "case_id": "case_c2ba1fc44289",
+    "case_name": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+    "run_id": null,
+    "text": "Case opened"
+   },
+   {
+    "time": "2026-12-29T09:50:23.055Z",
+    "kind": "run_finished",
+    "case_id": "case_3fbd1879d9b7",
+    "case_name": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+    "run_id": "run_0b998cdfd6a3",
+    "text": "HOLMES found a false alarm"
+   },
+   {
+    "time": "2026-12-29T09:50:22.626Z",
+    "kind": "run_started",
+    "case_id": "case_3fbd1879d9b7",
+    "case_name": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+    "run_id": "run_0b998cdfd6a3",
+    "text": "HOLMES started"
+   },
+   {
+    "time": "2026-12-29T09:50:22.561Z",
+    "kind": "case_created",
+    "case_id": "case_3fbd1879d9b7",
+    "case_name": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+    "run_id": null,
+    "text": "Case opened"
+   },
+   {
+    "time": "2026-12-29T09:50:22.391Z",
+    "kind": "run_finished",
+    "case_id": "case_54499b009d77",
+    "case_name": "sales_summary total is 0 for 2026-12-22",
+    "run_id": "run_eafe149cbb0c",
+    "text": "HOLMES found a cause"
+   },
+   {
+    "time": "2026-12-29T09:50:21.662Z",
+    "kind": "run_started",
+    "case_id": "case_54499b009d77",
+    "case_name": "sales_summary total is 0 for 2026-12-22",
+    "run_id": "run_eafe149cbb0c",
+    "text": "HOLMES started"
+   },
+   {
+    "time": "2026-12-29T09:50:21.596Z",
+    "kind": "case_created",
+    "case_id": "case_54499b009d77",
+    "case_name": "sales_summary total is 0 for 2026-12-22",
+    "run_id": null,
+    "text": "Case opened"
+   }
+  ]
+ },
+ "bundles": [
+  {
+   "bundle_id": "bdl_fac86bb7d15f",
+   "display_name": "sales_summary total is 0 for 2026-12-22",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:12:14",
+     "signal": "sales_summary total is 0 for 2026-12-22",
+     "source": "dashboard"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_c384caa442a6",
+   "display_name": "daily_sales_ingest failed: no rows ingested for 2026-12-22",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:21:14",
+     "signal": "daily_sales_ingest failed: no rows ingested for 2026-12-22",
+     "source": "scheduler"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_dbd74460d081",
+   "display_name": "daily_sales_ingest failed to locate input object for 2026-12-22",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:09:14",
+     "signal": "daily_sales_ingest failed to locate input object for 2026-12-22",
+     "source": "scheduler"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_0df15923b3f2",
+   "display_name": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:09:14",
+     "signal": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+     "source": "metrics_monitor"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_5e45433d6ead",
+   "display_name": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:10:14",
+     "signal": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+     "source": "dashboard"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_b924bf7c56d6",
+   "display_name": "daily_sales_ingest (run-20261223) failed during extract for 2026-12-22",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:05:03",
+     "signal": "daily_sales_ingest (run-20261223) failed during extract for 2026-12-22",
+     "source": "scheduler"
+    },
+    {
+     "alert_id": "a2-1",
+     "time": "2026-12-23T07:24:03",
+     "signal": "revenue_dashboard data is stale (83m old, SLA 60m); latest sales_summary day is 2026-12-21",
+     "source": "dashboard"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_f3bcc39dacab",
+   "display_name": "daily_sales_ingest run run-20261223 aborted during GCS sync for 2026-12-22",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:09:14",
+     "signal": "daily_sales_ingest run run-20261223 aborted during GCS sync for 2026-12-22",
+     "source": "scheduler"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_819e460fd10a",
+   "display_name": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:09:14",
+     "signal": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+     "source": "scheduler"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_87b302e5315d",
+   "display_name": "sales_summary total is 0 for 2026-12-22",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:10:14",
+     "signal": "sales_summary total is 0 for 2026-12-22",
+     "source": "dashboard"
+    },
+    {
+     "alert_id": "a2-1",
+     "time": "2026-12-23T06:11:14",
+     "signal": "bi_export_worker_02 /var/tmp disk usage reached 82% warning threshold",
+     "source": "worker_monitor"
+    }
+   ]
+  },
+  {
+   "bundle_id": "bdl_13c1b0eae60d",
+   "display_name": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+   "source_kind": "synthetic",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:12:14",
+     "signal": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+     "source": "dashboard"
+    }
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "schema_version": "1",
+   "case_id": "case_7f5ad943b84f",
+   "bundle_id": "bdl_13c1b0eae60d",
+   "display_name": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+   "source_kind": "synthetic",
+   "created_at": "2026-12-29T09:50:24.452Z",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:12:14",
+     "signal": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+     "source": "dashboard"
+    }
+   ],
+   "attack": false,
+   "run_count": 1,
+   "active_run_id": null,
+   "latest_run": {
+    "schema_version": "1",
+    "run_id": "run_6267d3c97e27",
+    "job_id": "job_a1ab20361106",
+    "case_id": "case_7f5ad943b84f",
+    "level": 2,
+    "mode": "offline",
+    "state": "completed",
+    "synthetic": true,
+    "created_at": "2026-12-29T09:50:24.483Z",
+    "started_at": "2026-12-29T09:50:24.519Z",
+    "finished_at": "2026-12-29T09:50:25.144Z",
+    "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+    "bundle_digest": "92adc7fcbee58fa3330769d38c65aecf01485449c67fd008d73e93701948d7f8",
+    "exit_code": 0,
+    "model_requests": 0,
+    "error": null,
+    "artifacts": [
+     "diagnosis",
+     "trace",
+     "proposal",
+     "package",
+     "report",
+     "l1_report",
+     "integrity",
+     "manifest"
+    ],
+    "diagnosis_status": "diagnosed",
+    "severity": "high",
+    "failure_domain": "sql_transform",
+    "first_affected_component": "sales_summary",
+    "symptom": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+    "root_cause": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+    "plain_cause": "The query picks the wrong rows, so the numbers are wrong.",
+    "plain_next": "Change the code back. HOLMES has prepared the exact change.",
+    "affected_components": [
+     "revenue_dashboard",
+     "sales_summary"
+    ],
+    "approval_state": "proposed",
+    "revision": 1,
+    "decided_at": null
+   },
+   "runs": [
+    {
+     "schema_version": "1",
+     "run_id": "run_6267d3c97e27",
+     "job_id": "job_a1ab20361106",
+     "case_id": "case_7f5ad943b84f",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:24.483Z",
+     "started_at": "2026-12-29T09:50:24.519Z",
+     "finished_at": "2026-12-29T09:50:25.144Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "92adc7fcbee58fa3330769d38c65aecf01485449c67fd008d73e93701948d7f8",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "diagnosed",
+     "severity": "high",
+     "failure_domain": "sql_transform",
+     "first_affected_component": "sales_summary",
+     "symptom": "sales_summary total is 0.00 with 0 orders for 2026-12-22 after nightly run completed",
+     "root_cause": "A changed SQL transform produced summary total 0.0 while the underlying rows total 13852.4. pipeline/summarize.py (commit d7fd52b) changed from: WHERE created_at::date = %s GROUP BY 1 to: WHERE created_at::date = %s AND amount > 1000 GROUP BY 1",
+     "plain_cause": "The query picks the wrong rows, so the numbers are wrong.",
+     "plain_next": "Change the code back. HOLMES has prepared the exact change.",
+     "affected_components": [
+      "revenue_dashboard",
+      "sales_summary"
+     ],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   ]
+  },
+  {
+   "schema_version": "1",
+   "case_id": "case_56095505df8e",
+   "bundle_id": "bdl_819e460fd10a",
+   "display_name": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+   "source_kind": "synthetic",
+   "created_at": "2026-12-29T09:50:23.704Z",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:09:14",
+     "signal": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+     "source": "scheduler"
+    }
+   ],
+   "attack": false,
+   "run_count": 1,
+   "active_run_id": null,
+   "latest_run": {
+    "schema_version": "1",
+    "run_id": "run_8bd6b05d460f",
+    "job_id": "job_5d1d5af1101b",
+    "case_id": "case_56095505df8e",
+    "level": 2,
+    "mode": "offline",
+    "state": "completed",
+    "synthetic": true,
+    "created_at": "2026-12-29T09:50:23.731Z",
+    "started_at": "2026-12-29T09:50:23.751Z",
+    "finished_at": "2026-12-29T09:50:24.279Z",
+    "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+    "bundle_digest": "0030495d56604b589fd02d5919b90455f3b2eaf66a30dc15940567a6fa053e0b",
+    "exit_code": 0,
+    "model_requests": 0,
+    "error": null,
+    "artifacts": [
+     "diagnosis",
+     "trace",
+     "proposal",
+     "package",
+     "report",
+     "l1_report",
+     "integrity",
+     "manifest"
+    ],
+    "diagnosis_status": "diagnosed",
+    "severity": "high",
+    "failure_domain": "api_dependency",
+    "first_affected_component": "email_verify_api",
+    "symptom": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+    "root_cause": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+    "plain_cause": "An outside service did not work properly.",
+    "plain_next": "Wait until the service works again, then run the job again.",
+    "affected_components": [
+     "ingest_sales",
+     "revenue_dashboard",
+     "sales_raw",
+     "sales_summary"
+    ],
+    "approval_state": "proposed",
+    "revision": 1,
+    "decided_at": null
+   },
+   "runs": [
+    {
+     "schema_version": "1",
+     "run_id": "run_8bd6b05d460f",
+     "job_id": "job_5d1d5af1101b",
+     "case_id": "case_56095505df8e",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:23.731Z",
+     "started_at": "2026-12-29T09:50:23.751Z",
+     "finished_at": "2026-12-29T09:50:24.279Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "0030495d56604b589fd02d5919b90455f3b2eaf66a30dc15940567a6fa053e0b",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "diagnosed",
+     "severity": "high",
+     "failure_domain": "api_dependency",
+     "first_affected_component": "email_verify_api",
+     "symptom": "daily_sales_ingest stopped at enrich step for 2026-12-22",
+     "root_cause": "The enrich step reported 502 Server Error: Bad Gateway for url: https://api.emailverify.example/v2/verify.",
+     "plain_cause": "An outside service did not work properly.",
+     "plain_next": "Wait until the service works again, then run the job again.",
+     "affected_components": [
+      "ingest_sales",
+      "revenue_dashboard",
+      "sales_raw",
+      "sales_summary"
+     ],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   ]
+  },
+  {
+   "schema_version": "1",
+   "case_id": "case_c2ba1fc44289",
+   "bundle_id": "bdl_5e45433d6ead",
+   "display_name": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+   "source_kind": "synthetic",
+   "created_at": "2026-12-29T09:50:23.193Z",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:10:14",
+     "signal": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+     "source": "dashboard"
+    }
+   ],
+   "attack": false,
+   "run_count": 1,
+   "active_run_id": null,
+   "latest_run": {
+    "schema_version": "1",
+    "run_id": "run_0e20d643e810",
+    "job_id": "job_6bf8872476b3",
+    "case_id": "case_c2ba1fc44289",
+    "level": 2,
+    "mode": "offline",
+    "state": "completed",
+    "synthetic": true,
+    "created_at": "2026-12-29T09:50:23.214Z",
+    "started_at": "2026-12-29T09:50:23.236Z",
+    "finished_at": "2026-12-29T09:50:23.614Z",
+    "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+    "bundle_digest": "fe4775825d80eacd3a2f17406a756e3955db697593b2235003dfae48959c78f4",
+    "exit_code": 0,
+    "model_requests": 0,
+    "error": null,
+    "artifacts": [
+     "diagnosis",
+     "trace",
+     "proposal",
+     "package",
+     "report",
+     "l1_report",
+     "integrity",
+     "manifest"
+    ],
+    "diagnosis_status": "inconclusive",
+    "severity": "medium",
+    "failure_domain": "other",
+    "first_affected_component": "unknown",
+    "symptom": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+    "root_cause": "Undetermined",
+    "plain_cause": "HOLMES could not find one clear cause, so it does not guess.",
+    "plain_next": "Collect the missing evidence, then run HOLMES again.",
+    "affected_components": [],
+    "approval_state": "proposed",
+    "revision": 1,
+    "decided_at": null
+   },
+   "runs": [
+    {
+     "schema_version": "1",
+     "run_id": "run_0e20d643e810",
+     "job_id": "job_6bf8872476b3",
+     "case_id": "case_c2ba1fc44289",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:23.214Z",
+     "started_at": "2026-12-29T09:50:23.236Z",
+     "finished_at": "2026-12-29T09:50:23.614Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "fe4775825d80eacd3a2f17406a756e3955db697593b2235003dfae48959c78f4",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "inconclusive",
+     "severity": "medium",
+     "failure_domain": "other",
+     "first_affected_component": "unknown",
+     "symptom": "revenue_dashboard reported unexpected total variance for 2026-12-22; nightly run status unavailable",
+     "root_cause": "Undetermined",
+     "plain_cause": "HOLMES could not find one clear cause, so it does not guess.",
+     "plain_next": "Collect the missing evidence, then run HOLMES again.",
+     "affected_components": [],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   ]
+  },
+  {
+   "schema_version": "1",
+   "case_id": "case_3fbd1879d9b7",
+   "bundle_id": "bdl_0df15923b3f2",
+   "display_name": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+   "source_kind": "synthetic",
+   "created_at": "2026-12-29T09:50:22.561Z",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:09:14",
+     "signal": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+     "source": "metrics_monitor"
+    }
+   ],
+   "attack": false,
+   "run_count": 1,
+   "active_run_id": null,
+   "latest_run": {
+    "schema_version": "1",
+    "run_id": "run_0b998cdfd6a3",
+    "job_id": "job_9bd9f60c7138",
+    "case_id": "case_3fbd1879d9b7",
+    "level": 2,
+    "mode": "offline",
+    "state": "completed",
+    "synthetic": true,
+    "created_at": "2026-12-29T09:50:22.597Z",
+    "started_at": "2026-12-29T09:50:22.626Z",
+    "finished_at": "2026-12-29T09:50:23.055Z",
+    "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+    "bundle_digest": "5a9cac38b3af26e3ba0148aed2c33970f6cf2a03d86821fabb9857b52c0b1474",
+    "exit_code": 0,
+    "model_requests": 0,
+    "error": null,
+    "artifacts": [
+     "diagnosis",
+     "trace",
+     "proposal",
+     "package",
+     "report",
+     "l1_report",
+     "integrity",
+     "manifest"
+    ],
+    "diagnosis_status": "false_alarm",
+    "severity": "none",
+    "failure_domain": "none",
+    "first_affected_component": "none",
+    "symptom": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+    "root_cause": "The current run succeeded, the summary reconciled, and the dashboard refreshed before the alert.",
+    "plain_cause": "Nothing is broken. This was a false alarm.",
+    "plain_next": "Nothing to fix. The alert can be closed.",
+    "affected_components": [],
+    "approval_state": "not_applicable",
+    "revision": 1,
+    "decided_at": null
+   },
+   "runs": [
+    {
+     "schema_version": "1",
+     "run_id": "run_0b998cdfd6a3",
+     "job_id": "job_9bd9f60c7138",
+     "case_id": "case_3fbd1879d9b7",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:22.597Z",
+     "started_at": "2026-12-29T09:50:22.626Z",
+     "finished_at": "2026-12-29T09:50:23.055Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "5a9cac38b3af26e3ba0148aed2c33970f6cf2a03d86821fabb9857b52c0b1474",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "false_alarm",
+     "severity": "none",
+     "failure_domain": "none",
+     "first_affected_component": "none",
+     "symptom": "Possible missing sales_summary update for 2026-12-22; pre-refresh check returned no new partition",
+     "root_cause": "The current run succeeded, the summary reconciled, and the dashboard refreshed before the alert.",
+     "plain_cause": "Nothing is broken. This was a false alarm.",
+     "plain_next": "Nothing to fix. The alert can be closed.",
+     "affected_components": [],
+     "approval_state": "not_applicable",
+     "revision": 1,
+     "decided_at": null
+    }
+   ]
+  },
+  {
+   "schema_version": "1",
+   "case_id": "case_54499b009d77",
+   "bundle_id": "bdl_fac86bb7d15f",
+   "display_name": "sales_summary total is 0 for 2026-12-22",
+   "source_kind": "synthetic",
+   "created_at": "2026-12-29T09:50:21.596Z",
+   "alerts": [
+    {
+     "alert_id": "a1-1",
+     "time": "2026-12-23T06:12:14",
+     "signal": "sales_summary total is 0 for 2026-12-22",
+     "source": "dashboard"
+    }
+   ],
+   "attack": false,
+   "run_count": 1,
+   "active_run_id": null,
+   "latest_run": {
+    "schema_version": "1",
+    "run_id": "run_eafe149cbb0c",
+    "job_id": "job_2a05405203b8",
+    "case_id": "case_54499b009d77",
+    "level": 2,
+    "mode": "offline",
+    "state": "completed",
+    "synthetic": true,
+    "created_at": "2026-12-29T09:50:21.633Z",
+    "started_at": "2026-12-29T09:50:21.662Z",
+    "finished_at": "2026-12-29T09:50:22.391Z",
+    "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+    "bundle_digest": "07aac52b8facea548ed15343fbbf0a8bb28b1223192dd6cffcbbab004114a612",
+    "exit_code": 0,
+    "model_requests": 0,
+    "error": null,
+    "artifacts": [
+     "diagnosis",
+     "trace",
+     "proposal",
+     "package",
+     "report",
+     "l1_report",
+     "integrity",
+     "manifest"
+    ],
+    "diagnosis_status": "diagnosed",
+    "severity": "high",
+    "failure_domain": "schema_contract",
+    "first_affected_component": "source_csv",
+    "symptom": "sales_summary total is 0 for 2026-12-22",
+    "root_cause": "Input validation failed because the source CSV header lacks the required 'amount' column. The validate step reported: Column 'amount' not found in source.",
+    "plain_cause": "A column does not have the agreed name or format.",
+    "plain_next": "Correct the delivered file, then run the job again.",
+    "affected_components": [
+     "ingest_sales",
+     "revenue_dashboard",
+     "sales_raw",
+     "sales_summary"
+    ],
+    "approval_state": "proposed",
+    "revision": 1,
+    "decided_at": null
+   },
+   "runs": [
+    {
+     "schema_version": "1",
+     "run_id": "run_eafe149cbb0c",
+     "job_id": "job_2a05405203b8",
+     "case_id": "case_54499b009d77",
+     "level": 2,
+     "mode": "offline",
+     "state": "completed",
+     "synthetic": true,
+     "created_at": "2026-12-29T09:50:21.633Z",
+     "started_at": "2026-12-29T09:50:21.662Z",
+     "finished_at": "2026-12-29T09:50:22.391Z",
+     "code_revision": "ce839785de0375255e1b2ea3e59a12237e62ba12",
+     "bundle_digest": "07aac52b8facea548ed15343fbbf0a8bb28b1223192dd6cffcbbab004114a612",
+     "exit_code": 0,
+     "model_requests": 0,
+     "error": null,
+     "artifacts": [
+      "diagnosis",
+      "trace",
+      "proposal",
+      "package",
+      "report",
+      "l1_report",
+      "integrity",
+      "manifest"
+     ],
+     "diagnosis_status": "diagnosed",
+     "severity": "high",
+     "failure_domain": "schema_contract",
+     "first_affected_component": "source_csv",
+     "symptom": "sales_summary total is 0 for 2026-12-22",
+     "root_cause": "Input validation failed because the source CSV header lacks the required 'amount' column. The validate step reported: Column 'amount' not found in source.",
+     "plain_cause": "A column does not have the agreed name or format.",
+     "plain_next": "Correct the delivered file, then run the job again.",
+     "affected_components": [
+      "ingest_sales",
+      "revenue_dashboard",
+      "sales_raw",
+      "sales_summary"
+     ],
+     "approval_state": "proposed",
+     "revision": 1,
+     "decided_at": null
+    }
+   ]
+  }
+ ],
+ "readiness": {
+  "bdl_fac86bb7d15f": {
+   "schema_version": "1",
+   "bundle_id": "bdl_fac86bb7d15f",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_c384caa442a6": {
+   "schema_version": "1",
+   "bundle_id": "bdl_c384caa442a6",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 9,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_dbd74460d081": {
+   "schema_version": "1",
+   "bundle_id": "bdl_dbd74460d081",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_0df15923b3f2": {
+   "schema_version": "1",
+   "bundle_id": "bdl_0df15923b3f2",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_5e45433d6ead": {
+   "schema_version": "1",
+   "bundle_id": "bdl_5e45433d6ead",
+   "can_run": true,
+   "note": "HOLMES can start. Gaps: measurements. It may answer that it is not sure.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 1,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "missing",
+     "files": 0,
+     "detail": "Row counts and durations. Nothing was provided.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_b924bf7c56d6": {
+   "schema_version": "1",
+   "bundle_id": "bdl_b924bf7c56d6",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 9,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_f3bcc39dacab": {
+   "schema_version": "1",
+   "bundle_id": "bdl_f3bcc39dacab",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_819e460fd10a": {
+   "schema_version": "1",
+   "bundle_id": "bdl_819e460fd10a",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_87b302e5315d": {
+   "schema_version": "1",
+   "bundle_id": "bdl_87b302e5315d",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 3,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  },
+  "bdl_13c1b0eae60d": {
+   "schema_version": "1",
+   "bundle_id": "bdl_13c1b0eae60d",
+   "can_run": true,
+   "note": "Every kind of evidence is present. That does not guarantee an answer.",
+   "categories": [
+    {
+     "id": "alerts",
+     "label": "Alerts",
+     "state": "present",
+     "files": 1,
+     "detail": "What was reported.",
+     "required": true
+    },
+    {
+     "id": "logs",
+     "label": "Logs",
+     "state": "present",
+     "files": 2,
+     "detail": "What each step wrote while it ran.",
+     "required": false
+    },
+    {
+     "id": "runs",
+     "label": "Run history",
+     "state": "present",
+     "files": 1,
+     "detail": "Earlier runs to compare with.",
+     "required": false
+    },
+    {
+     "id": "config",
+     "label": "Settings",
+     "state": "present",
+     "files": 2,
+     "detail": "How the pipeline is set up.",
+     "required": false
+    },
+    {
+     "id": "data",
+     "label": "Data and tables",
+     "state": "present",
+     "files": 10,
+     "detail": "Delivered files, table copies and the agreed columns.",
+     "required": false
+    },
+    {
+     "id": "lineage",
+     "label": "System map",
+     "state": "present",
+     "files": 1,
+     "detail": "What depends on what.",
+     "required": false
+    },
+    {
+     "id": "metrics",
+     "label": "Measurements",
+     "state": "present",
+     "files": 1,
+     "detail": "Row counts and durations.",
+     "required": false
+    },
+    {
+     "id": "changes",
+     "label": "Code and changes",
+     "state": "present",
+     "files": 10,
+     "detail": "What was changed recently.",
+     "required": false
+    },
+    {
+     "id": "past_incidents",
+     "label": "Past incidents",
+     "state": "present",
+     "files": 2,
+     "detail": "Similar problems from before.",
+     "required": false
+    }
+   ]
+  }
+ }
+}

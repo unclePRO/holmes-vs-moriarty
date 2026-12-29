@@ -35,3 +35,7 @@ LEVEL2_ROLES.md
 .idea/
 .vscode/
 *.zip
+
+# web app
+web/node_modules/
+web/dist/
